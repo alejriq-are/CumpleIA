@@ -217,6 +217,7 @@ export function ConnectedAssessment({
           onDetermine={() => go({ ...location, section: "aplicabilidad", step: 0 })}
           navigation={{
             scope,
+            applicability: saved,
             location: flow,
             labels: connectedDestinations.licitud,
             go: (v) =>

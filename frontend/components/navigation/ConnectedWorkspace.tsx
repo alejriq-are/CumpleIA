@@ -479,6 +479,14 @@ export function ConnectedWorkspace({
           ]
         : location.module === "licitud"
           ? [
+              ...(location.assessmentId
+                ? [
+                    {
+                      label: "Resumen",
+                      items: [{ id: "resumen", label: connectedDestinations.licitud.resumen }],
+                    },
+                  ]
+                : []),
               {
                 label: "Preparar",
                 items: [
@@ -1131,9 +1139,7 @@ export function ConnectedWorkspace({
                   )}
                   {v.module === "licitud" && (
                     <>
-                      <div
-                        hidden={!!v.assessmentId && !["catalogo", "resumen"].includes(v.section)}
-                      >
+                      <div hidden={!!v.assessmentId && v.section !== "catalogo"}>
                         <LicitudWorkspace
                           organizaciones={[organization]}
                           initialTreatmentId={v.treatmentId}

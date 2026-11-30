@@ -16,7 +16,7 @@ export const connectedDestinations = {
   },
   licitud: {
     catalogo: "Evaluaciones y creación de borrador",
-    resumen: "Recorrido de esta evaluación",
+    resumen: "Resumen de la evaluación",
     aplicabilidad: "Determinar aplicabilidad",
     alcance: "Alcance del RAT",
     base: "Base y fundamento",

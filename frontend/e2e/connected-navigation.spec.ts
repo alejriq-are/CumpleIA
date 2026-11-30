@@ -481,7 +481,9 @@ test("aplicabilidad guardada, aislamiento, enlaces y reapertura desde servidor",
   await enable(page);
   await capture(page, "conectada-aplicabilidad-escritorio.png");
   await section(page, "Medidas de mitigación");
-  await expect(main(page).getByText("Determinar aplicabilidad", { exact: true })).not.toBeVisible();
+  await expect(
+    main(page).getByRole("heading", { name: "Determinar aplicabilidad", exact: true })
+  ).not.toBeVisible();
   await section(page, "Base y fundamento");
   await main(page)
     .getByRole("textbox", { name: "Fundamento", exact: true })
@@ -510,6 +512,33 @@ test("aplicabilidad guardada, aislamiento, enlaces y reapertura desde servidor",
       .filter((v) => v.path.endsWith("/applicability") && v.method === "POST")
       .every((v) => v.org === org)
   ).toBe(true);
+  expect(errors).toEqual([]);
+});
+test("Resumen de la evaluación muestra lo guardado, el siguiente paso y Próximamente", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legal(page);
+  await section(page, "Resumen de la evaluación");
+  await expect(
+    main(page).getByRole("heading", { name: "Resumen de la evaluación", exact: true })
+  ).toBeVisible();
+  const next = main(page).getByRole("region", { name: "Siguiente paso recomendado" });
+  await expect(next).toContainText("Determinar aplicabilidad");
+  const stages = main(page).getByRole("region", { name: "Etapas de la evaluación" });
+  await expect(stages.getByText("Próximamente", { exact: true })).toBeVisible();
+  await expect(
+    main(page).getByText("Esto no acredita cumplimiento", { exact: false })
+  ).toBeVisible();
+  await section(page, "Determinar aplicabilidad");
+  await enable(page);
+  await section(page, "Resumen de la evaluación");
+  await expect(next).toContainText("Completar Base y fundamento");
+  const completion = main(page).getByRole("region", { name: "Completar", exact: true });
+  await expect(completion.getByText("Habilitada", { exact: true })).toBeVisible();
+  await expect(main(page).getByText("Sin base elegida", { exact: true })).toBeVisible();
+  await next.getByRole("button", { name: "Ir a Base y fundamento", exact: true }).click();
+  await expect(main(page).getByRole("textbox", { name: "Fundamento", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 test("conflicto conserva determinación pendiente y no habilita menú", async ({ page }) => {
