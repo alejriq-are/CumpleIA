@@ -18,6 +18,7 @@ import { DossierDocumentView } from "./DossierDocumentView";
 import type { Support } from "@/lib/api/assessment-support";
 import { ChildAdolescentPage } from "./ChildAdolescentPage";
 import { AssessmentSummary } from "./AssessmentSummary";
+import { SavedDocumentSelector } from "./SavedDocumentSelector";
 import type { Applicability } from "@/lib/api/navigation";
 export type FlowTab = "resumen" | "completar" | "revisar" | "historial";
 const tabs: [FlowTab, string][] = [
@@ -88,7 +89,7 @@ export function AssessmentFlow({
   const tab = navigation?.location.tab ?? localTab;
   const section = navigation?.location.section ?? localSection;
   const savedDocumentStep =
-    navigation && tab === "revisar" && navigation.location.step <= 3 ? navigation.location.step : 0;
+    navigation && tab === "revisar" && navigation.location.step <= 4 ? navigation.location.step : 0;
   const eipdStep = navigation?.location.step ?? localStep;
   function setTab(value: FlowTab) {
     if (navigation) navigation.go({ ...navigation.location, tab: value });
@@ -473,6 +474,12 @@ export function AssessmentFlow({
           Consulta lo guardado; las ediciones pendientes no se incluyen. Consultar contenido no
           emite una revisión formal.
         </p>
+        {navigation && (
+          <SavedDocumentSelector
+            step={savedDocumentStep}
+            onOpen={(step) => navigation.go({ ...navigation.location, tab: "revisar", step })}
+          />
+        )}
         <div hidden={savedDocumentStep !== 0}>
           <EipdVersions
             organizationId={organizationId}
@@ -594,7 +601,7 @@ export function AssessmentFlow({
           </>
         )}
 
-        {savedDocumentStep === 0 && childReviewVisible && (
+        {savedDocumentStep === 4 && childReviewVisible && (
           <p>
             Elige una resolución y lee su contenido. Revisar deja una observación; decidir por la
             organización requiere facultad vigente. Ninguna acción edita el original.
@@ -684,7 +691,7 @@ export function AssessmentFlow({
         view={tab}
         editorVisible={section === "infancia" && childRelevant}
         preparationVisible={section === "preparar" && childRelevant}
-        reviewVisible={childReviewVisible}
+        reviewVisible={childReviewVisible && (!navigation || savedDocumentStep === 4)}
         onResolutionHistory={setResolutionHistory}
         onView={(next) => {
           if (navigation)
@@ -692,6 +699,7 @@ export function AssessmentFlow({
               ...navigation.location,
               tab: next,
               section: next === "completar" ? (childRelevant ? "preparar" : "alcance") : section,
+              ...(next === "revisar" ? { step: 4 } : {}),
             });
           else {
             if (next === "completar") setSection(childRelevant ? "preparar" : "alcance");

@@ -541,6 +541,32 @@ test("Resumen de la evaluación muestra lo guardado, el siguiente paso y Próxim
   await expect(main(page).getByRole("textbox", { name: "Fundamento", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
+test("Documentos guardados distingue EIPD, Base y fundamento e Infancia", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legal(page);
+  await section(page, "Documentos guardados");
+  const selector = main(page).getByRole("navigation", { name: "Documentos guardados" });
+  const eipd = selector.getByRole("button", { name: "Documento EIPD", exact: true });
+  const base = selector.getByRole("button", { name: "Documento Base y fundamento", exact: true });
+  const child = selector.getByRole("button", {
+    name: "Documento Infancia y adolescencia",
+    exact: true,
+  });
+  await expect(eipd).toHaveAttribute("aria-current", "page");
+  await expect(base).not.toHaveAttribute("aria-current", "page");
+  await base.click();
+  await expect(base).toHaveAttribute("aria-current", "page");
+  await expect(eipd).not.toHaveAttribute("aria-current", "page");
+  await child.click();
+  await expect(child).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("connected-destination")).toHaveText(
+    "Bases de licitud › Versiones de infancia y adolescencia"
+  );
+  await expect(
+    selector.getByRole("button", { name: "Alcance RAT asociado", exact: true })
+  ).toBeVisible();
+  expect(errors).toEqual([]);
+});
 test("conflicto conserva determinación pendiente y no habilita menú", async ({ page }) => {
   await legal(page);
   mode = "conflict";
@@ -1570,6 +1596,7 @@ test("6A destinos únicos directos con nombre común y sin escrituras", async ({
     "Borrador EIPD guardado",
     "Evaluación de licitud guardada",
     "Alcance RAT asociado",
+    "Versiones de infancia y adolescencia",
   ]);
   await menu.getByRole("button", { name: "Alcance RAT asociado", exact: true }).click();
   await expect(
@@ -2495,6 +2522,7 @@ test("8A distingue evaluación activa de versión documental histórica", async 
   await choose(page, aid2);
   await mod(page, "Bases de licitud");
   await section(page, "Documentos guardados");
+  await main(page).getByRole("button", { name: "Documento Infancia y adolescencia" }).click();
 
   await main(page)
     .getByRole("button", { name: "Consultar versión documental 1", exact: true })

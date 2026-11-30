@@ -33,7 +33,10 @@ export const savedDocumentSections = [
   "Borrador EIPD guardado",
   "Evaluación de licitud guardada",
   "Alcance RAT asociado",
+  "Versiones de infancia y adolescencia",
 ] as const;
+// Cada documento tiene su propia entrada; los otros pasos son consultas de solo lectura.
+export const savedDocumentSteps = { eipd: 0, base: 2, infancia: 4 } as const;
 
 export function connectedDestinationLabel(
   location: WorkLocation,
