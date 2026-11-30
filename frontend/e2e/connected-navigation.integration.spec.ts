@@ -103,6 +103,8 @@ test("navegación real API/PostgreSQL: guardar, recargar y recuperar contexto y 
     "[FICTICIA] Determinación integrada"
   );
   await section(page, "Completar infancia y adolescencia");
-  await expect(main.getByText("Determinar aplicabilidad", { exact: true })).not.toBeVisible();
+  await expect(
+    main.getByRole("heading", { name: "Determinar aplicabilidad", exact: true })
+  ).not.toBeVisible();
   expect(errors).toEqual([]);
 });

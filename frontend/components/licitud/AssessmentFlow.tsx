@@ -17,6 +17,8 @@ import { AssessmentSupportPanel } from "./AssessmentSupportPanel";
 import { DossierDocumentView } from "./DossierDocumentView";
 import type { Support } from "@/lib/api/assessment-support";
 import { ChildAdolescentPage } from "./ChildAdolescentPage";
+import { AssessmentSummary } from "./AssessmentSummary";
+import type { Applicability } from "@/lib/api/navigation";
 export type FlowTab = "resumen" | "completar" | "revisar" | "historial";
 const tabs: [FlowTab, string][] = [
   ["resumen", "Resumen y siguientes pasos"],
@@ -54,6 +56,7 @@ export function AssessmentFlow({
     labels?: Partial<Record<FlowTab, string>>;
     go: (v: AssessmentLocation) => void;
     scope: { eipd: boolean; infancia: boolean };
+    applicability?: Applicability | null;
   };
   onPending?: (dirty: boolean) => void;
   onWorkUnit?: (kind: string, state: WorkState) => void;
@@ -250,30 +253,48 @@ export function AssessmentFlow({
         hidden={tab !== "resumen"}
         className="space-y-4 rounded border p-5"
       >
-        <h2 className="text-xl font-semibold">Recorrido de esta evaluación</h2>
-        <ol className="list-decimal space-y-2 pl-6">
-          <li>Revisa el alcance del RAT asociado a esta evaluación.</li>
-          <li>Completa y guarda base, fundamento y los análisis que correspondan.</li>
-          <li>Consulta la versión documental antes de emitir una revisión o decisión.</li>
-          <li>Consulta el historial y descarga el expediente guardado.</li>
-        </ol>
-        <p>
-          {dirty
-            ? "Siguiente paso: guarda los cambios pendientes."
-            : "Siguiente paso: revisa el alcance y completa los análisis pendientes. Guardado no significa aprobación jurídica."}
-        </p>
-        <button
-          type="button"
-          className="rounded bg-blue-800 px-4 py-2 text-white"
-          onClick={() => go("completar")}
-        >
-          Ir a completar datos
-        </button>
-        <p>
-          Completa y guarda los datos de esta evaluación. Luego podrás consultar el alcance del RAT,
-          la base de licitud y el documento EIPD guardado, si existe. Guardar no equivale a aprobar
-          la evaluación.
-        </p>
+        {navigation ? (
+          <AssessmentSummary
+            applicability={navigation.applicability}
+            scope={navigation.scope}
+            row={row}
+            annexCount={support ? support.annexes.length : null}
+            hasUnsaved={hasUnsaved}
+            readOnly={readOnly}
+            onDetermine={() => onDetermine?.()}
+            onOpen={(value) => navigation.go({ tab: "completar", section: value, step: 0 })}
+            onOpenDocuments={() =>
+              navigation.go({ ...navigation.location, tab: "revisar", step: 0 })
+            }
+          />
+        ) : (
+          <>
+            <h2 className="text-xl font-semibold">Recorrido de esta evaluación</h2>
+            <ol className="list-decimal space-y-2 pl-6">
+              <li>Revisa el alcance del RAT asociado a esta evaluación.</li>
+              <li>Completa y guarda base, fundamento y los análisis que correspondan.</li>
+              <li>Consulta la versión documental antes de emitir una revisión o decisión.</li>
+              <li>Consulta el historial y descarga el expediente guardado.</li>
+            </ol>
+            <p>
+              {dirty
+                ? "Siguiente paso: guarda los cambios pendientes."
+                : "Siguiente paso: revisa el alcance y completa los análisis pendientes. Guardado no significa aprobación jurídica."}
+            </p>
+            <button
+              type="button"
+              className="rounded bg-blue-800 px-4 py-2 text-white"
+              onClick={() => go("completar")}
+            >
+              Ir a completar datos
+            </button>
+            <p>
+              Completa y guarda los datos de esta evaluación. Luego podrás consultar el alcance del
+              RAT, la base de licitud y el documento EIPD guardado, si existe. Guardar no equivale a
+              aprobar la evaluación.
+            </p>
+          </>
+        )}
       </section>
       <section
         role={navigation ? "region" : "tabpanel"}
