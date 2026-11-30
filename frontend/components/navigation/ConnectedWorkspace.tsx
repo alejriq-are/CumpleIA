@@ -552,7 +552,7 @@ export function ConnectedWorkspace({
         section:
           module === "licitud"
             ? location.assessmentId
-              ? "aplicabilidad"
+              ? "resumen"
               : "catalogo"
             : module === "rat"
               ? "catalogo"
@@ -633,7 +633,7 @@ export function ConnectedWorkspace({
           ? location.assessmentId
           : ""),
       module: targetModule,
-      section: targetModule === "rat" ? "general" : "aplicabilidad",
+      section: targetModule === "rat" ? "general" : aid ? "resumen" : "aplicabilidad",
       step: 0,
     };
     await validate(next, false);
