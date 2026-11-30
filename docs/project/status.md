@@ -6687,3 +6687,12 @@ No se registran claves ni tokens. Sin commit/push.
 - Informó que la barra espaciadora no abría/cerraba «Vínculos opcionales con riesgos y medidas». La prueba aislada con comportamiento nativo no reproducía el fallo; se añadió activación explícita con Espacio, cancelando la acción nativa para evitar un doble cambio y descartando la repetición al mantener la tecla pulsada.
 - Se amplió la prueba para llegar con Tab desde «Sección relacionada», abrir/cerrar tres veces, mantener Espacio, usar Enter y clic, y conservar el código R1. Comprobado en 1280, 390 y 320 píxeles.
 - Falta la validación manual del usuario en su navegador con este ajuste. No se considera una comprobación con lector de pantalla. Sin commit ni push de este paso todavía.
+
+### Piloto poblado reejecutado sobre el esquema actual — 30/11/2026
+
+- Se ejecutó `python -m scripts.run_populated_pilot` (desde `backend/`) sobre `main`, tras integrar la rama larga (PR #62 a #101). Antes se llevó la base de pruebas `cumpleia_eipd_tests_20261009` a la cabeza de migraciones `e7638d2c904a` (una migración: decisiones de Base y fundamento).
+- Resultado: 1 prueba aprobada, 8 eventos históricos restaurados, `tables_checked` = 50 (la evidencia del 16/10/2026 comprobó 39 tablas), origen sin cambios, fixture poblado y API restaurada verificados.
+- Evidencia nueva: `pilot-evidence/populated-history-restore-20261130.json` (huella `25bfbddc10b8ed1a413a2c131f355ad0b4ac343ae88828492fdce856a829d0a5`). El campo `restore_database` conserva el sufijo `20261016` porque el nombre está fijo en el test.
+- La evidencia del 16/10/2026 se conserva sin cambios y sigue valiendo para esa fecha.
+- No cambia ninguna garantía: no prueba restauración de producción, no habilita datos reales ni permite confirmar (`proves_production_restore`, `mvp_ready`, `allows_real_data` y `can_confirm` en falso; activación deshabilitada).
+- El ejecutor sobrescribe `populated-history-restore-20261016.json` en cada corrida (ruta fija en el test): copiar el resultado a un archivo con fecha y restaurar el original con `git checkout`.
