@@ -360,6 +360,7 @@ test.beforeEach(async ({ page }) => {
         can_confirm: false,
       });
     if (pathname.endsWith("/eipd-versions/v1") && method === "GET") return result([]);
+    if (pathname.endsWith("/base-fundamento-versions/v1") && method === "GET") return result([]);
     if (match && records[id] && pathname.endsWith(id)) {
       if (method === "PATCH") records[id] = { ...records[id], ...body };
       return result(records[id]);
@@ -565,6 +566,48 @@ test("Documentos guardados distingue EIPD, Base y fundamento e Infancia", async 
   await expect(
     selector.getByRole("button", { name: "Alcance RAT asociado", exact: true })
   ).toBeVisible();
+  expect(errors).toEqual([]);
+});
+test("Resumen muestra Esperando a otras personas con el estado de cada documento", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const vid = "11111111-1111-4111-8111-111111111111";
+  await page.route("**/eipd-versions/v1", async (route) => {
+    if (route.request().method() === "OPTIONS") return route.fallback();
+    return route.fulfill({
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify([
+        {
+          id: vid,
+          version: 2,
+          created_at: "2026-11-30T12:00:00Z",
+          reason: "PRUEBA",
+          bundle_hash: "a".repeat(64),
+        },
+      ]),
+    });
+  });
+  await page.route("**/eipd-versions/v1/" + vid + "/review-state", async (route) => {
+    if (route.request().method() === "OPTIONS") return route.fallback();
+    return route.fulfill({
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify({ version_id: vid, reviews: [] }),
+    });
+  });
+  await legal(page);
+  await section(page, "Resumen de la evaluación");
+  const waiting = main(page).getByRole("region", { name: "Esperando a otras personas" });
+  await expect(waiting).toContainText("1 documento con una versión registrada sin revisión.");
+  await expect(waiting).toContainText("EIPD");
+  await expect(waiting).toContainText("Versión 2 · esperando revisión de otra persona");
+  await expect(waiting.getByText("Sin versiones registradas")).toHaveCount(2);
+  await waiting.getByRole("button", { name: "Abrir versiones de Infancia y adolescencia" }).click();
+  await expect(page.getByTestId("connected-destination")).toHaveText(
+    "Bases de licitud › Versiones de infancia y adolescencia"
+  );
   expect(errors).toEqual([]);
 });
 test("conflicto conserva determinación pendiente y no habilita menú", async ({ page }) => {
