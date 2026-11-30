@@ -563,6 +563,16 @@ test("Documentos guardados distingue EIPD, Base y fundamento e Infancia", async 
   await expect(page.getByTestId("connected-destination")).toHaveText(
     "Bases de licitud › Versiones de infancia y adolescencia"
   );
+  const banner = main(page).getByTestId("document-banner");
+  await expect(banner).toHaveAttribute("data-document", "infancia");
+  await expect(banner).toContainText("Documento: Infancia y adolescencia");
+  await expect(banner).toContainText("Sin versiones registradas");
+  await base.click();
+  await expect(banner).toHaveAttribute("data-document", "base");
+  await expect(banner).toContainText("Documento: Base y fundamento");
+  await eipd.click();
+  await expect(banner).toHaveAttribute("data-document", "eipd");
+  await expect(banner).toContainText("Documento: EIPD");
   await expect(
     selector.getByRole("button", { name: "Alcance RAT asociado", exact: true })
   ).toBeVisible();
