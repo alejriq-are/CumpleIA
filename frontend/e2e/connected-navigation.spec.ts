@@ -421,9 +421,18 @@ async function choose(page: Page, id = aid) {
   await dialog.getByRole("button", { name: "Aplicar contexto", exact: true }).click();
   await expect(dialog).not.toBeVisible();
 }
-async function legal(page: Page) {
+// Al abrir una evaluación se entra en el Resumen; la mayoría de las pruebas parten de
+// Determinar aplicabilidad, así que este auxiliar pasa de una a otra.
+async function legalEntry(page: Page) {
   await choose(page);
   await mod(page, "Bases de licitud");
+  await expect(
+    main(page).getByRole("heading", { name: "Resumen de la evaluación", exact: true })
+  ).toBeVisible();
+}
+async function legal(page: Page) {
+  await legalEntry(page);
+  await section(page, "Determinar aplicabilidad");
   await expect(
     main(page).getByRole("heading", { name: "Determinar aplicabilidad", exact: true })
   ).toBeVisible();
@@ -491,7 +500,7 @@ test("aplicabilidad guardada, aislamiento, enlaces y reapertura desde servidor",
     .fill("[FICTICIA] Borrador uno");
   await choose(page, aid2);
   await expect(
-    main(page).getByRole("heading", { name: "Determinar aplicabilidad", exact: true })
+    main(page).getByRole("heading", { name: "Resumen de la evaluación", exact: true })
   ).toBeVisible();
   await choose(page, aid);
   await section(page, "Base y fundamento");
@@ -689,6 +698,23 @@ test("barra de secciones a 1440px no recorta ninguna entrada", async ({ page }) 
   expect(overflow).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);
 });
+test("abrir una evaluación entra en el Resumen y no en Determinar aplicabilidad", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legalEntry(page);
+  await expect(page.getByTestId("connected-destination")).toHaveText(
+    "Bases de licitud › Resumen de la evaluación"
+  );
+  await expect(
+    main(page).getByRole("heading", { name: "Determinar aplicabilidad", exact: true })
+  ).not.toBeVisible();
+  await main(page).getByTestId("summary-next").click();
+  await expect(
+    main(page).getByRole("heading", { name: "Determinar aplicabilidad", exact: true })
+  ).toBeVisible();
+  expect(errors).toEqual([]);
+});
 test("conflicto conserva determinación pendiente y no habilita menú", async ({ page }) => {
   await legal(page);
   mode = "conflict";
@@ -794,7 +820,7 @@ test("Atrás y Adelante restauran evaluación sin mezclar borradores", async ({ 
     .fill("[FICTICIA] Contexto uno pendiente");
   await choose(page, aid2);
   await expect(
-    main(page).getByRole("heading", { name: "Determinar aplicabilidad", exact: true })
+    main(page).getByRole("heading", { name: "Resumen de la evaluación", exact: true })
   ).toBeVisible();
   await page.goBack();
   await expect(main(page).getByRole("textbox", { name: "Fundamento", exact: true })).toHaveValue(
@@ -802,7 +828,7 @@ test("Atrás y Adelante restauran evaluación sin mezclar borradores", async ({ 
   );
   await page.goForward();
   await expect(
-    main(page).getByRole("heading", { name: "Determinar aplicabilidad", exact: true })
+    main(page).getByRole("heading", { name: "Resumen de la evaluación", exact: true })
   ).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -2384,7 +2410,7 @@ test("7B evaluaciones montadas mantienen identificadores únicos y ayudas en su 
   const writes = calls.filter((v) => v.method !== "GET").length;
   await choose(page, aid2);
   await expect(
-    main(page).getByRole("heading", { name: "Determinar aplicabilidad", exact: true })
+    main(page).getByRole("heading", { name: "Resumen de la evaluación", exact: true })
   ).toBeVisible();
   await section(page, "Documentos guardados");
   await expectAccessibleReferences(page);
@@ -3261,7 +3287,7 @@ test("9B Cambiar contexto explica destino antes de Aplicar y cancelar preserva p
   const dialog = page.getByRole("dialog", { name: "Contexto de trabajo", exact: true });
   await dialog.getByLabel("Evaluación", { exact: true }).selectOption(aid2);
   const preview = dialog.getByRole("region", { name: "Antes de aplicar contexto" });
-  await expect(preview).toContainText("Destino al aplicar: Determinar aplicabilidad");
+  await expect(preview).toContainText("Destino al aplicar: Resumen de la evaluación");
   await expect(preview).toContainText("evaluación n.º 2");
   await expect(preview).toContainText("Aplicar no los guarda ni copia sus datos");
   await dialog.getByRole("button", { name: "Cancelar", exact: true }).click();
@@ -3270,7 +3296,7 @@ test("9B Cambiar contexto explica destino antes de Aplicar y cancelar preserva p
     main(page).getByLabel("Notas del borrador EIPD (opcional)", { exact: true })
   ).toHaveValue("[FICTICIA] Cancelar contexto 9B");
   await choose(page, aid2);
-  await expect(page).toHaveURL(new RegExp(`aplicabilidad.*assessmentId=${aid2}`));
+  await expect(page).toHaveURL(new RegExp(`resumen.*assessmentId=${aid2}`));
   await expect(pendingButton(page, 1)).toBeVisible();
   await pendingLink(page, "Borrador EIPD · siete pasos");
   await pendingDialog(page)

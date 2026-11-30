@@ -66,6 +66,10 @@ test("navegación real API/PostgreSQL: guardar, recargar y recuperar contexto y 
     .click();
   const main = page.locator("main.prototype-work");
   await expect(
+    main.getByRole("heading", { name: "Resumen de la evaluación", exact: true })
+  ).toBeVisible();
+  await section(page, "Determinar aplicabilidad");
+  await expect(
     main.getByRole("heading", { name: "Determinar aplicabilidad", exact: true })
   ).toBeVisible();
   await main

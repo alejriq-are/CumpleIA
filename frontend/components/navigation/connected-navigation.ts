@@ -101,7 +101,7 @@ export function appliedContextLocation(current: WorkLocation, context: WorkConte
     section:
       current.module === "licitud"
         ? context.assessmentId
-          ? "aplicabilidad"
+          ? "resumen"
           : "catalogo"
         : current.module === "rat"
           ? "catalogo"
