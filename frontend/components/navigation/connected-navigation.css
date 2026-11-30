@@ -18,7 +18,7 @@
 .connected-desktop-sections {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 4px 4px;
   align-items: flex-end;
   padding: 0 16px 8px;
 }
@@ -27,8 +27,15 @@
 }
 .connected-desktop-sections summary {
   cursor: pointer;
-  padding: 10px;
+  padding: 10px 4px;
   font-weight: 600;
+}
+/* 4a: a 1440 px las seis entradas deben caber en una fila sin recortarse ni partirse. */
+.connected-desktop-sections summary,
+.connected-desktop-sections > div > a,
+.connected-desktop-sections .connected-group-label {
+  font-size: 0.95rem;
+  white-space: nowrap;
 }
 .connected-desktop-sections details > div {
   position: absolute;
@@ -109,7 +116,7 @@
   flex-direction: column;
 }
 .connected-group-label {
-  padding: 4px 10px 0;
+  padding: 4px 4px 0;
   font-size: 1rem;
   font-weight: 700;
   line-height: 1.4;
@@ -129,7 +136,7 @@
 .connected-document-group > a,
 .connected-direct-group > a {
   display: block;
-  padding: 10px;
+  padding: 10px 4px;
   border-bottom: 3px solid transparent;
   font-weight: 600;
 }
