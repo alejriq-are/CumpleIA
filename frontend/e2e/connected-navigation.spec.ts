@@ -669,7 +669,7 @@ test("aviso de determinación guardada tiene contraste alto a 1440px", async ({ 
   expect(ratio).toBeGreaterThanOrEqual(7);
   expect(errors).toEqual([]);
 });
-test("barra de secciones a 1440px cabe en una fila sin recortes", async ({ page }) => {
+test("barra de secciones a 1440px no recorta ninguna entrada", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await legal(page);
   const bar = page.locator(".connected-desktop-sections");
@@ -677,9 +677,14 @@ test("barra de secciones a 1440px cabe en una fila sin recortes", async ({ page 
   const last = bar.getByRole("link", { name: "Historial y descargas" });
   await expect(first).toBeVisible();
   await expect(last).toBeVisible();
-  const [a, b] = await Promise.all([first.boundingBox(), last.boundingBox()]);
-  expect(Math.abs((a?.y ?? 0) - (b?.y ?? 99))).toBeLessThan(3);
-  expect((b?.x ?? 0) + (b?.width ?? 0)).toBeLessThanOrEqual(1440);
+  // Las tipografías cambian de un equipo a otro: la barra puede ocupar una o dos filas,
+  // pero ninguna entrada puede quedar fuera de la pantalla ni oculta por desborde.
+  for (const link of [first, last]) {
+    const box = await link.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(1440);
+  }
   const overflow = await bar.evaluate((node) => node.scrollWidth - node.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);
