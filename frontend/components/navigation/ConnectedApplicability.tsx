@@ -523,7 +523,7 @@ export function ConnectedApplicability({
         </p>
       )}
       {notice && (
-        <p role="status" className="rounded border border-teal-300 bg-teal-50 p-3">
+        <p role="status" className="rounded border border-teal-300 bg-teal-50 p-3 text-teal-950">
           {notice}
         </p>
       )}

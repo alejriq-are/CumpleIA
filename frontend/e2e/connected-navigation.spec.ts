@@ -639,6 +639,56 @@ test("barra Anterior y Siguiente recorre las secciones y la guía explica la act
   await expect(page.getByTestId("connected-destination")).toContainText("Resumen de la evaluación");
   expect(errors).toEqual([]);
 });
+test("aviso de determinación guardada tiene contraste alto a 1440px", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await legal(page);
+  await main(page)
+    .getByLabel("¿Corresponde documentar EIPD?", { exact: true })
+    .selectOption("corresponde");
+  await main(page).getByLabel("Fundamento sobre EIPD", { exact: true }).fill("[FICTICIA] x");
+  await main(page)
+    .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
+    .check();
+  await main(page).getByRole("button", { name: "Guardar determinación", exact: true }).click();
+  const notice = main(page).getByText("Determinación guardada en el servidor.", { exact: true });
+  await expect(notice).toBeVisible();
+  const ratio = await notice.evaluate((node) => {
+    const channels = (value: string) => (value.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+    const light = (rgb: number[]) => {
+      const [r, g, b] = rgb.map((v) => {
+        const c = v / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const style = getComputedStyle(node);
+    const a = light(channels(style.color)) + 0.05;
+    const b = light(channels(style.backgroundColor)) + 0.05;
+    return Math.max(a, b) / Math.min(a, b);
+  });
+  expect(ratio).toBeGreaterThanOrEqual(7);
+  expect(errors).toEqual([]);
+});
+test("barra de secciones a 1440px no recorta ninguna entrada", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await legal(page);
+  const bar = page.locator(".connected-desktop-sections");
+  const first = bar.getByRole("link", { name: "Resumen de la evaluación" });
+  const last = bar.getByRole("link", { name: "Historial y descargas" });
+  await expect(first).toBeVisible();
+  await expect(last).toBeVisible();
+  // Las tipografías cambian de un equipo a otro: la barra puede ocupar una o dos filas,
+  // pero ninguna entrada puede quedar fuera de la pantalla ni oculta por desborde.
+  for (const link of [first, last]) {
+    const box = await link.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(1440);
+  }
+  const overflow = await bar.evaluate((node) => node.scrollWidth - node.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});
 test("conflicto conserva determinación pendiente y no habilita menú", async ({ page }) => {
   await legal(page);
   mode = "conflict";
