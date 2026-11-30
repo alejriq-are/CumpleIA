@@ -20,7 +20,7 @@ import { ChildAdolescentPage } from "./ChildAdolescentPage";
 import { AssessmentSummary } from "./AssessmentSummary";
 import { loadDocumentStatus, type DocumentStatus } from "@/lib/licitud/document-status";
 import { savedDocumentSteps } from "@/components/navigation/connected-destinations";
-import { SavedDocumentSelector } from "./SavedDocumentSelector";
+import { DocumentBanner, SavedDocumentSelector } from "./SavedDocumentSelector";
 import type { Applicability } from "@/lib/api/navigation";
 export type FlowTab = "resumen" | "completar" | "revisar" | "historial";
 const tabs: [FlowTab, string][] = [
@@ -126,7 +126,7 @@ export function AssessmentFlow({
     token: await token(),
   });
   const [documentStatus, setDocumentStatus] = useState<DocumentStatus[] | null>(null);
-  const summaryVisible = !!navigation && tab === "resumen";
+  const summaryVisible = !!navigation && (tab === "resumen" || tab === "revisar");
   useEffect(() => {
     if (!summaryVisible) return;
     let live = true;
@@ -139,7 +139,14 @@ export function AssessmentFlow({
     };
     // baseScope se recrea en cada render; solo importa cuándo cambian la evaluación o lo guardado.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [summaryVisible, organizationId, treatmentId, assessmentId, refreshVersion]);
+  }, [
+    summaryVisible,
+    savedDocumentStep,
+    organizationId,
+    treatmentId,
+    assessmentId,
+    refreshVersion,
+  ]);
   const [eipdDirty, setEipdDirty] = useState(false);
   const [supportDirty, setSupportDirty] = useState(false);
   const [support, setSupport] = useState<Support | null>(null);
@@ -505,6 +512,19 @@ export function AssessmentFlow({
             onOpen={(step) => navigation.go({ ...navigation.location, tab: "revisar", step })}
           />
         )}
+        {navigation &&
+          (savedDocumentStep === 0 || savedDocumentStep === 2 || savedDocumentStep === 4) && (
+            <DocumentBanner
+              document={
+                savedDocumentStep === 0 ? "eipd" : savedDocumentStep === 2 ? "base" : "infancia"
+              }
+              status={documentStatus?.find(
+                (v) =>
+                  v.key ===
+                  (savedDocumentStep === 0 ? "eipd" : savedDocumentStep === 2 ? "base" : "infancia")
+              )}
+            />
+          )}
         <div hidden={savedDocumentStep !== 0}>
           <EipdVersions
             organizationId={organizationId}

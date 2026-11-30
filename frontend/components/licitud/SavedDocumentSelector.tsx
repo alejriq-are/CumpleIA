@@ -1,18 +1,19 @@
 "use client";
 import { savedDocumentSteps } from "@/components/navigation/connected-destinations";
+import { documentIdentity } from "@/lib/licitud/document-identity";
+import { documentStatusText } from "@/lib/licitud/document-identity";
+import type { DocumentKey, DocumentStatus } from "@/lib/licitud/document-status";
 
 // Selector de documento en Documentos guardados. Cada documento tiene identidad propia
 // (nombre, color y descripción) para no confundir las versiones de EIPD, de Base y
 // fundamento y de Infancia y adolescencia. Los colores nunca son la única señal: el
 // documento activo también lleva aria-current y su nombre en texto.
 type Doc = {
-  key: "eipd" | "base" | "infancia";
+  key: DocumentKey;
   name: string;
   detail: string;
   step: number;
   steps: number[];
-  idle: string;
-  active: string;
 };
 const documents: Doc[] = [
   {
@@ -21,8 +22,6 @@ const documents: Doc[] = [
     detail: "Versiones, revisiones y decisiones del documento EIPD.",
     step: savedDocumentSteps.eipd,
     steps: [0, 1],
-    idle: "border-l-blue-800",
-    active: "bg-blue-800 text-white border-blue-800",
   },
   {
     key: "base",
@@ -30,8 +29,6 @@ const documents: Doc[] = [
     detail: "Versiones de la base de licitud, con sus revisiones.",
     step: savedDocumentSteps.base,
     steps: [2],
-    idle: "border-l-emerald-800",
-    active: "bg-emerald-800 text-white border-emerald-800",
   },
   {
     key: "infancia",
@@ -39,8 +36,6 @@ const documents: Doc[] = [
     detail: "Versiones del documento de infancia, con sus revisiones y decisiones.",
     step: savedDocumentSteps.infancia,
     steps: [4],
-    idle: "border-l-violet-800",
-    active: "bg-violet-800 text-white border-violet-800",
   },
 ];
 const readOnly = [
@@ -66,7 +61,7 @@ export function SavedDocumentSelector({
                 aria-label={`Documento ${doc.name}`}
                 aria-current={current ? "page" : undefined}
                 data-document={doc.key}
-                className={`h-full w-full border-l-8 p-3 text-left ${current ? doc.active : `bg-white text-slate-900 ${doc.idle}`}`}
+                className={`h-full w-full border-l-8 p-3 text-left ${current ? documentIdentity[doc.key].active : `bg-white text-slate-900 ${documentIdentity[doc.key].stripe}`}`}
                 onClick={() => onOpen(doc.step)}
               >
                 <span className="block font-semibold">{doc.name}</span>
@@ -93,5 +88,28 @@ export function SavedDocumentSelector({
         ))}
       </p>
     </nav>
+  );
+}
+
+// Franja con la identidad del documento que se está viendo y el estado de su última versión.
+export function DocumentBanner({
+  document,
+  status,
+}: {
+  document: DocumentKey;
+  status?: DocumentStatus | null;
+}) {
+  const id = documentIdentity[document];
+  return (
+    <p
+      data-testid="document-banner"
+      data-document={document}
+      className={`border-l-8 bg-white p-3 ${id.stripe}`}
+    >
+      <span className={`mr-2 inline-block rounded border px-2 py-0.5 text-sm ${id.chip}`}>
+        Documento: {id.name}
+      </span>
+      {status ? documentStatusText(status) : "Consultando el estado de la última versión…"}
+    </p>
   );
 }

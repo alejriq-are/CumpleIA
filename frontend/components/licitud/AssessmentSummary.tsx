@@ -1,6 +1,7 @@
 "use client";
 import type { Assessment } from "@/lib/api/licitud";
 import type { Applicability } from "@/lib/api/navigation";
+import { documentIdentity, documentStatusText } from "@/lib/licitud/document-identity";
 import type { DocumentKey, DocumentStatus } from "@/lib/licitud/document-status";
 
 // Resumen de la evaluación (espacio conectado). Solo usa datos ya guardados en el servidor
@@ -216,17 +217,13 @@ export function AssessmentSummary({
     </section>
   );
   const documentRow = (doc: DocumentStatus) => {
-    const text =
-      doc.state === "none"
-        ? "Sin versiones registradas"
-        : doc.state === "error"
-          ? "No se pudo consultar"
-          : doc.state === "waiting"
-            ? `Versión ${doc.version} · esperando revisión de otra persona`
-            : `Versión ${doc.version} · ${doc.reviews} revisión${doc.reviews === 1 ? "" : "es"}${doc.outcome ? ` · última: ${doc.outcome}` : ""}`;
+    const text = documentStatusText(doc);
     const tone: Tone = doc.state === "waiting" ? "warn" : doc.state === "reviewed" ? "info" : "";
     return (
-      <li key={doc.key} className="flex flex-wrap items-center justify-between gap-3 p-3">
+      <li
+        key={doc.key}
+        className={`flex flex-wrap items-center justify-between gap-3 border-l-8 p-3 ${documentIdentity[doc.key].stripe}`}
+      >
         <span>
           <span className="font-medium">{doc.name}</span> <Chip tone={tone}>{text}</Chip>
         </span>
