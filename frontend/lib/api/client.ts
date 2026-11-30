@@ -42,6 +42,15 @@ export type OrganizationUpdate = {
   size?: string;
 };
 
+// Persona con membresía; `profile_id` es el identificador con el que se otorgan facultades.
+export type OrganizationMemberOut = {
+  profile_id: string;
+  email: string;
+  full_name: string | null;
+  role: string;
+  created_at: string;
+};
+
 export type OrganizationDetailOut = {
   id: string;
   name: string;
@@ -392,6 +401,10 @@ export const api = {
     // Onboarding: crea la organización y deja al usuario actual como owner.
     create: (token: string, body: OrganizationCreate): Promise<OrganizationOut> =>
       apiFetch<OrganizationOut>("/organizations", { token, method: "POST", body }),
+
+    // Personas de la organización (solo lectura) — requiere Permission.manage_members.
+    members: (token: string, organizationId: string): Promise<OrganizationMemberOut[]> =>
+      apiFetch<OrganizationMemberOut[]>("/organizations/members", { token, organizationId }),
 
     // Edita nombre/RUT/rubro/tamaño — requiere Permission.manage_organization.
     update: (

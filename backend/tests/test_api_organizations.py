@@ -182,3 +182,42 @@ async def test_actualizar_organizacion_de_otra_org_devuelve_403(client_b, org_a_
             json={"name": "Intento cruzado"},
         )
     assert resp.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_owner_lista_personas_de_su_organizacion(client_a, org_a_id):
+    async with AsyncClient(
+        transport=ASGITransport(app=client_a), base_url="http://test"
+    ) as client:
+        resp = await client.get(
+            "/organizations/members", headers={"X-Organization-Id": str(org_a_id)}
+        )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data and all(
+        set(m) == {"profile_id", "email", "full_name", "role", "created_at"}
+        for m in data
+    )
+    assert any(m["role"] == "owner" for m in data)
+
+
+@pytest.mark.asyncio
+async def test_viewer_no_puede_listar_personas(viewer_client_org_a, org_a_id):
+    async with AsyncClient(
+        transport=ASGITransport(app=viewer_client_org_a), base_url="http://test"
+    ) as client:
+        resp = await client.get(
+            "/organizations/members", headers={"X-Organization-Id": str(org_a_id)}
+        )
+    assert resp.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_listar_personas_de_otra_org_devuelve_403(client_b, org_a_id):
+    async with AsyncClient(
+        transport=ASGITransport(app=client_b), base_url="http://test"
+    ) as client:
+        resp = await client.get(
+            "/organizations/members", headers={"X-Organization-Id": str(org_a_id)}
+        )
+    assert resp.status_code == 403

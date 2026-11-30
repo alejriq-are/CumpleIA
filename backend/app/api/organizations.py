@@ -14,6 +14,7 @@ adelante será solo lógica nueva, no una migración que rompa datos.
 """
 
 import uuid
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException, status
@@ -169,3 +170,49 @@ async def update_organization(
         industry=organization.industry,
         size=organization.size,
     )
+
+
+class OrganizationMemberOut(BaseModel):
+    profile_id: uuid.UUID  # es el `subject_id` con el que se otorgan las facultades
+    email: str
+    full_name: str | None
+    role: UserRole
+    created_at: datetime
+
+
+@router.get("/members", response_model=list[OrganizationMemberOut])
+async def list_members(
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    current_profile: Profile = Depends(require_permission(Permission.manage_members)),
+    db: AsyncSession = Depends(get_db),
+) -> list[OrganizationMemberOut]:
+    """Personas con membresía en la organización (solo lectura).
+
+    Expone nombre y correo de otras personas, por eso exige
+    `Permission.manage_members` (admin u owner). Solo lista membresías de la
+    organización del header: RLS (`tenant_isolation_select`) y el filtro
+    explícito por `organization_id` impiden ver personas de otras
+    organizaciones. No invita, no cambia roles ni otorga facultades.
+    """
+    rows = await db.execute(
+        select(
+            Membership.profile_id,
+            Profile.email,
+            Profile.full_name,
+            Membership.role,
+            Membership.created_at,
+        )
+        .join(Profile, Profile.id == Membership.profile_id)
+        .where(Membership.organization_id == x_organization_id)
+        .order_by(Membership.created_at, Profile.email)
+    )
+    return [
+        OrganizationMemberOut(
+            profile_id=r.profile_id,
+            email=r.email,
+            full_name=r.full_name,
+            role=r.role,
+            created_at=r.created_at,
+        )
+        for r in rows.all()
+    ]

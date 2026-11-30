@@ -17,6 +17,7 @@ import { MainModules } from "./PrototypeMenus";
 import { ConnectedPendingSummary } from "./ConnectedPendingSummary";
 import type { WorkUnit } from "./work-units";
 import { PrototypeDrawer } from "./PrototypeDrawer";
+import { OrganizationMembers } from "@/components/organizacion/OrganizationMembers";
 import { SessionIdentity, type SessionPerson } from "./SessionIdentity";
 import { ConnectedContextSummary, type SelectedEvaluation } from "./ConnectedContextSummary";
 import { ConnectedAssessment } from "./ConnectedAssessment";
@@ -1223,6 +1224,11 @@ export function ConnectedWorkspace({
                           onPending={(value) => updatePending(`org:${organization.id}`, value)}
                         />
                       </fieldset>
+                      <OrganizationMembers
+                        organizationId={organization.id}
+                        canView={!organizationReadOnly}
+                        currentProfileId={currentUser?.id}
+                      />
                     </>
                   )}
                 </div>

@@ -171,6 +171,25 @@ test.beforeEach(async ({ page }) => {
       });
     if (mode === "deny" && pathname.startsWith("/rat"))
       return result({ detail: "PRUEBA sin acceso" }, 403);
+    if (pathname === "/organizations/members")
+      return mode === "members-fail"
+        ? result({ detail: "PRUEBA personas no disponibles" }, 503)
+        : result([
+            {
+              profile_id: "10000000-0000-0000-0000-000000000099",
+              email: "persona.prueba@example.test",
+              full_name: "Persona de prueba",
+              role: "owner",
+              created_at: "2026-01-01T00:00:00Z",
+            },
+            {
+              profile_id: "10000000-0000-0000-0000-000000000042",
+              email: "revisora.prueba@example.test",
+              full_name: null,
+              role: "editor",
+              created_at: "2026-01-02T00:00:00Z",
+            },
+          ]);
     if (pathname === "/rat/treatments") return result([detail]);
     if (pathname === `/rat/treatments/${tid}`) {
       if (mode === "hold")
@@ -732,6 +751,27 @@ for (const c of dutyCases) {
     await expect(waiting.getByTestId("duty-base")).toHaveCount(0);
   });
 }
+test("Mi organización lista las personas con su rol y marca a quien consulta", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await mod(page, "Mi organización");
+  const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
+  const list = people.getByTestId("members-list");
+  await expect(list.getByRole("listitem")).toHaveCount(2);
+  await expect(list.getByRole("listitem").first()).toContainText("Persona de prueba (tú)");
+  await expect(list.getByRole("listitem").nth(1)).toContainText("revisora.prueba@example.test");
+  await expect(list.getByRole("listitem").nth(1)).toContainText("Editor");
+  await expect(people).toContainText("el rol por sí solo no las incluye");
+  expect(calls.filter((v) => v.path === "/organizations/members")[0].org).toBeTruthy();
+  expect(calls.some((v) => v.method !== "GET")).toBe(false);
+});
+test("Mi organización informa si no se puede consultar la lista de personas", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  mode = "members-fail";
+  await mod(page, "Mi organización");
+  await expect(
+    main(page).getByRole("region", { name: "Personas y funciones", exact: true })
+  ).toContainText("No se pudo consultar la lista de personas.");
+});
 test("barra Anterior y Siguiente recorre las secciones y la guía explica la actual", async ({
   page,
 }) => {
@@ -1301,6 +1341,14 @@ test("evaluación de solo consulta explica el bloqueo indicado por servidor", as
   expect(errors).toEqual([]);
 });
 
+test("rol de consulta no pide ni ve la lista de personas", async ({ page }) => {
+  await visit(page, "", viewerHarness.script);
+  await mod(page, "Mi organización");
+  const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
+  await expect(people).toContainText("solo quienes administran la organización");
+  await expect(people.getByTestId("members-list")).toHaveCount(0);
+  expect(calls.some((v) => v.path === "/organizations/members")).toBe(false);
+});
 test("rol de consulta ve motivos en aplicabilidad, RAT y organización sin escrituras", async ({
   page,
 }) => {
