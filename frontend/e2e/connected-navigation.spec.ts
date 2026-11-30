@@ -629,6 +629,109 @@ test("Resumen muestra Esperando a otras personas con el estado de cada documento
   );
   expect(errors).toEqual([]);
 });
+type DutyCase = {
+  name: string;
+  reviews: unknown[];
+  reviewAuthorities?: unknown[];
+  canReview?: boolean;
+  decisionAuthorities?: unknown[];
+  canDecide?: boolean;
+  expected: string;
+};
+const grant = (subject: string, extra: object = {}) => ({
+  id: "f-" + subject,
+  subject_id: subject,
+  action: "grant",
+  sequence: 1,
+  expires_at: null,
+  ...extra,
+});
+const dutyCases: DutyCase[] = [
+  {
+    name: "revisión sin nadie con facultad",
+    reviews: [],
+    reviewAuthorities: [],
+    canReview: false,
+    expected: "nadie tiene la facultad de revisar",
+  },
+  {
+    name: "revisión que puede hacer quien consulta",
+    reviews: [],
+    reviewAuthorities: [grant("a")],
+    canReview: true,
+    expected: "Tú puedes hacerla",
+  },
+  {
+    name: "revisión de otras personas",
+    reviews: [],
+    reviewAuthorities: [grant("a"), grant("b"), grant("c", { action: "revoke", sequence: 2 })],
+    canReview: false,
+    expected: "La pueden hacer 2 personas con facultad, no tú",
+  },
+  {
+    name: "decisión sin nadie con facultad",
+    reviews: [{ outcome: "favorable" }],
+    decisionAuthorities: [grant("a", { expires_at: "2020-01-01T00:00:00Z" })],
+    canDecide: false,
+    expected: "nadie tiene la facultad de decidir",
+  },
+  {
+    name: "decisión que puede tomar quien consulta",
+    reviews: [{ outcome: "favorable" }],
+    decisionAuthorities: [grant("a")],
+    canDecide: true,
+    expected: "Tú puedes tomarla",
+  },
+];
+for (const c of dutyCases) {
+  test(`Resumen indica quién puede cumplir la función pendiente: ${c.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const vid = "11111111-1111-4111-8111-111111111111";
+    const json = (body: unknown) => async (route: import("@playwright/test").Route) => {
+      if (route.request().method() === "OPTIONS") return route.fallback();
+      return route.fulfill({
+        contentType: "application/json",
+        headers: { "access-control-allow-origin": "*" },
+        body: JSON.stringify(body),
+      });
+    };
+    await page.route(
+      "**/eipd-versions/v1",
+      json([
+        {
+          id: vid,
+          version: 2,
+          created_at: "2026-11-30T12:00:00Z",
+          reason: "P",
+          bundle_hash: "a".repeat(64),
+        },
+      ])
+    );
+    await page.route(
+      "**/eipd-versions/v1/" + vid + "/review-state",
+      json({
+        version_id: vid,
+        reviews: c.reviews,
+        authorities: c.reviewAuthorities ?? [],
+        can_review: c.canReview ?? false,
+      })
+    );
+    await page.route(
+      "**/eipd-versions/v1/" + vid + "/decision-state",
+      json({
+        version_id: vid,
+        decisions: [],
+        authorities: c.decisionAuthorities ?? [],
+        can_decide: c.canDecide ?? false,
+      })
+    );
+    await legal(page);
+    await section(page, "Resumen de la evaluación");
+    const waiting = main(page).getByRole("region", { name: "Esperando a otras personas" });
+    await expect(waiting.getByTestId("duty-eipd")).toContainText(c.expected);
+    await expect(waiting.getByTestId("duty-base")).toHaveCount(0);
+  });
+}
 test("barra Anterior y Siguiente recorre las secciones y la guía explica la actual", async ({
   page,
 }) => {

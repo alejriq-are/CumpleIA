@@ -31,3 +31,24 @@ export function documentStatusText(doc: DocumentStatus) {
   if (doc.state === "waiting") return `Versión ${doc.version} · esperando revisión de otra persona`;
   return `Versión ${doc.version} · ${doc.reviews} revisión${doc.reviews === 1 ? "" : "es"}${doc.outcome ? ` · última: ${doc.outcome}` : ""}`;
 }
+
+// Qué función falta sobre la última versión y quién puede cumplirla. Devuelve null cuando no
+// hay dato confiable (no se adivina).
+export function documentDutyText(doc: DocumentStatus): string | null {
+  if (doc.state === "waiting" && doc.review) {
+    const { holders, mine } = doc.review;
+    if (holders === 0)
+      return "Falta una revisión y nadie tiene la facultad de revisar: hay que otorgarla desde las versiones del documento.";
+    if (mine) return "Falta una revisión. Tú puedes hacerla.";
+    return `Falta una revisión. La pueden hacer ${holders} persona${holders === 1 ? "" : "s"} con facultad, no tú.`;
+  }
+  if (doc.state === "reviewed" && doc.decision) {
+    const { holders, mine, decided } = doc.decision;
+    if (decided) return "Ya tiene una decisión registrada.";
+    if (holders === 0)
+      return "Falta la decisión y nadie tiene la facultad de decidir: hay que otorgarla desde las versiones del documento.";
+    if (mine) return "Falta la decisión. Tú puedes tomarla.";
+    return `Falta la decisión. La pueden tomar ${holders} persona${holders === 1 ? "" : "s"} con facultad, no tú.`;
+  }
+  return null;
+}

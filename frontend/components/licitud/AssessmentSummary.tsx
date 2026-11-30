@@ -1,7 +1,11 @@
 "use client";
 import type { Assessment } from "@/lib/api/licitud";
 import type { Applicability } from "@/lib/api/navigation";
-import { documentIdentity, documentStatusText } from "@/lib/licitud/document-identity";
+import {
+  documentDutyText,
+  documentIdentity,
+  documentStatusText,
+} from "@/lib/licitud/document-identity";
 import type { DocumentKey, DocumentStatus } from "@/lib/licitud/document-status";
 
 // Resumen de la evaluación (espacio conectado). Solo usa datos ya guardados en el servidor
@@ -218,6 +222,7 @@ export function AssessmentSummary({
   );
   const documentRow = (doc: DocumentStatus) => {
     const text = documentStatusText(doc);
+    const duty = documentDutyText(doc);
     const tone: Tone = doc.state === "waiting" ? "warn" : doc.state === "reviewed" ? "info" : "";
     return (
       <li
@@ -226,6 +231,11 @@ export function AssessmentSummary({
       >
         <span>
           <span className="font-medium">{doc.name}</span> <Chip tone={tone}>{text}</Chip>
+          {duty && (
+            <span className="mt-1 block text-sm" data-testid={`duty-${doc.key}`}>
+              {duty}
+            </span>
+          )}
         </span>
         <button
           type="button"
