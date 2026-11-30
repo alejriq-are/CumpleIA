@@ -2,7 +2,7 @@
 import type { ProfileOut } from "@/lib/api/client";
 
 export type SessionPerson = Pick<ProfileOut, "id" | "email" | "full_name">;
-const roleNames: Record<string, string> = {
+export const roleNames: Record<string, string> = {
   owner: "Propietario",
   admin: "Administrador",
   editor: "Editor",
