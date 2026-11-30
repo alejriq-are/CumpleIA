@@ -1,6 +1,7 @@
 "use client";
 import type { Assessment } from "@/lib/api/licitud";
 import type { Applicability } from "@/lib/api/navigation";
+import type { DocumentKey, DocumentStatus } from "@/lib/licitud/document-status";
 
 // Resumen de la evaluación (espacio conectado). Solo usa datos ya guardados en el servidor
 // y cargados por el flujo; no consulta nada por su cuenta. El avance cuenta secciones con
@@ -71,6 +72,8 @@ export function AssessmentSummary({
   onDetermine,
   onOpen,
   onOpenDocuments,
+  documents,
+  onOpenDocument,
 }: {
   applicability: Applicability | null | undefined;
   scope: { eipd: boolean; infancia: boolean };
@@ -81,6 +84,8 @@ export function AssessmentSummary({
   onDetermine: () => void;
   onOpen: (section: SummarySection) => void;
   onOpenDocuments: () => void;
+  documents?: DocumentStatus[] | null;
+  onOpenDocument?: (key: DocumentKey) => void;
 }) {
   const hasBasis = !!row?.legal_basis;
   const hasJustification = !!row?.justification?.trim();
@@ -210,6 +215,32 @@ export function AssessmentSummary({
       </ul>
     </section>
   );
+  const documentRow = (doc: DocumentStatus) => {
+    const text =
+      doc.state === "none"
+        ? "Sin versiones registradas"
+        : doc.state === "error"
+          ? "No se pudo consultar"
+          : doc.state === "waiting"
+            ? `Versión ${doc.version} · esperando revisión de otra persona`
+            : `Versión ${doc.version} · ${doc.reviews} revisión${doc.reviews === 1 ? "" : "es"}${doc.outcome ? ` · última: ${doc.outcome}` : ""}`;
+    const tone: Tone = doc.state === "waiting" ? "warn" : doc.state === "reviewed" ? "info" : "";
+    return (
+      <li key={doc.key} className="flex flex-wrap items-center justify-between gap-3 p-3">
+        <span>
+          <span className="font-medium">{doc.name}</span> <Chip tone={tone}>{text}</Chip>
+        </span>
+        <button
+          type="button"
+          onClick={() => onOpenDocument?.(doc.key)}
+          aria-label={`Abrir versiones de ${doc.name}`}
+        >
+          Abrir
+        </button>
+      </li>
+    );
+  };
+  const waiting = documents?.filter((doc) => doc.state === "waiting") ?? [];
   return (
     <div className="space-y-5">
       <h2 className="text-xl font-semibold">Resumen de la evaluación</h2>
@@ -286,6 +317,18 @@ export function AssessmentSummary({
       </section>
       {list("Preparar", preparation)}
       {list("Completar", completion)}
+      {documents && (
+        <section aria-label="Esperando a otras personas" className="space-y-2">
+          <h3 className="font-semibold">Esperando a otras personas</h3>
+          <p className="text-sm">
+            {waiting.length
+              ? `${waiting.length} documento${waiting.length === 1 ? "" : "s"} con una versión registrada sin revisión.`
+              : "Ninguna versión registrada espera revisión."}{" "}
+            Registrar o revisar una versión no activa nada.
+          </p>
+          <ul className="divide-y rounded border">{documents.map(documentRow)}</ul>
+        </section>
+      )}
     </div>
   );
 }

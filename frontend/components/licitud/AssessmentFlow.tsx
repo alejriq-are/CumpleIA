@@ -18,6 +18,8 @@ import { DossierDocumentView } from "./DossierDocumentView";
 import type { Support } from "@/lib/api/assessment-support";
 import { ChildAdolescentPage } from "./ChildAdolescentPage";
 import { AssessmentSummary } from "./AssessmentSummary";
+import { loadDocumentStatus, type DocumentStatus } from "@/lib/licitud/document-status";
+import { savedDocumentSteps } from "@/components/navigation/connected-destinations";
 import { SavedDocumentSelector } from "./SavedDocumentSelector";
 import type { Applicability } from "@/lib/api/navigation";
 export type FlowTab = "resumen" | "completar" | "revisar" | "historial";
@@ -123,6 +125,21 @@ export function AssessmentFlow({
     assessmentId,
     token: await token(),
   });
+  const [documentStatus, setDocumentStatus] = useState<DocumentStatus[] | null>(null);
+  const summaryVisible = !!navigation && tab === "resumen";
+  useEffect(() => {
+    if (!summaryVisible) return;
+    let live = true;
+    (async () => {
+      const found = await loadDocumentStatus(await baseScope());
+      if (live) setDocumentStatus(found);
+    })().catch(() => live && setDocumentStatus(null));
+    return () => {
+      live = false;
+    };
+    // baseScope se recrea en cada render; solo importa cuándo cambian la evaluación o lo guardado.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [summaryVisible, organizationId, treatmentId, assessmentId, refreshVersion]);
   const [eipdDirty, setEipdDirty] = useState(false);
   const [supportDirty, setSupportDirty] = useState(false);
   const [support, setSupport] = useState<Support | null>(null);
@@ -266,6 +283,14 @@ export function AssessmentFlow({
             onOpen={(value) => navigation.go({ tab: "completar", section: value, step: 0 })}
             onOpenDocuments={() =>
               navigation.go({ ...navigation.location, tab: "revisar", step: 0 })
+            }
+            documents={documentStatus}
+            onOpenDocument={(key) =>
+              navigation.go({
+                ...navigation.location,
+                tab: "revisar",
+                step: savedDocumentSteps[key],
+              })
             }
           />
         ) : (
