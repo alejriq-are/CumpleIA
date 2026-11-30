@@ -83,7 +83,7 @@ export async function buildConnectedHarness(
       "-o",
       path.join(directory, "style.css"),
       "--content",
-      "components/**/*.tsx",
+      "components/**/*.tsx,lib/**/*.ts",
     ],
     { stdio: "pipe" }
   );

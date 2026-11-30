@@ -715,6 +715,36 @@ test("abrir una evaluación entra en el Resumen y no en Determinar aplicabilidad
   ).toBeVisible();
   expect(errors).toEqual([]);
 });
+test("la tarjeta activa de cada documento se lee con contraste suficiente", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legal(page);
+  await section(page, "Documentos guardados");
+  const selector = main(page).getByRole("navigation", { name: "Documentos guardados" });
+  for (const name of ["EIPD", "Base y fundamento", "Infancia y adolescencia"]) {
+    const card = selector.getByRole("button", { name: `Documento ${name}`, exact: true });
+    await card.click();
+    await expect(card).toHaveAttribute("aria-current", "page");
+    const ratio = await card.evaluate((node) => {
+      const channels = (value: string) => (value.match(/[\d.]+/g) ?? []).slice(0, 4).map(Number);
+      const light = (rgb: number[]) => {
+        const [r, g, b] = rgb.slice(0, 3).map((v) => {
+          const c = v / 255;
+          return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const style = getComputedStyle(node);
+      const back = channels(style.backgroundColor);
+      // Un fondo transparente (clase de color no generada) se ve como el blanco de la página.
+      const background = back.length === 4 && back[3] === 0 ? [255, 255, 255] : back;
+      const a = light(channels(style.color)) + 0.05;
+      const b = light(background) + 0.05;
+      return Math.max(a, b) / Math.min(a, b);
+    });
+    expect(ratio, `contraste de la tarjeta ${name}`).toBeGreaterThanOrEqual(4.5);
+  }
+  expect(errors).toEqual([]);
+});
 test("conflicto conserva determinación pendiente y no habilita menú", async ({ page }) => {
   await legal(page);
   mode = "conflict";
