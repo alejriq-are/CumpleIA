@@ -20,6 +20,7 @@ import { PrototypeDrawer } from "./PrototypeDrawer";
 import { SessionIdentity, type SessionPerson } from "./SessionIdentity";
 import { ConnectedContextSummary, type SelectedEvaluation } from "./ConnectedContextSummary";
 import { ConnectedAssessment } from "./ConnectedAssessment";
+import { SectionStepBar } from "./SectionStepBar";
 import { ConnectedContext, type WorkContext } from "./ConnectedContext";
 import {
   encodeWork,
@@ -565,6 +566,12 @@ export function ConnectedWorkspace({
   function section(item: Item) {
     go({ ...location, section: item.id, step: item.step ?? 0 });
   }
+  // Recorrido lineal de una evaluación: las mismas secciones de la barra, sin el catálogo
+  // y con una sola entrada de Documentos guardados.
+  const walk: Item[] = groups
+    .filter((group) => !group.reason)
+    .flatMap((group) => group.items)
+    .filter((item) => item.id !== "catalogo" && (item.id !== "revisar" || (item.step ?? 0) === 0));
   async function apply(value: WorkContext) {
     const applied = await validate(appliedContextLocation(location, value), false);
     if (applied) setContext(false);
@@ -1221,6 +1228,16 @@ export function ConnectedWorkspace({
                 </div>
               );
             })}
+            {location.module === "licitud" && location.assessmentId && walk.length > 0 && (
+              <SectionStepBar
+                items={walk}
+                current={{
+                  id: location.section,
+                  step: location.section === "revisar" ? 0 : location.step,
+                }}
+                onGo={section}
+              />
+            )}
           </main>
         </div>
       </div>

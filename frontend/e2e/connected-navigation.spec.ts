@@ -620,6 +620,25 @@ test("Resumen muestra Esperando a otras personas con el estado de cada documento
   );
   expect(errors).toEqual([]);
 });
+test("barra Anterior y Siguiente recorre las secciones y la guía explica la actual", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legal(page);
+  await section(page, "Resumen de la evaluación");
+  const bar = page.getByTestId("step-bar");
+  await expect(bar.getByRole("button", { name: "Anterior", exact: true })).toBeDisabled();
+  await expect(bar).toContainText("Sección 1 de");
+  const guide = page.getByTestId("section-guide");
+  await guide.getByText("Guía de esta sección").click();
+  await expect(guide).toContainText("no acredita cumplimiento");
+  await bar.getByRole("button", { name: /^Siguiente: / }).click();
+  await expect(page.getByTestId("connected-destination")).toContainText("Determinar aplicabilidad");
+  await expect(bar).toContainText("Sección 2 de");
+  await bar.getByRole("button", { name: /^Anterior: / }).click();
+  await expect(page.getByTestId("connected-destination")).toContainText("Resumen de la evaluación");
+  expect(errors).toEqual([]);
+});
 test("conflicto conserva determinación pendiente y no habilita menú", async ({ page }) => {
   await legal(page);
   mode = "conflict";
