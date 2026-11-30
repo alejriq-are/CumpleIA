@@ -49,6 +49,8 @@ npm run test:e2e
 npm run test:e2e -- --repeat-each=2
 ```
 
+Para ejecutar solo el recorrido del RAT: `npm run test:e2e:rat`.
+
 Si Chromium informa bibliotecas faltantes en Linux, instalarlas con
 `npx playwright install --with-deps chromium` según los permisos del equipo.
 
@@ -64,6 +66,13 @@ Si Chromium informa bibliotecas faltantes en Linux, instalarlas con
 - Activación, invalidación automática al dejar sistemas pendientes, resolución,
   retorno manual a preparación, archivo con confirmación y reactivación.
 - Persistencia tras recarga y estado activo en el listado final.
+
+Desde el espacio conectado (F8), las páginas `/dashboard/rat/*` solo redirigen a
+`/dashboard/trabajo#/rat/<sección>` y el formulario muestra una sola sección a la vez
+(`general`, `finalidades`, `categorias`, `titulares`, `fuentes`, `sistemas`,
+`proveedores`, `transferencias`, `revision`). El spec cambia de sección con el
+ayudante `goTo(<sección>)` antes de actuar sobre ella; el detalle de una actividad
+queda en `/dashboard/trabajo#/rat/general?organizationId=…&treatmentId=…`.
 
 Cada ejecución usa un nombre aleatorio y elimina únicamente el ID creado por esa
 prueba, mediante la API autenticada y el tenant E2E, incluso si una aserción falla.
@@ -86,6 +95,13 @@ Credenciales ausentes, servicios inaccesibles, login fallido o fixture inconsist
 hacen fallar la prueba; no se omite silenciosamente. Para fallos de acceso verificar
 la configuración local sin imprimir valores. CI puede validar tipos/lint, pero el
 E2E requiere este entorno completo y no se agrega al CI genérico sin su fixture.
+
+Si el fixture falla con `La API debe aceptar la sesión real` (HTTP 401) y el registro
+del backend muestra `ImmatureSignatureError`, el reloj local va atrasado respecto de
+Supabase: la API valida el token sin tolerancia y el fixture lo usa de inmediato. En
+WSL, resincronizar el reloj de Windows (PowerShell como administrador: `net stop
+w32time`, `net start w32time`, `w32tm /resync /force`) y reiniciar WSL
+(`wsl --shutdown`); los contenedores de Docker Desktop comparten ese reloj.
 
 Referencias: [configuración de Playwright](https://playwright.dev/docs/test-configuration)
 y [sesiones autenticadas](https://playwright.dev/docs/auth).
