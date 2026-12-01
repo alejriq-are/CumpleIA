@@ -615,6 +615,31 @@ test("4c-2 la pestaña Preparar muestra el mismo avance que el Resumen", async (
   expect(await read()).toBe(before + 1);
   expect(errors).toEqual([]);
 });
+test("4c-3 el panel móvil marca la etapa actual y muestra el avance de Preparar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await legal(page);
+  await section(page, "Resumen de la evaluación");
+  await page.getByRole("button", { name: "Secciones", exact: true }).click();
+  const drawer = page.getByRole("dialog", { name: "Secciones del módulo", exact: true });
+  const progress = drawer.getByText(/^\d+ de 4 secciones con datos guardados$/);
+  await expect(progress).toHaveCount(1);
+  const current = drawer.locator('[data-current-stage="true"]');
+  await expect(current).toHaveCount(1);
+  await expect(current.getByRole("button", { name: "Resumen de la evaluación" })).toHaveAttribute(
+    "aria-current",
+    "page"
+  );
+  // El avance coincide con el de la pestaña de escritorio y con el del Resumen.
+  const [done] = (await progress.innerText()).split(" ").map(Number);
+  await page.keyboard.press("Escape");
+  await expect(main(page).getByRole("region", { name: "Etapas de la evaluación" })).toContainText(
+    `${done} de 4 secciones con datos guardados.`
+  );
+  await capture(page, "4c3-panel-movil.png");
+  expect(errors).toEqual([]);
+});
 test("4c-2 el panel móvil no repite Resumen como rótulo y botón", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await legal(page);

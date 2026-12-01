@@ -699,10 +699,19 @@ export function ConnectedWorkspace({
   const list = (
     <nav aria-label="Secciones del espacio conectado" className="connected-sections">
       {groups.map((group) => (
-        <div key={group.label}>
+        <div
+          key={group.label}
+          className="connected-sections-group"
+          data-current-stage={group === activeGroup ? "true" : undefined}
+        >
           {/* «Resumen» y «Resumen de la evaluación» eran el mismo destino: se muestra solo el botón. */}
           {(group.reason || group.items.length !== 1 || group.label !== "Resumen") && (
             <h3>{group.reason ? group.availabilityLabel : group.label}</h3>
+          )}
+          {group.progress && (
+            <p className="connected-sections-progress">
+              {group.progress.done} de {group.progress.total} secciones con datos guardados
+            </p>
           )}
           {group.reason && (
             <div className="connected-availability-reason">
