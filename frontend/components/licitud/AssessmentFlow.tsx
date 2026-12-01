@@ -18,6 +18,7 @@ import { DossierDocumentView } from "./DossierDocumentView";
 import type { Support } from "@/lib/api/assessment-support";
 import { ChildAdolescentPage } from "./ChildAdolescentPage";
 import { AssessmentSummary } from "./AssessmentSummary";
+import { ExpedienteFunctions } from "./ExpedienteFunctions";
 import { preparationProgress, type StageProgress } from "@/lib/licitud/stage-progress";
 import { loadDocumentStatus, type DocumentStatus } from "@/lib/licitud/document-status";
 import { savedDocumentSteps } from "@/components/navigation/connected-destinations";
@@ -46,6 +47,7 @@ export function AssessmentFlow({
   navigation,
   onPending,
   onPreparation,
+  canManageFunctions = false,
   onWorkUnit,
   onAssessmentSaved,
   onEditRat,
@@ -66,6 +68,7 @@ export function AssessmentFlow({
   };
   onPending?: (dirty: boolean) => void;
   onPreparation?: (progress: StageProgress | null) => void;
+  canManageFunctions?: boolean;
   onWorkUnit?: (kind: string, state: WorkState) => void;
   onAssessmentSaved?: () => void;
   onEditRat?: (section: string) => void;
@@ -297,27 +300,38 @@ export function AssessmentFlow({
         className="space-y-4 rounded border p-5"
       >
         {navigation ? (
-          <AssessmentSummary
-            applicability={navigation.applicability}
-            scope={navigation.scope}
-            row={row}
-            annexCount={support ? support.annexes.length : null}
-            hasUnsaved={hasUnsaved}
-            readOnly={readOnly}
-            onDetermine={() => onDetermine?.()}
-            onOpen={(value) => navigation.go({ tab: "completar", section: value, step: 0 })}
-            onOpenDocuments={() =>
-              navigation.go({ ...navigation.location, tab: "revisar", step: 0 })
-            }
-            documents={documentStatus}
-            onOpenDocument={(key) =>
-              navigation.go({
-                ...navigation.location,
-                tab: "revisar",
-                step: savedDocumentSteps[key],
-              })
-            }
-          />
+          <>
+            <AssessmentSummary
+              applicability={navigation.applicability}
+              scope={navigation.scope}
+              row={row}
+              annexCount={support ? support.annexes.length : null}
+              hasUnsaved={hasUnsaved}
+              readOnly={readOnly}
+              onDetermine={() => onDetermine?.()}
+              onOpen={(value) => navigation.go({ tab: "completar", section: value, step: 0 })}
+              onOpenDocuments={() =>
+                navigation.go({ ...navigation.location, tab: "revisar", step: 0 })
+              }
+              documents={documentStatus}
+              onOpenDocument={(key) =>
+                navigation.go({
+                  ...navigation.location,
+                  tab: "revisar",
+                  step: savedDocumentSteps[key],
+                })
+              }
+            />
+            {tab === "resumen" && (
+              <ExpedienteFunctions
+                organizationId={organizationId}
+                treatmentId={treatmentId}
+                assessmentId={assessmentId}
+                canManage={canManageFunctions && !readOnly}
+                onChanged={() => setRefreshVersion((n) => n + 1)}
+              />
+            )}
+          </>
         ) : (
           <>
             <h2 className="text-xl font-semibold">Recorrido de esta evaluación</h2>

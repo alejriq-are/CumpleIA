@@ -1,0 +1,137 @@
+import { apiFetch } from "@/lib/api/client";
+
+// Funciones (facultades de revisión y de decisión) de un expediente, por documento.
+// Solo EIPD y Base y fundamento tienen facultades hoy; Infancia queda fuera.
+export type FunctionDoc = "eipd" | "base";
+export type FunctionKind = "review" | "decision";
+export const functionDocs: { key: FunctionDoc; name: string; segment: string }[] = [
+  { key: "eipd", name: "EIPD", segment: "eipd-versions" },
+  { key: "base", name: "Base y fundamento", segment: "base-fundamento-versions" },
+];
+export const functionKinds: { key: FunctionKind; name: string; segment: string }[] = [
+  { key: "review", name: "Revisión", segment: "review-authorities" },
+  { key: "decision", name: "Decisión", segment: "decision-authorities" },
+];
+export type Faculty = {
+  subject_id: string;
+  action: "grant" | "revoke";
+  sequence: number;
+  expires_at: string | null;
+};
+export type Cell = "vigente" | "vence" | "revocada" | "vencida" | "sin";
+export type Holding = { state: Cell; expires?: string };
+export type FunctionHistory = Record<`${FunctionDoc}:${FunctionKind}`, Faculty[]>;
+export type Scope = {
+  token: string;
+  organizationId: string;
+  treatmentId: string;
+  assessmentId: string;
+};
+
+const base = (s: Scope, segment: string) =>
+  `/licitud/treatments/${encodeURIComponent(s.treatmentId)}/assessments/${encodeURIComponent(s.assessmentId)}/${segment}/v1`;
+export const functionPath = (s: Scope, doc: FunctionDoc, kind: FunctionKind) =>
+  base(s, functionDocs.find((d) => d.key === doc)!.segment) +
+  "/" +
+  functionKinds.find((k) => k.key === kind)!.segment;
+
+function valid(list: unknown): list is Faculty[] {
+  return (
+    Array.isArray(list) &&
+    list.every(
+      (f) =>
+        f &&
+        typeof f.subject_id === "string" &&
+        (f.action === "grant" || f.action === "revoke") &&
+        Number.isInteger(f.sequence)
+    )
+  );
+}
+export async function loadFunctions(s: Scope): Promise<FunctionHistory> {
+  const out = {} as FunctionHistory;
+  await Promise.all(
+    functionDocs.flatMap((d) =>
+      functionKinds.map(async (k) => {
+        const list = await apiFetch<unknown>(functionPath(s, d.key, k.key) + "/history", {
+          token: s.token,
+          organizationId: s.organizationId,
+          cache: "no-store",
+        });
+        if (!valid(list)) throw new Error("La respuesta de funciones del expediente no es válida.");
+        out[`${d.key}:${k.key}`] = list;
+      })
+    )
+  );
+  return out;
+}
+export const lastOf = (list: Faculty[], subject: string) =>
+  list
+    .filter((f) => f.subject_id === subject)
+    .reduce<Faculty | undefined>((a, b) => (!a || b.sequence > a.sequence ? b : a), undefined);
+
+// Estado actual de una persona en una función: la última actuación decide. Es informativo;
+// el servidor valida cada acción.
+export function holding(list: Faculty[], subject: string, now = Date.now()): Holding {
+  const last = lastOf(list, subject);
+  if (!last) return { state: "sin" };
+  if (last.action === "revoke") return { state: "revocada" };
+  if (last.expires_at == null) return { state: "vigente" };
+  const at = new Date(last.expires_at).getTime();
+  if (Number.isNaN(at) || at <= now) return { state: "vencida" };
+  return { state: "vence", expires: new Date(at).toISOString().slice(0, 10) };
+}
+export function subjectsOf(history: FunctionHistory): string[] {
+  const ids = new Set<string>();
+  for (const list of Object.values(history)) for (const f of list) ids.add(f.subject_id);
+  return [...ids].sort();
+}
+export type Grant = {
+  subject: string;
+  action: "grant" | "revoke";
+  review: boolean;
+  decision: boolean;
+  reason: string;
+  reference: string;
+  expires: string; // datetime-local o vacío
+  compatibility: string;
+};
+export type Outcome = { label: string; ok: boolean; message: string };
+// Aplica la misma actuación a EIPD y a Base y fundamento. Cada llamada es independiente:
+// si una falla se informa, y las demás se intentan igual.
+export async function applyGrant(s: Scope, history: FunctionHistory, g: Grant) {
+  const outcomes: Outcome[] = [];
+  const kinds = functionKinds.filter((k) => (k.key === "review" ? g.review : g.decision));
+  for (const d of functionDocs) {
+    for (const k of kinds) {
+      const label = `${d.name} · ${k.name}`;
+      try {
+        const previous = lastOf(history[`${d.key}:${k.key}`], g.subject);
+        await apiFetch(functionPath(s, d.key, k.key), {
+          token: s.token,
+          organizationId: s.organizationId,
+          method: "POST",
+          body: {
+            subject_id: g.subject,
+            action: g.action,
+            expected_sequence: previous?.sequence ?? 0,
+            reason: g.reason,
+            reference: g.reference,
+            expires_at:
+              g.action === "grant" && g.expires ? new Date(g.expires).toISOString() : null,
+            ...(k.key === "decision"
+              ? { compatibility_reason: g.action === "grant" ? g.compatibility || null : null }
+              : {}),
+          },
+        });
+        outcomes.push({ label, ok: true, message: "Registrada." });
+      } catch (e) {
+        outcomes.push({
+          label,
+          ok: false,
+          message: e instanceof Error ? e.message : "No se pudo registrar.",
+        });
+      }
+    }
+  }
+  return outcomes;
+}

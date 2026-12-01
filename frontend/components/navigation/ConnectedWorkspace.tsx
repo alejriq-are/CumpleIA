@@ -1158,6 +1158,7 @@ export function ConnectedWorkspace({
                         <div hidden={["catalogo"].includes(v.section)}>
                           <ConnectedAssessment
                             active={here}
+                            canManageFunctions={!organizationReadOnly}
                             onEditRat={(section) => {
                               setScopeReturn({
                                 ...v,
