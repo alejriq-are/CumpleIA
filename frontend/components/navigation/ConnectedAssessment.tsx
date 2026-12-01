@@ -27,8 +27,10 @@ export function ConnectedAssessment({
   active,
   availabilityRefresh = 0,
   onEditRat,
+  canManageFunctions = false,
 }: {
   active: boolean;
+  canManageFunctions?: boolean;
   onEditRat?: (section: string) => void;
   availabilityRefresh?: number;
   location: WorkLocation;
@@ -219,6 +221,7 @@ export function ConnectedAssessment({
           readOnly={readOnly}
           onPending={setFlowDirty}
           onPreparation={reportPreparation}
+          canManageFunctions={canManageFunctions}
           onWorkUnit={reportUnit}
           onAssessmentSaved={refresh}
           onEditRat={onEditRat}
