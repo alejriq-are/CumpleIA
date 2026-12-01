@@ -21,6 +21,7 @@ import { AssessmentSummary } from "./AssessmentSummary";
 import { loadDocumentStatus, type DocumentStatus } from "@/lib/licitud/document-status";
 import { savedDocumentSteps } from "@/components/navigation/connected-destinations";
 import { DocumentBanner, SavedDocumentSelector } from "./SavedDocumentSelector";
+import { CurrentVersionCard } from "./CurrentVersionCard";
 import type { Applicability } from "@/lib/api/navigation";
 export type FlowTab = "resumen" | "completar" | "revisar" | "historial";
 const tabs: [FlowTab, string][] = [
@@ -523,6 +524,16 @@ export function AssessmentFlow({
                   v.key ===
                   (savedDocumentStep === 0 ? "eipd" : savedDocumentStep === 2 ? "base" : "infancia")
               )}
+            />
+          )}
+        {navigation &&
+          (savedDocumentStep === 0 || savedDocumentStep === 2 || savedDocumentStep === 4) && (
+            <CurrentVersionCard
+              document={
+                savedDocumentStep === 0 ? "eipd" : savedDocumentStep === 2 ? "base" : "infancia"
+              }
+              scope={baseScope}
+              reloadKey={[organizationId, treatmentId, assessmentId, refreshVersion].join("|")}
             />
           )}
         <div hidden={savedDocumentStep !== 0}>
