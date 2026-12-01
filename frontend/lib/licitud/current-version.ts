@@ -1,5 +1,6 @@
 import { apiFetch } from "@/lib/api/client";
 import { childEipdApi } from "@/lib/api/child-eipd";
+import { childReviewV2Api } from "@/lib/api/child-review-v2";
 import { eipdVersionsApi } from "@/lib/api/eipd-versions";
 import { documentNames, type DocumentKey, type StatusScope } from "./document-status";
 
@@ -173,10 +174,9 @@ async function childDocument(s: StatusScope): Promise<CurrentVersionState> {
     if (latestEvent?.decision)
       text = decisionLabels[latestEvent.decision] ?? "Con decisión registrada";
     else {
-      const reviews = await childEipdApi.reviews(s, item);
-      const last = reviews[reviews.length - 1] as
-        { decision?: string; outcome?: string } | undefined;
-      const raw = String(last?.decision ?? last?.outcome ?? "");
+      const reviews = await childReviewV2Api.events(s, item);
+      const last = reviews[reviews.length - 1];
+      const raw = String(last?.decision ?? "");
       text = last ? `Última revisión: ${reviewLabels[raw] ?? "con resultado"}` : "Sin revisión";
     }
   }

@@ -14,30 +14,34 @@ import { legalBases, type Assessment } from "@/lib/api/licitud";
 import type { ChildAssessment } from "@/lib/api/child-adolescent";
 import { liaFields } from "@/lib/licitud/lia-fields";
 import { ApiError } from "@/lib/api/client";
-import type {
-  ChildPolicy,
-  ChildResolution,
-  ChildReview,
-  ResolutionDraft,
-  NegativeDecision,
-} from "@/lib/api/child-eipd";
+import type { ChildPolicy, ChildResolution, ResolutionDraft } from "@/lib/api/child-eipd";
+import type { ChildReviewEvent, ReviewOutcome } from "@/lib/api/child-review-v2";
 type Snapshot = {
   policy: ChildPolicy;
   resolutions: ChildResolution[];
   status: string;
   context?: ChildAssessment & Partial<Assessment>;
 };
+// Revisión de la política anterior (V1) o de la V2: ambas se muestran juntas.
+type ReviewEvent = Omit<ChildReviewEvent, "policy_reference"> & {
+  policy_reference?: string;
+  policy_snapshot?: { policy_reference: string };
+};
+export type ReviewAccess = { canReview: boolean; canFavorable: boolean; reason: string };
 type Props = {
   organizationAcceptance?: (resolution: ChildResolution, readOnly: boolean) => ReactNode;
   load: () => Promise<Snapshot>;
   create: (draft: ResolutionDraft) => Promise<ChildResolution>;
-  reviews: (resolution: ChildResolution) => Promise<ChildReview[]>;
+  reviews: (resolution: ChildResolution) => Promise<ReviewEvent[]>;
   review: (
     resolution: ChildResolution,
-    decision: NegativeDecision,
+    decision: ReviewOutcome,
     rationale: string,
     reference: string
-  ) => Promise<ChildReview>;
+  ) => Promise<ReviewEvent>;
+  // Quién puede revisar esta versión (facultad expresa) y si puede concluir «favorable». Sin
+  // esta consulta solo se ofrecen las conclusiones negativas, como en la política anterior.
+  reviewAccess?: (resolution: ChildResolution) => Promise<ReviewAccess>;
   readOnly: boolean;
   view?: "all" | "prepare" | "review";
   onPrepare?: () => void;
@@ -71,6 +75,7 @@ export function ChildEipdHistory({
   create,
   reviews,
   review,
+  reviewAccess,
   readOnly,
   organizationAcceptance,
   view = "all",
@@ -102,7 +107,12 @@ export function ChildEipdHistory({
   const reviewHelpId = useId();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [selected, setSelected] = useState<ChildResolution | null>(null);
-  const [events, setEvents] = useState<ChildReview[]>([]);
+  const [events, setEvents] = useState<ReviewEvent[]>([]);
+  const [access, setAccess] = useState<ReviewAccess>({
+    canReview: true,
+    canFavorable: false,
+    reason: "",
+  });
   const [draft, setDraft] = useState(empty);
   const [preparing, setPreparing] = useState(false);
   const [reviewed, setReviewed] = useState("");
@@ -113,13 +123,13 @@ export function ChildEipdHistory({
   );
   const [confirmCopy, setConfirmCopy] = useState(false);
   const reviewDrafts = useRef<
-    Record<string, { decision: NegativeDecision | ""; rationale: string; reference: string }>
+    Record<string, { decision: ReviewOutcome | ""; rationale: string; reference: string }>
   >({});
   useEffect(() => {
     onPending?.(pending);
   }, [pending, onPending]);
   const [actuation, setActuation] = useState<"revision" | "decision">("revision");
-  const [decision, setDecision] = useState<NegativeDecision | "">(
+  const [decision, setDecision] = useState<ReviewOutcome | "">(
     view === "all" ? "requiere_cambios" : ""
   );
   const [rationale, setRationale] = useState(""),
@@ -204,9 +214,22 @@ export function ChildEipdHistory({
     setReference(remembered?.reference ?? "");
     try {
       const values = await reviews(row);
+      let found: ReviewAccess = { canReview: true, canFavorable: false, reason: "" };
+      if (reviewAccess) {
+        try {
+          found = await reviewAccess(row);
+        } catch {
+          found = {
+            canReview: false,
+            canFavorable: false,
+            reason: "No se pudo consultar tu facultad de revisión. Actualiza el historial.",
+          };
+        }
+      }
       if (mounted.current && request === generation.current) {
         setSelected(row);
         setEvents(values);
+        setAccess(found);
       }
     } catch (cause) {
       if (mounted.current && request === generation.current) setError(problem(cause));
@@ -281,7 +304,11 @@ export function ChildEipdHistory({
           setRationale("");
           setReference("");
           delete reviewDrafts.current[selected.id];
-          setMessage("Revisión negativa registrada. EIPD permanece bloqueada.");
+          setMessage(
+            saved.decision === "favorable"
+              ? "Revisión favorable registrada. No confirma ni activa la EIPD, que permanece bloqueada."
+              : "Revisión negativa registrada. EIPD permanece bloqueada."
+          );
           onRecorded?.();
         }
       }
@@ -934,8 +961,18 @@ export function ChildEipdHistory({
                       void write("review");
                     }}
                   >
-                    <fieldset disabled={!editable || busy || !fictitious} className="space-y-3">
-                      <legend>Registrar revisión negativa</legend>
+                    <fieldset
+                      disabled={!editable || busy || !fictitious || !access.canReview}
+                      className="space-y-3"
+                    >
+                      <legend>
+                        {reviewAccess ? "Registrar revisión" : "Registrar revisión negativa"}
+                      </legend>
+                      {!access.canReview && access.reason && (
+                        <p data-testid="review-blocked" className="text-sm">
+                          {access.reason}
+                        </p>
+                      )}
                       <label className="block">
                         {documentLabels.reviewResult}
                         <select
@@ -944,9 +981,15 @@ export function ChildEipdHistory({
                           required
                           aria-label={documentLabels.reviewResult}
                           aria-describedby={reviewHelpId}
-                          onChange={(e) => setDecision(e.target.value as NegativeDecision)}
+                          onChange={(e) => setDecision(e.target.value as ReviewOutcome)}
                         >
                           {view !== "all" && <option value="">Selecciona un resultado</option>}
+                          {reviewAccess && (
+                            <option value="favorable" disabled={!access.canFavorable}>
+                              Favorable
+                              {access.canFavorable ? "" : " (requiere el documento completo)"}
+                            </option>
+                          )}
                           <option value="requiere_cambios">Requiere cambios</option>
                           <option value="no_continuar">No continuar</option>
                         </select>
@@ -954,9 +997,11 @@ export function ChildEipdHistory({
                       <p id={reviewHelpId} className="text-sm" aria-live="polite">
                         {!decision
                           ? "Selecciona el resultado que describa tu observación y explica los motivos en el fundamento."
-                          : decision === "requiere_cambios"
-                            ? "Requiere cambios: identifica faltantes o correcciones necesarias antes de otra revisión. Explica qué debe cambiar y por qué."
-                            : "No continuar: documenta la recomendación de no seguir con lo planteado en esta resolución. Explica sus motivos; no borra el documento ni activa acciones automáticamente."}
+                          : decision === "favorable"
+                            ? "Favorable: la versión documental queda revisada sin observaciones pendientes. No decide, no confirma ni activa la EIPD; la decisión es de la organización. Explica en el fundamento qué revisaste."
+                            : decision === "requiere_cambios"
+                              ? "Requiere cambios: identifica faltantes o correcciones necesarias antes de otra revisión. Explica qué debe cambiar y por qué."
+                              : "No continuar: documenta la recomendación de no seguir con lo planteado en esta resolución. Explica sus motivos; no borra el documento ni activa acciones automáticamente."}
                       </p>
                       <label className="block">
                         Fundamento de la revisión *
@@ -1004,9 +1049,11 @@ export function ChildEipdHistory({
                     <li key={event.id} className="rounded border p-3">
                       <p>
                         Resultado de la revisión documental:{" "}
-                        {event.decision === "requiere_cambios"
-                          ? "Requiere cambios"
-                          : "No continuar"}
+                        {event.decision === "favorable"
+                          ? "Favorable"
+                          : event.decision === "requiere_cambios"
+                            ? "Requiere cambios"
+                            : "No continuar"}
                       </p>
                       <p>
                         Versión revisada: infancia {selected.version} ·{" "}
@@ -1022,7 +1069,10 @@ export function ChildEipdHistory({
                       <p className="break-all">
                         Registrada por (identificador): {event.created_by}
                       </p>
-                      <p>Política registrada: {event.policy_snapshot.policy_reference}</p>
+                      <p>
+                        Política registrada:{" "}
+                        {event.policy_reference ?? event.policy_snapshot?.policy_reference}
+                      </p>
                     </li>
                   ))}
                 </ul>

@@ -16,3 +16,10 @@ Estado: **PR 2a (backend)**. Aprobado por la usuaria el 01/12/2026 (ver `handoff
 - La política V1 (`eipd_child_reviews`, solo revisiones negativas) y todo su historial quedan intactos. El POST V1 sigue funcionando en este PR: pasa a responder 409 (`infancia_politica_v2_vigente`) en el PR 2b, junto con la interfaz.
 - Aceptar sigue sin exigir revisión favorable hasta el PR 3a.
 - La confirmación y la activación de la EIPD siguen bloqueadas; las respuestas nunca autorizan acciones.
+
+## PR 2b (frontend)
+- Revisión de Infancia con la política V2 desde la interfaz: el formulario del historial de versiones de infancia ofrece «Favorable», «Requiere cambios» y «No continuar». Solo se habilita con la facultad de revisión vigente de la persona; «Favorable» además exige el documento de infancia completo (lo decide el servidor: `can_favorable`).
+- El historial de cada versión muestra juntas las revisiones de la política anterior (V1) y de la V2, con su política registrada, en orden de fecha.
+- «Funciones de este expediente»: nueva columna «Infancia y adolescencia · Revisión». El formulario de otorgar/revocar aplica la revisión también a Infancia (`review-authorities`, con revisión esperada); si Infancia no admite escritura en el entorno, ese resultado se informa por separado y EIPD/Base se registran igual.
+- El Resumen y el estado actual de Infancia leen las revisiones V1+V2 y, para la última versión, quién puede revisar.
+- No cambia: el POST V1 sigue habilitado en el servidor (la interfaz ya no lo usa). Cerrarlo con 409 `infancia_politica_v2_vigente` requiere migrar ~15 pruebas de backend que crean revisiones por esa vía; queda como PR aparte.

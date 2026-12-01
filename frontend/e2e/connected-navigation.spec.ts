@@ -21,6 +21,7 @@ const organization = {
 let faculties: Record<string, any[]> = {};
 let facultyFailure = "";
 let childAuthorities: any[] | null = null;
+let childReview: any[] | null = [];
 let childEventsById: Record<string, any[]> = {};
 let childVersions: any[] = [];
 let releaseValidation: (() => void) | undefined;
@@ -147,6 +148,7 @@ test.beforeEach(async ({ page }) => {
   faculties = {};
   facultyFailure = "";
   childAuthorities = null;
+  childReview = [];
   childEventsById = {};
   childVersions = [];
   calls = [];
@@ -400,6 +402,25 @@ test.beforeEach(async ({ page }) => {
       childAuthorities
     )
       return result({ authorities: childAuthorities });
+    if (/\/eipd-child\/v4\/review-authorities$/.test(pathname) && childReview) {
+      if (method === "GET")
+        return result({
+          actor_id: "10000000-0000-0000-0000-000000000099",
+          may_designate: true,
+          authorities: childReview,
+        });
+      const revision = childReview.filter((a) => a.actor_id === body.actor_id).length + 1;
+      if (body.expected_revision !== revision - 1)
+        return result({ detail: { code: "facultad_revision_obsoleta" } }, 409);
+      childReview.push({
+        id: `20000000-0000-0000-0000-${String(childReview.length + 1).padStart(12, "0")}`,
+        actor_id: body.actor_id,
+        revision,
+        action: body.action,
+        created_at: "2026-12-01T12:00:00Z",
+      });
+      return result(childReview.at(-1), 201);
+    }
     const childEv = pathname.match(/\/organization-acceptance\/v1\/resolutions\/([^/]+)\/events$/);
     if (childEv && method === "GET") return result(childEventsById[childEv[1]] ?? []);
     const faculty = pathname.match(
@@ -1053,7 +1074,7 @@ test("Funciones de este expediente: matriz vacía y otorgamiento a EIPD y Base e
   await section(page, "Resumen de la evaluación");
   const region = main(page).getByRole("region", { name: "Funciones de este expediente" });
   await expect(region.getByTestId("functions-empty")).toBeVisible();
-  await region.getByText("Otorgar o revocar funciones en EIPD y Base y fundamento").click();
+  await region.getByText("Otorgar o revocar funciones").click();
   const person = "10000000-0000-0000-0000-000000000042";
   await region.getByLabel("Elegir una persona de la organización").selectOption(person);
   await expect(region.getByLabel("Identificador de la persona destinataria")).toHaveCount(0);
@@ -1065,21 +1086,39 @@ test("Funciones de este expediente: matriz vacía y otorgamiento a EIPD y Base e
   await region
     .getByLabel(/Razón de compatibilidad/)
     .fill("[FICTICIA] Compatibilidad documentada de prueba");
-  await region.getByRole("button", { name: "Registrar en ambos documentos" }).click();
+  await region.getByRole("button", { name: "Registrar en los documentos" }).click();
   const outcomes = region.getByTestId("functions-outcomes");
-  await expect(outcomes.getByRole("listitem")).toHaveCount(4);
+  await expect(outcomes.getByRole("listitem")).toHaveCount(5);
   await expect(outcomes).not.toContainText("no se registró");
+  await expect(outcomes).toContainText("Infancia y adolescencia · Revisión: registrada");
   const posts = calls.filter((c) => c.method === "POST" && /-authorities$/.test(c.path));
   expect(posts.map((c) => c.path.split("/").slice(-3).join("/")).sort()).toEqual([
     "base-fundamento-versions/v1/decision-authorities",
     "base-fundamento-versions/v1/review-authorities",
+    "eipd-child/v4/review-authorities",
     "eipd-versions/v1/decision-authorities",
     "eipd-versions/v1/review-authorities",
   ]);
-  expect(posts.every((c) => c.body.reason === "[FICTICIA] Designación de prueba")).toBe(true);
+  expect(
+    posts
+      .filter((c) => !c.path.includes("eipd-child"))
+      .every((c) => c.body.reason === "[FICTICIA] Designación de prueba")
+  ).toBe(true);
   const matrix = region.getByTestId("functions-matrix");
   const row = matrix.getByRole("row").filter({ hasText: "revisora.prueba@example.test" });
-  await expect(row.getByRole("cell", { name: "Vigente" })).toHaveCount(4);
+  await expect(row.getByRole("cell", { name: "Vigente" })).toHaveCount(5);
+  const child = calls.filter(
+    (c) => c.method === "POST" && /eipd-child\/v4\/review-authorities$/.test(c.path)
+  );
+  expect(child).toHaveLength(1);
+  expect(child[0].body).toMatchObject({
+    data_kind: "ficticios",
+    actor_id: person,
+    expected_revision: 0,
+    action: "otorgar",
+    faculty_reference: "[FICTICIA] Designación de prueba",
+    evidence_reference: "[FICTICIA] Acta de prueba",
+  });
   await capture(page, "paso3-funciones.png");
   expect(errors).toEqual([]);
 });
@@ -1091,12 +1130,12 @@ test("Funciones de este expediente informa por documento cuando una actuación f
   await legal(page);
   await section(page, "Resumen de la evaluación");
   const region = main(page).getByRole("region", { name: "Funciones de este expediente" });
-  await region.getByText("Otorgar o revocar funciones en EIPD y Base y fundamento").click();
+  await region.getByText("Otorgar o revocar funciones").click();
   const person = "10000000-0000-0000-0000-000000000042";
   await region.getByLabel("Elegir una persona de la organización").selectOption(person);
   await region.getByLabel("Motivo", { exact: true }).fill("[FICTICIA] Motivo");
   await region.getByLabel("Referencia de respaldo", { exact: true }).fill("[FICTICIA] Ref");
-  await region.getByRole("button", { name: "Registrar en ambos documentos" }).click();
+  await region.getByRole("button", { name: "Registrar en los documentos" }).click();
   const outcomes = region.getByTestId("functions-outcomes");
   await expect(outcomes).toContainText("Base y fundamento · Revisión: no se registró");
   await expect(outcomes).toContainText("EIPD · Revisión: registrada");
@@ -1104,7 +1143,7 @@ test("Funciones de este expediente informa por documento cuando una actuación f
     .getByTestId("functions-matrix")
     .getByRole("row")
     .filter({ hasText: "revisora.prueba@example.test" });
-  await expect(row.getByRole("cell", { name: "Vigente" })).toHaveCount(1);
+  await expect(row.getByRole("cell", { name: "Vigente" })).toHaveCount(2);
   expect(errors).toEqual([]);
 });
 test("Funciones de este expediente: quien solo consulta no ve el formulario", async ({ page }) => {
@@ -1114,9 +1153,7 @@ test("Funciones de este expediente: quien solo consulta no ve el formulario", as
   await section(page, "Resumen de la evaluación");
   const region = main(page).getByRole("region", { name: "Funciones de este expediente" });
   await expect(region).toContainText("Solo la propietaria o un administrador");
-  await expect(region.getByRole("button", { name: "Registrar en ambos documentos" })).toHaveCount(
-    0
-  );
+  await expect(region.getByRole("button", { name: "Registrar en los documentos" })).toHaveCount(0);
   expect(calls.some((c) => c.path === "/organizations/members")).toBe(false);
   expect(calls.some((c) => c.method === "POST")).toBe(false);
   expect(errors).toEqual([]);
