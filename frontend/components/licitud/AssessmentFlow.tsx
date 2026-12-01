@@ -535,8 +535,8 @@ export function AssessmentFlow({
           {navigation?.labels?.revisar ?? "Revisar documentos guardados"}
         </h2>
         <p>
-          Consulta lo guardado; las ediciones pendientes no se incluyen. Consultar contenido no
-          emite una revisión formal.
+          Mira lo guardado; las ediciones pendientes no se incluyen. Abrir un contenido no emite una
+          revisión formal.
         </p>
         {navigation && (
           <SavedDocumentSelector

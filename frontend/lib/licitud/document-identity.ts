@@ -29,7 +29,7 @@ export function documentStatusText(doc: DocumentStatus) {
   if (doc.state === "none") return "Sin versiones registradas";
   if (doc.state === "error") return "No se pudo consultar";
   if (doc.state === "waiting") return `Versión ${doc.version} · esperando revisión de otra persona`;
-  return `Versión ${doc.version} · ${doc.reviews} revisión${doc.reviews === 1 ? "" : "es"}${doc.outcome ? ` · última: ${doc.outcome}` : ""}`;
+  return `Versión ${doc.version} · ${doc.reviews} revisión${doc.reviews === 1 ? "" : "es"}${doc.outcome ? ` · última revisión: ${doc.outcome}` : ""}`;
 }
 
 // Qué función falta sobre la última versión y quién puede cumplirla. Devuelve null cuando no

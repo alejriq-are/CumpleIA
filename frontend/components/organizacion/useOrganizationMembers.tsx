@@ -25,10 +25,11 @@ export function useOrganizationMembers(organizationId: string, enabled: boolean)
 export function memberName(m: OrganizationMemberOut) {
   return m.full_name || m.email;
 }
-// "Nombre (id)" si la persona es conocida; si no, solo el identificador, sin inventar nada.
+// Nombre (o correo si no hay nombre) si la persona es conocida; si no, solo el identificador,
+// sin inventar nada.
 export function personLabel(members: OrganizationMemberOut[] | null, id: string) {
   const m = members?.find((x) => x.profile_id === id);
-  return m ? `${memberName(m)} (${id})` : id;
+  return m ? memberName(m) : id;
 }
 export function MemberPicker({
   members,

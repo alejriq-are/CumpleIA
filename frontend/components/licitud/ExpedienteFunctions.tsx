@@ -96,19 +96,26 @@ export function ExpedienteFunctions({
       )}
       {history && subjects.length > 0 && (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm" data-testid="functions-matrix">
+          <table
+            className="w-full min-w-[56rem] table-fixed text-left text-sm"
+            data-testid="functions-matrix"
+          >
             <caption className="sr-only">Funciones por persona y documento</caption>
             <thead>
               <tr>
-                <th scope="col">Persona</th>
+                <th scope="col" className="w-48 pr-3">
+                  Persona
+                </th>
                 {functionDocs.flatMap((d) =>
                   functionKinds.map((k) => (
-                    <th scope="col" key={`${d.key}:${k.key}`}>
+                    <th scope="col" key={`${d.key}:${k.key}`} className="pr-3 align-bottom">
                       {d.name} · {k.name}
                     </th>
                   ))
                 )}
-                <th scope="col">Infancia y adolescencia · Decisión</th>
+                <th scope="col" className="pr-3 align-bottom">
+                  Infancia y adolescencia · Decisión
+                </th>
               </tr>
             </thead>
             <tbody>

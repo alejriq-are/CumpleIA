@@ -338,14 +338,17 @@ export function ChildEipdHistory({
           ? documentLabels.prepareChild
           : "Versiones registradas y revisiones de infancia"}
       </h2>
-      <p>
-        Pruebas de desarrollo: utiliza solo datos ficticios. Los registros son inmutables. La
-        confirmación y la activación EIPD permanecen bloqueadas.
-      </p>
-      <p className="text-sm">
-        En los antecedentes anteriores, cada versión registrada se denomina «resolución documental».
-        Sus números, referencias y documentos conservados no cambian.
-      </p>
+      <details className="text-sm">
+        <summary>Notas de esta versión de pruebas</summary>
+        <p>
+          Pruebas de desarrollo: utiliza solo datos ficticios. Los registros son inmutables. La
+          confirmación y la activación EIPD permanecen bloqueadas.
+        </p>
+        <p>
+          En los antecedentes anteriores, cada versión registrada se denomina «resolución
+          documental». Sus números, referencias y documentos conservados no cambian.
+        </p>
+      </details>
       <p>
         Esta consulta es histórica: no acredita vigencia del material actual ni concede
         autorización.
@@ -702,7 +705,7 @@ export function ChildEipdHistory({
                     disabled={busy}
                     onClick={() => void choose(row)}
                   >
-                    Consultar versión documental {row.version}
+                    Abrir versión documental {row.version}
                   </button>
                 </li>
               ))}

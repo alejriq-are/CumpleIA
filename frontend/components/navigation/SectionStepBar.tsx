@@ -15,7 +15,7 @@ const guides: Record<string, string> = {
   eipd: "Completa el borrador de la EIPD por pasos. Guardar el borrador no activa la EIPD.",
   infancia: "Documenta infancia y adolescencia cuando corresponda según la determinación guardada.",
   preparar: "Prepara una nueva versión documental de infancia a partir de lo guardado.",
-  revisar: "Consulta lo guardado. Consultar no emite una revisión formal.",
+  revisar: "Mira lo guardado. Abrir una versión no emite una revisión formal.",
   historial: "Descarga el expediente con lo guardado en el servidor.",
 };
 export function SectionStepBar({
