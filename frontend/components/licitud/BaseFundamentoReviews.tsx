@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  MemberPicker,
+  personLabel,
+  useOrganizationMembers,
+} from "@/components/organizacion/useOrganizationMembers";
 import { useRef, useState } from "react";
 import { apiFetch } from "@/lib/api/client";
 import type { VersionScope } from "@/lib/api/eipd-versions";
@@ -89,6 +94,8 @@ export function BaseFundamentoReviews({
   const [state, setState] = useState<State | null>(null);
   const [reviewDirty, setReviewDirty] = useState(false);
   const [facultyDirty, setFacultyDirty] = useState(false);
+  const subjectInput = useRef<HTMLInputElement>(null);
+  const members = useOrganizationMembers(version.organization_id, !!state?.may_manage);
   const [needsRefresh, setNeedsRefresh] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>("requiere_cambios");
   const [facultyAction, setFacultyAction] = useState<Faculty["action"]>("grant");
@@ -434,8 +441,8 @@ export function BaseFundamentoReviews({
             <ul className="space-y-2">
               {state.authorities.map((a) => (
                 <li key={a.id} className="break-words rounded border p-2">
-                  {a.subject_id} · {a.action === "grant" ? "Otorgamiento" : "Revocación"}{" "}
-                  {a.sequence} · {a.reason}
+                  {personLabel(members, a.subject_id)} ·{" "}
+                  {a.action === "grant" ? "Otorgamiento" : "Revocación"} {a.sequence} · {a.reason}
                   <p>
                     Respaldo: {a.reference} · Por: {a.created_by} · Fecha (UTC): {a.created_at}
                   </p>
@@ -460,9 +467,17 @@ export function BaseFundamentoReviews({
                 }}
               >
                 <fieldset className="min-w-0 space-y-2" disabled={busy || !!request.pending}>
+                  <MemberPicker
+                    members={members}
+                    onPick={(id) => {
+                      if (subjectInput.current) subjectInput.current.value = id;
+                      setFacultyDirty(true);
+                    }}
+                  />
                   <label className="block">
                     Identificador de la persona destinataria
                     <input
+                      ref={subjectInput}
                       name="subject"
                       className={input}
                       required
