@@ -2576,11 +2576,12 @@ for (const scenario of [
       infancia: { state: scenario.state, reason: "[FICTICIA]" },
     };
     await legal(page);
-    const group = page.locator("header .connected-section-tabs");
+    const group = main(page).getByTestId("availability-panel");
     await stageTab(page, "EIPD: disponibilidad").click();
     await expect(group).toContainText(scenario.reason);
+    await expect(group.getByRole("heading", { name: "EIPD: disponibilidad" })).toBeFocused();
     await expect(
-      group.getByRole("link", { name: "Tratamiento y alcance de la EIPD", exact: true })
+      main(page).getByRole("link", { name: "Tratamiento y alcance de la EIPD", exact: true })
     ).toHaveCount(0);
     await group.getByRole("button", { name: "Ir a Determinar aplicabilidad", exact: true }).click();
     await expect(
@@ -2610,7 +2611,7 @@ test("6B disponibilidad de cada tema depende de lo guardado y no del borrador", 
   await main(page)
     .getByLabel("Fundamento sobre infancia y adolescencia", { exact: true })
     .fill("[FICTICIA] Sin guardar");
-  const childGroup = header.locator(".connected-section-tabs");
+  const childGroup = main(page).getByTestId("availability-panel");
   await stageTab(page, "Infancia y adolescencia: disponibilidad").click();
   await expect(childGroup).toContainText("Pendiente de analizar");
   await expect(
@@ -2642,7 +2643,7 @@ test("6B cargar y fallar la consulta no se presentan como No corresponde", async
   mode = "app-hold-fail";
   await querySaved(page).click();
   await expect.poll(() => !!releaseApplicability).toBe(true);
-  const group = page.locator("header .connected-section-tabs");
+  const group = main(page).getByTestId("availability-panel");
   await stageTab(page, "EIPD: disponibilidad").click();
   await expect(group).toContainText("Consultando la determinación guardada");
   await expect(
@@ -2674,7 +2675,7 @@ for (const width of [1280, 390, 320]) {
       ).toHaveCount(0);
     } else {
       await stageTab(page, "Infancia y adolescencia: disponibilidad").click();
-      await expect(page.locator("header .connected-section-tabs")).toContainText(
+      await expect(main(page).getByTestId("availability-panel")).toContainText(
         "Pendiente de analizar"
       );
     }
@@ -4596,4 +4597,33 @@ test("el resumen no dibuja un marco vertical alrededor del contenido", async ({ 
   await section(page, "Resumen de la evaluación");
   const region = main(page).getByRole("region", { name: "Resumen de la evaluación" });
   await expect(region).toHaveCSS("border-right-width", "0px");
+});
+
+test("una etapa no disponible explica en el área de trabajo y no deja la pantalla anterior", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  determinations[aid] = {
+    ...applicability(aid),
+    revision: 1,
+    current: true,
+    eipd: { state: "pendiente", reason: "[FICTICIA]" },
+    infancia: { state: "pendiente", reason: "[FICTICIA]" },
+  };
+  await legal(page);
+  await section(page, "Resumen de la evaluación");
+  await expect(
+    main(page).getByRole("heading", { name: "Resumen de la evaluación", exact: true })
+  ).toBeVisible();
+  await stageTab(page, "EIPD: disponibilidad").click();
+  const panel = main(page).getByTestId("availability-panel");
+  await expect(panel.getByRole("heading", { name: "EIPD: disponibilidad" })).toBeVisible();
+  await expect(panel).toContainText(
+    "Se habilita cuando la determinación guardada dice «Corresponde»"
+  );
+  await expect(
+    main(page).getByRole("heading", { name: "Resumen de la evaluación", exact: true })
+  ).toBeHidden();
+  expect(calls.filter((call) => call.method !== "GET")).toEqual([]);
+  expect(errors).toEqual([]);
 });

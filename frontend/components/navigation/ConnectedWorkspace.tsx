@@ -594,6 +594,11 @@ export function ConnectedWorkspace({
   function section(item: Item) {
     go({ ...location, section: item.id, step: item.step ?? 0 });
   }
+  // Etapa no disponible elegida en la barra: el área de trabajo explica por qué y cómo
+  // habilitarla, en lugar de dejar la pantalla anterior.
+  const unavailable = pickedGroup
+    ? groups.find((g) => g.label === pickedGroup && g.reason && !g.items.length)
+    : undefined;
   // Recorrido lineal de una evaluación: las mismas secciones de la barra, sin el catálogo
   // y con una sola entrada de Documentos guardados.
   const walk: Item[] = groups
@@ -901,27 +906,11 @@ export function ConnectedWorkspace({
                   );
                 })}
               </nav>
-              {activeGroup && (activeGroup.reason || activeGroup.items.length > 1) && (
+              {activeGroup && !activeGroup.reason && activeGroup.items.length > 1 && (
                 <nav
-                  aria-label={`Secciones de ${activeGroup.reason ? (activeGroup.availabilityLabel ?? activeGroup.label) : activeGroup.label}`}
+                  aria-label={`Secciones de ${activeGroup.label}`}
                   className="connected-section-tabs"
                 >
-                  {activeGroup.reason && (
-                    <div className="connected-availability-reason">
-                      <p>{activeGroup.reason}</p>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          section({
-                            id: "aplicabilidad",
-                            label: connectedDestinations.licitud.aplicabilidad,
-                          })
-                        }
-                      >
-                        Ir a Determinar aplicabilidad
-                      </button>
-                    </div>
-                  )}
                   {activeGroup.items.map((item) => (
                     <a
                       key={`${item.id}:${item.step ?? 0}`}
@@ -974,8 +963,21 @@ export function ConnectedWorkspace({
             tabIndex={-1}
             aria-labelledby="connected-work-title"
             className="prototype-work"
+            data-availability={unavailable ? "true" : undefined}
             onClickCapture={intercept}
           >
+            {unavailable && (
+              <AvailabilityPanel
+                group={unavailable}
+                onDetermine={() => {
+                  setPickedGroup(null);
+                  section({
+                    id: "aplicabilidad",
+                    label: connectedDestinations.licitud.aplicabilidad,
+                  });
+                }}
+              />
+            )}
             {location.module !== "panel" && (
               <h1 id="connected-work-title" className="sr-only">
                 Área de trabajo: {displayTitle}
@@ -1284,5 +1286,42 @@ export function ConnectedWorkspace({
         )}
       </PrototypeDrawer>
     </div>
+  );
+}
+
+const availabilityAbout: Record<string, string> = {
+  "Completar EIPD":
+    "Aquí se completa la EIPD (evaluación de impacto): tratamiento y alcance, necesidad y proporcionalidad, riesgos, medidas, referencias y riesgo residual.",
+  "Infancia y adolescencia":
+    "Aquí se documenta el análisis de infancia y adolescencia cuando el tratamiento involucra a niños, niñas o adolescentes.",
+};
+function AvailabilityPanel({
+  group,
+  onDetermine,
+}: {
+  group: { label: string; availabilityLabel?: string; reason?: string | null };
+  onDetermine: () => void;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), [group.label]);
+  return (
+    <section
+      aria-labelledby="connected-availability-title"
+      className="connected-availability-panel"
+      data-testid="availability-panel"
+    >
+      <h2 id="connected-availability-title" ref={heading} tabIndex={-1}>
+        {group.availabilityLabel ?? group.label}
+      </h2>
+      <p>{availabilityAbout[group.label]}</p>
+      <p role="status">{group.reason}</p>
+      <p>
+        Se habilita cuando la determinación guardada dice «Corresponde» para este tema. Mientras
+        tanto no hay nada que completar aquí y no se pierde ningún dato.
+      </p>
+      <button type="button" onClick={onDetermine}>
+        Ir a Determinar aplicabilidad
+      </button>
+    </section>
   );
 }

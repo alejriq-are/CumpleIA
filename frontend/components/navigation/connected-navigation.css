@@ -285,3 +285,24 @@
 .connected-pending-summary {
   overflow-wrap: anywhere;
 }
+/* Etapa no disponible: solo se muestra su explicación, no la pantalla anterior. */
+.connected-app .prototype-work[data-availability] > :not(.connected-availability-panel) {
+  display: none;
+}
+.connected-availability-panel {
+  max-width: 46rem;
+}
+.connected-availability-panel h2:focus {
+  outline: none;
+}
+.connected-availability-panel > * + * {
+  margin-top: 12px;
+}
+.connected-availability-panel button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #1d4ed8;
+  border-radius: 8px;
+  background: white;
+  color: #1d4ed8;
+}
