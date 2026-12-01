@@ -21,6 +21,7 @@ def main():
             "pytest",
             "-q",
             "tests/test_organization_acceptance.py",
+            "tests/test_organization_review_v2.py",
             "tests/test_mvp_dossier.py",
             "tests/test_pilot_preparation.py",
             "tests/test_pilot_restore_guardrails.py",

@@ -13,6 +13,8 @@ DEPENDENT_TABLES = (
     "base_fundamento_reviews",
     "base_fundamento_decision_authorities",
     "base_fundamento_decisions",
+    "eipd_child_review_authorities",
+    "eipd_child_reviews_v2",
 )
 
 
@@ -36,6 +38,16 @@ def _detach_dependents(connection):
 
 def _restore_dependents(connection, detached):
     for table, quoted, definition in detached:
+        # La tabla puede haberse recreado (con su FK) por una migracion posterior del ciclo.
+        exists = connection.scalar(
+            text(
+                "SELECT count(*) FROM pg_constraint WHERE contype='f' "
+                "AND conrelid=to_regclass(:t) AND conname=:n"
+            ),
+            {"t": table, "n": quoted.strip('"')},
+        )
+        if exists:
+            continue
         connection.execute(
             text(
                 "ALTER TABLE " + table + " ADD CONSTRAINT " + quoted + " " + definition

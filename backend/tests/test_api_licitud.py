@@ -120,7 +120,18 @@ async def rat_m3(_session_factory, org_a_id, negative_controls):
             )
         )
         from app.db.child_eipd import EipdChildResolution, EipdChildReview
+        from app.db.child_review_v2 import EipdChildReviewAuthority, EipdChildReviewV2
 
+        await db.execute(
+            delete(EipdChildReviewV2).where(
+                EipdChildReviewV2.treatment_id == treatment_id
+            )
+        )
+        await db.execute(
+            delete(EipdChildReviewAuthority).where(
+                EipdChildReviewAuthority.treatment_id == treatment_id
+            )
+        )
         await db.execute(
             delete(EipdChildReview).where(EipdChildReview.treatment_id == treatment_id)
         )

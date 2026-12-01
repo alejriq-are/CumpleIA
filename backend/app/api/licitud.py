@@ -21,6 +21,14 @@ from app.schemas.child_adolescent_api import (
 from app.schemas.child_adolescent_api import (
     LegalAssessmentChildReadinessOutV1 as LegalAssessmentReadinessOut,
 )
+from app.schemas.child_review_v2 import (
+    ReviewAuthorityCreate,
+    ReviewAuthorityOut,
+    ReviewAuthorityState,
+    ReviewCreateV2,
+    ReviewOutV2,
+    ReviewStateV2,
+)
 from app.schemas.eipd_child_persistence import (
     ChildPolicyOutV1,
     ChildResolutionCreateV4,
@@ -51,6 +59,7 @@ from app.schemas.pilot_preparation import (
     PilotSimulationIn,
     PilotSimulationOut,
 )
+from app.services import child_review_v2 as review_v2_service
 from app.services import eipd_child_persistence as child_service
 from app.services import licitud as service
 from app.services import mvp_dossier, pilot_preparation
@@ -397,6 +406,100 @@ async def politica_infancia(
         db, x_organization_id, treatment_id, assessment_id
     )
     return await child_service.selected_policy(db)
+
+
+# Revision de infancia V2: facultad expresa y conclusiones (incluye la favorable).
+
+CHILD_V4 = "/treatments/{treatment_id}/assessments/{assessment_id}/eipd-child/v4"
+
+
+@router.get(CHILD_V4 + "/review-authorities", response_model=ReviewAuthorityState)
+async def facultad_revision_infancia(
+    treatment_id: uuid.UUID,
+    assessment_id: uuid.UUID,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    return await review_v2_service.authority_state(
+        db, x_organization_id, treatment_id, assessment_id, profile.id
+    )
+
+
+@router.post(
+    CHILD_V4 + "/review-authorities",
+    response_model=ReviewAuthorityOut,
+    status_code=201,
+)
+async def designar_revision_infancia(
+    treatment_id: uuid.UUID,
+    assessment_id: uuid.UUID,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    payload: ReviewAuthorityCreate,
+    profile: Profile = Depends(require_permission(Permission.manage_members)),
+    db: AsyncSession = Depends(get_db),
+):
+    return await review_v2_service.designate(
+        db, x_organization_id, treatment_id, assessment_id, profile.id, payload
+    )
+
+
+@router.get(
+    CHILD_V4 + "/resolutions/{resolution_id}/review-state", response_model=ReviewStateV2
+)
+async def estado_revision_infancia(
+    treatment_id: uuid.UUID,
+    assessment_id: uuid.UUID,
+    resolution_id: uuid.UUID,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    return await review_v2_service.state(
+        db, x_organization_id, treatment_id, assessment_id, resolution_id, profile.id
+    )
+
+
+@router.get(
+    CHILD_V4 + "/resolutions/{resolution_id}/reviews-v2",
+    response_model=list[ReviewOutV2],
+)
+async def historial_revision_infancia_v2(
+    treatment_id: uuid.UUID,
+    assessment_id: uuid.UUID,
+    resolution_id: uuid.UUID,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    return await review_v2_service.history(
+        db, x_organization_id, treatment_id, assessment_id, resolution_id
+    )
+
+
+@router.post(
+    CHILD_V4 + "/resolutions/{resolution_id}/reviews-v2",
+    response_model=ReviewOutV2,
+    status_code=201,
+)
+async def registrar_revision_infancia_v2(
+    treatment_id: uuid.UUID,
+    assessment_id: uuid.UUID,
+    resolution_id: uuid.UUID,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    payload: ReviewCreateV2,
+    profile: Profile = Depends(require_permission(Permission.edit_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    return await review_v2_service.record(
+        db,
+        x_organization_id,
+        treatment_id,
+        assessment_id,
+        resolution_id,
+        profile.id,
+        payload,
+    )
 
 
 # Aceptacion documental tenant separada de publicaciones globales.

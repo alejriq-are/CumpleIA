@@ -520,6 +520,13 @@ async def test_downgrade_guard_and_empty_roundtrip(prepared, _session_factory):
         )
         acceptance_migration = importlib.util.module_from_spec(acceptance_spec)
         acceptance_spec.loader.exec_module(acceptance_migration)
+        review_v2_spec = importlib.util.spec_from_file_location(
+            "child_review_v2_migration_roundtrip",
+            Path(__file__).parents[1]
+            / "alembic/versions/f81c5a3d9e47_child_review_v2.py",
+        )
+        review_v2_migration = importlib.util.module_from_spec(review_v2_spec)
+        review_v2_spec.loader.exec_module(review_v2_migration)
 
         def remove_acceptance(sync):
             with Operations.context(
@@ -527,6 +534,7 @@ async def test_downgrade_guard_and_empty_roundtrip(prepared, _session_factory):
                     sync, opts={"target_metadata": Base.metadata}
                 )
             ):
+                review_v2_migration.downgrade()
                 acceptance_migration.downgrade()
 
         from tests.assessment_support_migrations import (
@@ -547,6 +555,7 @@ async def test_downgrade_guard_and_empty_roundtrip(prepared, _session_factory):
                 migration.upgrade()
                 restrict.upgrade()
                 acceptance_migration.upgrade()
+                review_v2_migration.upgrade()
 
         await connection.run_sync(upgrade)
         await connection.run_sync(
