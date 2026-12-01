@@ -12,6 +12,7 @@ import {
 import { SessionRecovery } from "./SessionRecovery";
 import type { WorkLocation } from "./connected-navigation";
 import type { AvailabilityReadState } from "./connected-availability";
+import type { StageProgress } from "@/lib/licitud/stage-progress";
 import { connectedDestinations } from "./connected-destinations";
 export function ConnectedAssessment({
   location,
@@ -20,6 +21,7 @@ export function ConnectedAssessment({
   go,
   onScope,
   onAvailability,
+  onProgress,
   onPending,
   onWorkUnit,
   active,
@@ -35,6 +37,7 @@ export function ConnectedAssessment({
   go: (v: WorkLocation, replace?: boolean) => void;
   onScope: (key: string, v: Applicability) => void;
   onAvailability: (key: string, v: AvailabilityReadState) => void;
+  onProgress: (key: string, v: StageProgress | null) => void;
   onPending: (key: string, dirty: boolean) => void;
   onWorkUnit: (unit: WorkUnit) => void;
 }) {
@@ -62,6 +65,10 @@ export function ConnectedAssessment({
       });
     },
     [key, location, onWorkUnit]
+  );
+  const reportPreparation = useCallback(
+    (value: StageProgress | null) => onProgress(key, value),
+    [key, onProgress]
   );
   const applicabilityState = useCallback(
     (state: WorkState) => reportUnit("aplicabilidad", state),
@@ -211,6 +218,7 @@ export function ConnectedAssessment({
           assessmentId={location.assessmentId}
           readOnly={readOnly}
           onPending={setFlowDirty}
+          onPreparation={reportPreparation}
           onWorkUnit={reportUnit}
           onAssessmentSaved={refresh}
           onEditRat={onEditRat}

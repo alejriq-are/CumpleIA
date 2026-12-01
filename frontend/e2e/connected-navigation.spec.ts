@@ -434,7 +434,9 @@ function stageTab(page: Page, name: string) {
     .locator("header")
     .getByRole("navigation", { name: "Etapas del módulo" })
     .locator("a, button")
-    .filter({ hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) });
+    .filter({
+      hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\s*\\d+/\\d+)?$`),
+    });
 }
 // A previously copied URL may still be opened while the menu explains a read failure.
 async function openSavedRoute(page: Page, target: string, step = 0) {
@@ -586,6 +588,39 @@ test("Resumen de la evaluación muestra lo guardado, el siguiente paso y Próxim
   await next.getByRole("button", { name: "Ir a Base y fundamento", exact: true }).click();
   await expect(main(page).getByRole("textbox", { name: "Fundamento", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
+});
+test("4c-2 la pestaña Preparar muestra el mismo avance que el Resumen", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await legal(page);
+  await section(page, "Resumen de la evaluación");
+  const chip = stageTab(page, "Preparar").locator(".connected-stage-progress");
+  const summary = main(page).getByRole("region", { name: "Etapas de la evaluación" });
+  const read = async () => {
+    const [done, total] = (await chip.innerText()).split("/").map(Number);
+    await expect(summary).toContainText(`${done} de ${total} secciones con datos guardados.`);
+    return done;
+  };
+  const before = await read();
+  await expect(stageTab(page, "Preparar")).toHaveAccessibleDescription(
+    `${before} de 4 secciones con datos guardados`
+  );
+  await expect(stageTab(page, "Completar EIPD")).toHaveCount(0);
+  await section(page, "Determinar aplicabilidad");
+  await enable(page);
+  await section(page, "Resumen de la evaluación");
+  expect(await read()).toBe(before + 1);
+  expect(errors).toEqual([]);
+});
+test("4c-2 el panel móvil no repite Resumen como rótulo y botón", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await legal(page);
+  await page.getByRole("button", { name: "Secciones", exact: true }).click();
+  const drawer = page.getByRole("dialog", { name: "Secciones del módulo", exact: true });
+  await expect(
+    drawer.getByRole("button", { name: "Resumen de la evaluación", exact: true })
+  ).toBeVisible();
+  await expect(drawer.getByRole("heading", { name: "Resumen", exact: true })).toHaveCount(0);
+  await expect(drawer.getByRole("heading", { name: "Preparar", exact: true })).toBeVisible();
 });
 test("Documentos guardados distingue EIPD, Base y fundamento e Infancia", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
