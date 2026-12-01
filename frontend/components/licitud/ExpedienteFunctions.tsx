@@ -114,6 +114,9 @@ export function ExpedienteFunctions({
                   ))
                 )}
                 <th scope="col" className="pr-3 align-bottom">
+                  Infancia y adolescencia · Revisión
+                </th>
+                <th scope="col" className="pr-3 align-bottom">
                   Infancia y adolescencia · Decisión
                 </th>
               </tr>
@@ -136,6 +139,11 @@ export function ExpedienteFunctions({
                     })
                   )}
                   <td>
+                    {history["infancia:review"]
+                      ? cellText[holding(history["infancia:review"], id).state]
+                      : "No disponible"}
+                  </td>
+                  <td>
                     {history["infancia:decision"]
                       ? cellText[holding(history["infancia:decision"], id).state]
                       : "No disponible"}
@@ -147,13 +155,13 @@ export function ExpedienteFunctions({
         </div>
       )}
       <p className="text-sm" data-testid="functions-child-note">
-        Infancia y adolescencia tiene su propio circuito: no tiene facultad de revisión (la revisión
-        negativa la registra quien tiene permiso de edición) y su facultad de decisión se otorga en
-        el panel de aceptación de cada versión de infancia.
+        Infancia y adolescencia tiene su propio circuito: su revisión se otorga aquí, con los demás
+        documentos, y su facultad de decisión se otorga en el panel de aceptación de cada versión de
+        infancia.
       </p>
       {canManage ? (
         <details>
-          <summary>Otorgar o revocar funciones en EIPD y Base y fundamento</summary>
+          <summary>Otorgar o revocar funciones</summary>
           <form
             className="space-y-2"
             onSubmit={(e) => {
@@ -181,8 +189,9 @@ export function ExpedienteFunctions({
             }}
           >
             <p className="text-sm">
-              La misma actuación se registra en ambos documentos. No puedes otorgarte una función a
-              ti mismo, y quien registra una versión no decide sobre ella.
+              La misma actuación se registra en EIPD, en Base y fundamento y, la revisión, en
+              Infancia. No puedes otorgarte una función a ti mismo, y quien registra una versión no
+              decide sobre ella.
             </p>
             <fieldset disabled={busy || !history} className="min-w-0 space-y-2">
               <RecipientField
@@ -259,7 +268,7 @@ export function ExpedienteFunctions({
                 </label>
               )}
               <button type="submit" disabled={busy || !history || !ready}>
-                Registrar en ambos documentos
+                Registrar en los documentos
               </button>
             </fieldset>
           </form>

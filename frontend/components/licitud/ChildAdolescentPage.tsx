@@ -8,12 +8,8 @@ import { useCallback } from "react";
 import { OrganizationAcceptancePanel } from "./OrganizationAcceptancePanel";
 import { organizationAcceptanceApi } from "@/lib/api/organization-acceptance";
 import { ChildEipdHistory } from "./ChildEipdHistory";
-import {
-  childEipdApi,
-  type ChildResolution,
-  type ResolutionDraft,
-  type NegativeDecision,
-} from "@/lib/api/child-eipd";
+import { childReviewV2Api, type ReviewOutcome } from "@/lib/api/child-review-v2";
+import { childEipdApi, type ChildResolution, type ResolutionDraft } from "@/lib/api/child-eipd";
 import { ChildAdolescentEditor } from "./ChildAdolescentEditor";
 import { childApi, type ChildDocument } from "@/lib/api/child-adolescent";
 import { sessionToken } from "./LicitudWorkspace";
@@ -96,16 +92,30 @@ export function ChildAdolescentPage({
     [scope]
   );
   const loadReviews = useCallback(
-    async (resolution: ChildResolution) => childEipdApi.reviews(await scope(), resolution),
+    async (resolution: ChildResolution) => childReviewV2Api.events(await scope(), resolution),
     [scope]
   );
   const createReview = useCallback(
     async (
       resolution: ChildResolution,
-      decision: NegativeDecision,
+      decision: ReviewOutcome,
       rationale: string,
       reference: string
-    ) => childEipdApi.review(await scope(), resolution, decision, rationale, reference),
+    ) => childReviewV2Api.record(await scope(), resolution, decision, rationale, reference),
+    [scope]
+  );
+  const reviewAccess = useCallback(
+    async (resolution: ChildResolution) => {
+      const state = await childReviewV2Api.state(await scope(), resolution);
+      return {
+        canReview: state.can_review,
+        canFavorable: state.can_favorable,
+        reason: state.can_review
+          ? ""
+          : (state.blocked_reason ??
+            "No tienes la facultad de revisión de Infancia en este expediente. Quien administra la organización puede otorgarla en Funciones de este expediente."),
+      };
+    },
     [scope]
   );
   const organizationAcceptance = useCallback(
@@ -155,6 +165,7 @@ export function ChildAdolescentPage({
           create={createResolution}
           reviews={loadReviews}
           review={createReview}
+          reviewAccess={reviewAccess}
           readOnly={readOnly}
           organizationAcceptance={organizationAcceptance}
           view={view === "completar" ? "prepare" : view ? "review" : "all"}

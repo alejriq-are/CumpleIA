@@ -1,5 +1,6 @@
 import { apiFetch } from "@/lib/api/client";
 import { childEipdApi } from "@/lib/api/child-eipd";
+import { childReviewV2Api } from "@/lib/api/child-review-v2";
 import { eipdVersionsApi } from "@/lib/api/eipd-versions";
 
 // Estado de las versiones registradas de cada documento, para el Resumen. Solo lee: la
@@ -128,7 +129,28 @@ async function baseDoc(s: StatusScope) {
 async function child(s: StatusScope) {
   const item = latest(await childEipdApi.list(s));
   if (!item) return build("infancia", undefined, []);
-  return build("infancia", item.version, await childEipdApi.reviews(s, item));
+  const reviews = await childReviewV2Api.events(s, item);
+  // Quién puede revisar la última versión: es información adicional; si no se puede consultar
+  // el estado de revisión sigue mostrándose.
+  let review: Duty | undefined;
+  try {
+    const [faculties, state] = await Promise.all([
+      childReviewV2Api.authorities(s),
+      childReviewV2Api.state(s, item),
+    ]);
+    review = duty(
+      faculties.authorities.map((a) => ({
+        subject_id: a.actor_id,
+        action: a.action === "otorgar" ? "grant" : "revoke",
+        sequence: a.revision,
+        expires_at: null,
+      })),
+      state.can_review
+    );
+  } catch {
+    review = undefined;
+  }
+  return build("infancia", item.version, reviews, { review });
 }
 export async function loadDocumentStatus(s: StatusScope): Promise<DocumentStatus[]> {
   const jobs: [DocumentKey, (s: StatusScope) => Promise<DocumentStatus>][] = [

@@ -1,7 +1,8 @@
-import { apiFetch } from "@/lib/api/client";
+import { apiFetch, ApiError } from "@/lib/api/client";
 
-// Funciones (facultades de revisión y de decisión) de un expediente, por documento.
-// Solo EIPD y Base y fundamento tienen facultades hoy; Infancia queda fuera.
+// Funciones (facultades de revisión y de decisión) de un expediente, por documento. EIPD y Base
+// y fundamento tienen ambas; Infancia tiene su revisión aquí y su decisión en el panel de
+// aceptación de cada versión.
 export type FunctionDoc = "eipd" | "base";
 export type FunctionKind = "review" | "decision";
 export const functionDocs: { key: FunctionDoc; name: string; segment: string }[] = [
@@ -21,8 +22,9 @@ export type Faculty = {
 export type Cell = "vigente" | "vence" | "revocada" | "vencida" | "sin";
 export type Holding = { state: Cell; expires?: string };
 export type FunctionHistory = Record<`${FunctionDoc}:${FunctionKind}`, Faculty[]> & {
-  // Decisión de la organización en Infancia (circuito propio). null: no se pudo consultar.
+  // Infancia (circuito propio). null: no se pudo consultar.
   "infancia:decision": Faculty[] | null;
+  "infancia:review": Faculty[] | null;
 };
 export type Scope = {
   token: string;
@@ -54,12 +56,21 @@ type ChildAuthority = { actor_id?: unknown; action?: unknown; revision?: unknown
 // Infancia tiene su propia facultad de decisión (otorgar/revocar, por revisión). Se lee con la
 // misma forma que las demás para mostrarla en la matriz; si no se puede consultar, no se
 // inventa nada.
-async function loadChildDecision(s: Scope): Promise<Faculty[] | null> {
+const childPath = (s: Scope, tail: string) =>
+  `/licitud/treatments/${encodeURIComponent(s.treatmentId)}/assessments/${encodeURIComponent(s.assessmentId)}/${tail}`;
+async function loadChildDecision(s: Scope) {
+  return loadChildAuthorities(s, "organization-acceptance/v1/authority");
+}
+async function loadChildReview(s: Scope) {
+  return loadChildAuthorities(s, "eipd-child/v4/review-authorities");
+}
+async function loadChildAuthorities(s: Scope, tail: string): Promise<Faculty[] | null> {
   try {
-    const state = await apiFetch<{ authorities?: ChildAuthority[] }>(
-      `/licitud/treatments/${encodeURIComponent(s.treatmentId)}/assessments/${encodeURIComponent(s.assessmentId)}/organization-acceptance/v1/authority`,
-      { token: s.token, organizationId: s.organizationId, cache: "no-store" }
-    );
+    const state = await apiFetch<{ authorities?: ChildAuthority[] }>(childPath(s, tail), {
+      token: s.token,
+      organizationId: s.organizationId,
+      cache: "no-store",
+    });
     if (!Array.isArray(state?.authorities)) return null;
     const list: Faculty[] = [];
     for (const a of state.authorities) {
@@ -82,7 +93,10 @@ async function loadChildDecision(s: Scope): Promise<Faculty[] | null> {
   }
 }
 export async function loadFunctions(s: Scope): Promise<FunctionHistory> {
-  const out = { "infancia:decision": await loadChildDecision(s) } as FunctionHistory;
+  const out = {
+    "infancia:decision": await loadChildDecision(s),
+    "infancia:review": await loadChildReview(s),
+  } as FunctionHistory;
   await Promise.all(
     functionDocs.flatMap((d) =>
       functionKinds.map(async (k) => {
@@ -130,8 +144,22 @@ export type Grant = {
   compatibility: string;
 };
 export type Outcome = { label: string; ok: boolean; message: string };
-// Aplica la misma actuación a EIPD y a Base y fundamento. Cada llamada es independiente:
-// si una falla se informa, y las demás se intentan igual.
+function childProblem(e: unknown) {
+  if (e instanceof ApiError && e.status === 409) {
+    const code = (e.detail as { code?: string } | undefined)?.code;
+    if (
+      code === "infancia_escritura_ficticia_no_habilitada" ||
+      code === "infancia_escritura_solo_desarrollo"
+    )
+      return "el registro de Infancia está deshabilitado en este entorno";
+    if (code === "facultad_revision_obsoleta")
+      return "la facultad cambió; actualiza e intenta de nuevo";
+  }
+  if (e instanceof ApiError && e.status === 403 && e.message) return e.message;
+  return e instanceof Error ? e.message : "No se pudo registrar.";
+}
+// Aplica la misma actuación a EIPD, a Base y fundamento y (la revisión) a Infancia. Cada llamada
+// es independiente: si una falla se informa, y las demás se intentan igual.
 export async function applyGrant(s: Scope, history: FunctionHistory, g: Grant) {
   const outcomes: Outcome[] = [];
   const kinds = functionKinds.filter((k) => (k.key === "review" ? g.review : g.decision));
@@ -164,6 +192,33 @@ export async function applyGrant(s: Scope, history: FunctionHistory, g: Grant) {
           ok: false,
           message: e instanceof Error ? e.message : "No se pudo registrar.",
         });
+      }
+    }
+  }
+  if (g.review) {
+    const label = "Infancia y adolescencia · Revisión";
+    const known = history["infancia:review"];
+    if (known === null) {
+      outcomes.push({ label, ok: false, message: "no se pudo consultar la facultad de Infancia" });
+    } else {
+      try {
+        const previous = lastOf(known, g.subject);
+        await apiFetch(childPath(s, "eipd-child/v4/review-authorities"), {
+          token: s.token,
+          organizationId: s.organizationId,
+          method: "POST",
+          body: {
+            data_kind: "ficticios",
+            actor_id: g.subject,
+            expected_revision: previous?.sequence ?? 0,
+            action: g.action === "grant" ? "otorgar" : "revocar",
+            faculty_reference: g.reason,
+            evidence_reference: g.reference,
+          },
+        });
+        outcomes.push({ label, ok: true, message: "Registrada." });
+      } catch (e) {
+        outcomes.push({ label, ok: false, message: childProblem(e) });
       }
     }
   }
