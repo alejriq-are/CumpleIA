@@ -20,6 +20,9 @@ const organization = {
 };
 let faculties: Record<string, any[]> = {};
 let facultyFailure = "";
+let childAuthorities: any[] | null = null;
+let childEventsById: Record<string, any[]> = {};
+let childVersions: any[] = [];
 let releaseValidation: (() => void) | undefined;
 let releaseApplicability: (() => void) | undefined;
 let records: Record<string, any>,
@@ -143,6 +146,9 @@ test.beforeEach(async ({ page }) => {
   determinations = {};
   faculties = {};
   facultyFailure = "";
+  childAuthorities = null;
+  childEventsById = {};
+  childVersions = [];
   calls = [];
   errors = [];
   mode = "ok";
@@ -388,6 +394,14 @@ test.beforeEach(async ({ page }) => {
       if (method === "PATCH") records[id] = { ...records[id], ...body };
       return result(records[id]);
     }
+    if (
+      /\/organization-acceptance\/v1\/authority$/.test(pathname) &&
+      method === "GET" &&
+      childAuthorities
+    )
+      return result({ authorities: childAuthorities });
+    const childEv = pathname.match(/\/organization-acceptance\/v1\/resolutions\/([^/]+)\/events$/);
+    if (childEv && method === "GET") return result(childEventsById[childEv[1]] ?? []);
     const faculty = pathname.match(
       /\/assessments\/[^/]+\/(eipd-versions|base-fundamento-versions)\/v1\/(review|decision)-authorities(\/history)?$/
     );
@@ -443,10 +457,15 @@ async function section(page: Page, name: string) {
     else {
       // La sección vive en otra etapa: se abre la etapa y se elige la sección en la segunda fila.
       // La disponibilidad de EIPD e Infancia se consulta al guardar, así que se reintenta.
-      for (let attempt = 0; attempt < 12; attempt += 1) {
+      for (let attempt = 0; attempt < 40; attempt += 1) {
         const total = await stages.locator("> a, > button").count();
         for (let i = 0; i < total; i += 1) {
           await stages.locator("> a, > button").nth(i).click();
+          // La segunda fila se repinta tras el cambio de etapa; en CI tarda más que en local.
+          await inRow()
+            .first()
+            .waitFor({ timeout: 300 })
+            .catch(() => undefined);
           if (await inRow().count()) {
             await inRow().click();
             return;
@@ -1096,6 +1115,39 @@ test("Funciones de este expediente: quien solo consulta no ve el formulario", as
   );
   expect(calls.some((c) => c.path === "/organizations/members")).toBe(false);
   expect(calls.some((c) => c.method === "POST")).toBe(false);
+  expect(errors).toEqual([]);
+});
+test("Funciones de este expediente muestra la decisión de Infancia con su propio circuito", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const person = "10000000-0000-0000-0000-000000000042";
+  childAuthorities = [
+    { actor_id: person, action: "otorgar", revision: 1, organization_role: "responsable" },
+  ];
+  await legal(page);
+  await section(page, "Resumen de la evaluación");
+  const region = main(page).getByRole("region", { name: "Funciones de este expediente" });
+  const matrix = region.getByTestId("functions-matrix");
+  await expect(
+    matrix.getByRole("columnheader", { name: "Infancia y adolescencia · Decisión" })
+  ).toBeVisible();
+  const row = matrix.getByRole("row").filter({ hasText: person });
+  await expect(row.getByRole("cell", { name: "Vigente" })).toHaveCount(1);
+  await expect(region.getByTestId("functions-child-note")).toContainText("propio circuito");
+  expect(errors).toEqual([]);
+});
+test("Funciones de este expediente no inventa Infancia cuando no se puede consultar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  childAuthorities = null;
+  await legal(page);
+  await section(page, "Resumen de la evaluación");
+  const region = main(page).getByRole("region", { name: "Funciones de este expediente" });
+  await expect(region.getByTestId("functions-child-note")).toBeVisible();
+  await expect(region.getByTestId("functions-empty")).toBeVisible();
+  await expect(region.getByTestId("functions-matrix")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 test("Mi organización lista las personas con su rol y marca a quien consulta", async ({ page }) => {
