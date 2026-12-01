@@ -13,6 +13,8 @@ DEPENDENT_TABLES = (
     "base_fundamento_reviews",
     "base_fundamento_decision_authorities",
     "base_fundamento_decisions",
+    "eipd_child_review_authorities",
+    "eipd_child_reviews_v2",
 )
 
 

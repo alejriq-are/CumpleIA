@@ -258,6 +258,12 @@ async def test_empty_downgrade_upgrade_restores_constraints_transactionally(
     )
     acceptance = importlib.util.module_from_spec(acceptance_spec)
     acceptance_spec.loader.exec_module(acceptance)
+    review_v2_spec = importlib.util.spec_from_file_location(
+        "child_review_v2_roundtrip",
+        Path(__file__).parents[1] / "alembic/versions/f81c5a3d9e47_child_review_v2.py",
+    )
+    review_v2 = importlib.util.module_from_spec(review_v2_spec)
+    review_v2_spec.loader.exec_module(review_v2)
     async with _session_factory() as db:
         assert (
             await db.scalar(
@@ -281,6 +287,7 @@ async def test_empty_downgrade_upgrade_restores_constraints_transactionally(
                     sync, opts={"target_metadata": Base.metadata}
                 )
             ):
+                review_v2.downgrade()
                 acceptance.downgrade()
                 restrict.downgrade()
                 successor.downgrade()
@@ -297,6 +304,7 @@ async def test_empty_downgrade_upgrade_restores_constraints_transactionally(
                 successor.upgrade()
                 restrict.upgrade()
                 acceptance.upgrade()
+                review_v2.upgrade()
             restore_support_parent(sync, support_parent)
 
         await connection.run_sync(roundtrip)
