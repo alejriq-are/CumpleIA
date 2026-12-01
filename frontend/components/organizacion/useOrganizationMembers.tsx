@@ -1,0 +1,58 @@
+"use client";
+import { useEffect, useState } from "react";
+import { api, type OrganizationMemberOut } from "@/lib/api/client";
+import { sessionToken } from "@/lib/auth/session";
+import { roleNames } from "@/components/navigation/SessionIdentity";
+
+// Personas de la organización para elegirlas al otorgar facultades y para mostrar nombres en
+// los historiales. Es una ayuda: si no se puede consultar (p. ej. por permisos), devuelve
+// null y los formularios siguen funcionando con el identificador manual.
+export function useOrganizationMembers(organizationId: string, enabled: boolean) {
+  const [members, setMembers] = useState<OrganizationMemberOut[] | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    sessionToken()
+      .then((token) => api.organizations.members(token, organizationId))
+      .then((list) => active && setMembers(Array.isArray(list) ? list : null))
+      .catch(() => active && setMembers(null));
+    return () => {
+      active = false;
+    };
+  }, [organizationId, enabled]);
+  return members;
+}
+export function memberName(m: OrganizationMemberOut) {
+  return m.full_name || m.email;
+}
+// "Nombre (id)" si la persona es conocida; si no, solo el identificador, sin inventar nada.
+export function personLabel(members: OrganizationMemberOut[] | null, id: string) {
+  const m = members?.find((x) => x.profile_id === id);
+  return m ? `${memberName(m)} (${id})` : id;
+}
+export function MemberPicker({
+  members,
+  onPick,
+}: {
+  members: OrganizationMemberOut[] | null;
+  onPick: (profileId: string) => void;
+}) {
+  if (!members?.length) return null;
+  return (
+    <label className="block">
+      Elegir una persona de la organización
+      <select
+        className="block w-full rounded border p-2"
+        value=""
+        onChange={(e) => e.target.value && onPick(e.target.value)}
+      >
+        <option value="">Elegir persona…</option>
+        {members.map((m) => (
+          <option key={m.profile_id} value={m.profile_id}>
+            {memberName(m)} · {roleNames[m.role] ?? "Rol no identificado"}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}

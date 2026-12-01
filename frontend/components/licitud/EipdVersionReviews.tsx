@@ -1,4 +1,9 @@
 "use client";
+import {
+  MemberPicker,
+  personLabel,
+  useOrganizationMembers,
+} from "@/components/organizacion/useOrganizationMembers";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import type { RegisteredVersion, VersionScope } from "@/lib/api/eipd-versions";
@@ -95,6 +100,7 @@ export function EipdVersionReviews({
   const [pending, setPending] = useState<Request | null>(null);
   const [missing, setMissing] = useState(false);
   const [subject, setSubject] = useState("");
+  const members = useOrganizationMembers(version.organization_id, !!state?.may_manage);
   const [facultyReason, setFacultyReason] = useState("");
   const [facultyReference, setFacultyReference] = useState("");
   const [expires, setExpires] = useState("");
@@ -400,9 +406,10 @@ export function EipdVersionReviews({
             <ul>
               {state.authorities.map((f) => (
                 <li key={f.id} className="my-2 break-words">
-                  {f.subject_id}: {f.action === "grant" ? "Otorgamiento" : "Revocación"} (
-                  {f.sequence}). {f.reason}. Referencia: {f.reference}. Por: {f.created_by}. Fecha
-                  (UTC): {f.created_at}. Vencimiento: {f.expires_at ?? "Sin vencimiento"}.
+                  {personLabel(members, f.subject_id)}:{" "}
+                  {f.action === "grant" ? "Otorgamiento" : "Revocación"} ({f.sequence}). {f.reason}.
+                  Referencia: {f.reference}. Por: {f.created_by}. Fecha (UTC): {f.created_at}.
+                  Vencimiento: {f.expires_at ?? "Sin vencimiento"}.
                 </li>
               ))}
             </ul>
@@ -446,6 +453,7 @@ export function EipdVersionReviews({
                 }}
               >
                 <fieldset disabled={busy || !!pending} className="min-w-0 space-y-2">
+                  <MemberPicker members={members} onPick={setSubject} />
                   <label className="block">
                     Identificador de la persona destinataria
                     <input

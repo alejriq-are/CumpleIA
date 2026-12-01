@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  MemberPicker,
+  personLabel,
+  useOrganizationMembers,
+} from "@/components/organizacion/useOrganizationMembers";
 import { useEffect, useRef, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import type { RegisteredVersion, VersionScope } from "@/lib/api/eipd-versions";
@@ -97,6 +102,7 @@ export function EipdVersionDecisions({
   onLock: (locked: boolean) => void;
 }) {
   const [state, setState] = useState<DecisionState | null>(null);
+  const members = useOrganizationMembers(version.organization_id, !!state?.may_manage);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -468,8 +474,8 @@ export function EipdVersionDecisions({
               {state.authorities.map((a) => (
                 <li key={a.id} className="break-words rounded border p-3">
                   <p>
-                    {a.subject_id} · {a.action === "grant" ? "Otorgamiento" : "Revocación"}{" "}
-                    {a.sequence}
+                    {personLabel(members, a.subject_id)} ·{" "}
+                    {a.action === "grant" ? "Otorgamiento" : "Revocación"} {a.sequence}
                   </p>
                   <p>
                     {a.reason} · Respaldo: {a.reference}
@@ -513,6 +519,10 @@ export function EipdVersionDecisions({
                   disabled={busy || !!pending || facultyUncertain}
                   className="min-w-0 space-y-2"
                 >
+                  <MemberPicker
+                    members={members}
+                    onPick={(id) => setFaculty({ ...faculty, subject: id })}
+                  />
                   <label className="block">
                     Identificador de la persona destinataria
                     <input
