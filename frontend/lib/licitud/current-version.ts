@@ -111,16 +111,75 @@ async function documentVersions(
     capped: !accepted && sorted.length > scanned,
   };
 }
-async function childDocument(s: StatusScope): Promise<CurrentVersionState> {
-  const list = await childEipdApi.list(s);
-  const item = list.reduce<(typeof list)[number] | undefined>(
-    (a, b) => (!a || b.version > a.version ? b : a),
+type ChildEvent = {
+  decision?: string;
+  created_at?: string;
+  evidence_reference?: string;
+  material_status?: string;
+};
+const lastEvent = (value: unknown): ChildEvent | undefined => {
+  if (!Array.isArray(value)) return undefined;
+  return (value as ChildEvent[]).reduce<ChildEvent | undefined>(
+    (a, b) => (!a || String(b.created_at ?? "") > String(a.created_at ?? "") ? b : a),
     undefined
   );
+};
+// Decisiones de la organización sobre una versión de infancia. Si no se pueden consultar se
+// devuelve undefined: no se afirma ni se niega una aceptación.
+async function childEvents(s: StatusScope, id: string): Promise<ChildEvent[] | undefined> {
+  try {
+    const value = await apiFetch<unknown>(
+      `${base(s)}/organization-acceptance/v1/resolutions/${encodeURIComponent(id)}/events`,
+      { ...s, cache: "no-store" }
+    );
+    return Array.isArray(value) ? (value as ChildEvent[]) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+const childMaterial: Record<string, { match: AcceptedVersion["match"]; why?: string }> = {
+  coincide: { match: "ok" },
+  obsoleto: { match: "revisar", why: "el material cambió desde la aceptación" },
+  no_disponible: { match: "sin_dato" },
+};
+async function childDocument(s: StatusScope): Promise<CurrentVersionState> {
+  const list = await childEipdApi.list(s);
+  const sorted = [...list].sort((a, b) => b.version - a.version);
+  const item = sorted[0];
   if (!item) return { key: "infancia", state: "none", total: 0 };
-  const reviews = await childEipdApi.reviews(s, item);
-  const last = reviews[reviews.length - 1] as { decision?: string; outcome?: string } | undefined;
-  const raw = String(last?.decision ?? last?.outcome ?? "");
+  let accepted: AcceptedVersion | undefined;
+  let latestEvent: ChildEvent | undefined;
+  let scanned = 0;
+  for (const candidate of sorted.slice(0, scanLimit)) {
+    const event = lastEvent(await childEvents(s, candidate.id));
+    if (candidate === item) latestEvent = event;
+    scanned += 1;
+    if (event?.decision === "acepta") {
+      const material = childMaterial[String(event.material_status)] ?? {
+        match: "sin_dato" as const,
+      };
+      accepted = {
+        version: candidate.version,
+        date: day(event.created_at),
+        reference: event.evidence_reference ?? "",
+        ...material,
+      };
+      break;
+    }
+  }
+  const acceptedIsLatest = accepted?.version === item.version;
+  let text = "";
+  if (!acceptedIsLatest) {
+    if (latestEvent?.decision)
+      text = decisionLabels[latestEvent.decision] ?? "Con decisión registrada";
+    else {
+      const reviews = await childEipdApi.reviews(s, item);
+      const last = reviews[reviews.length - 1] as
+        { decision?: string; outcome?: string } | undefined;
+      const raw = String(last?.decision ?? last?.outcome ?? "");
+      text = last ? `Última revisión: ${reviewLabels[raw] ?? "con resultado"}` : "Sin revisión";
+    }
+  }
   return {
     key: "infancia",
     state: "ok",
@@ -128,8 +187,11 @@ async function childDocument(s: StatusScope): Promise<CurrentVersionState> {
     latest: {
       version: item.version,
       date: day((item as { created_at?: string }).created_at),
-      text: last ? `Última revisión: ${reviewLabels[raw] ?? "con resultado"}` : "Sin revisión",
+      text,
     },
+    accepted,
+    acceptedIsLatest,
+    capped: !accepted && sorted.length > scanned,
   };
 }
 export async function loadCurrentVersion(
