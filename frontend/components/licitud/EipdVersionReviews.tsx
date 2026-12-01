@@ -1,6 +1,6 @@
 "use client";
 import {
-  MemberPicker,
+  RecipientField,
   personLabel,
   useOrganizationMembers,
 } from "@/components/organizacion/useOrganizationMembers";
@@ -453,16 +453,7 @@ export function EipdVersionReviews({
                 }}
               >
                 <fieldset disabled={busy || !!pending} className="min-w-0 space-y-2">
-                  <MemberPicker members={members} onPick={setSubject} />
-                  <label className="block">
-                    Identificador de la persona destinataria
-                    <input
-                      className="block w-full rounded border p-2"
-                      required
-                      value={subject}
-                      onChange={(e) => setSubject(e.target.value)}
-                    />
-                  </label>
+                  <RecipientField members={members} value={subject} onChange={setSubject} />
                   <label className="block">
                     Actuación
                     <select

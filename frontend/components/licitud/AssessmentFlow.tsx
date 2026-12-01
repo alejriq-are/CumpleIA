@@ -297,7 +297,7 @@ export function AssessmentFlow({
         aria-labelledby={navigation ? undefined : `${flowId}-tab-resumen`}
         aria-label={navigation ? "Resumen de la evaluación" : undefined}
         hidden={tab !== "resumen"}
-        className="space-y-4 rounded border p-5"
+        className={navigation ? "space-y-4" : "space-y-4 rounded border p-5"}
       >
         {navigation ? (
           <>

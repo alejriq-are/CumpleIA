@@ -14,7 +14,7 @@ import {
   type Outcome,
 } from "@/lib/licitud/expediente-functions";
 import {
-  MemberPicker,
+  RecipientField,
   personLabel,
   useOrganizationMembers,
 } from "@/components/organizacion/useOrganizationMembers";
@@ -185,16 +185,11 @@ export function ExpedienteFunctions({
               ti mismo, y quien registra una versión no decide sobre ella.
             </p>
             <fieldset disabled={busy || !history} className="min-w-0 space-y-2">
-              <MemberPicker members={members} onPick={(id) => setForm({ ...form, subject: id })} />
-              <label className="block">
-                Identificador de la persona destinataria
-                <input
-                  className="block w-full rounded border p-2"
-                  required
-                  value={form.subject}
-                  onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                />
-              </label>
+              <RecipientField
+                members={members}
+                value={form.subject}
+                onChange={(id) => setForm({ ...form, subject: id })}
+              />
               <label className="block">
                 Actuación
                 <select

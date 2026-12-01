@@ -5,11 +5,11 @@ let script: string;
 test.beforeAll(async () => {
   script =
     await browserBundle(`import React from "react";import {createRoot} from "react-dom/client";
-    import {MemberPicker, personLabel} from ${JSON.stringify(path.resolve("components/organizacion/useOrganizationMembers.tsx"))};
+    import {RecipientField, personLabel} from ${JSON.stringify(path.resolve("components/organizacion/useOrganizationMembers.tsx"))};
     const root=createRoot(document.getElementById("root"));
     window.picked=[];
     window.renderPicker=(members)=>root.render(React.createElement("div",null,
-      React.createElement(MemberPicker,{members,onPick:(id)=>window.picked.push(id)}),
+      React.createElement(RecipientField,{members,onChange:(id)=>window.picked.push(id)}),
       React.createElement("p",{id:"label-known"},personLabel(members,"id-1")),
       React.createElement("p",{id:"label-unknown"},personLabel(members,"id-desconocido"))));`);
 });
@@ -33,6 +33,8 @@ test("el selector ofrece a las personas de la organización y entrega su identif
   expect(await page.evaluate(() => (window as any).picked)).toEqual(["id-2"]);
   await expect(page.locator("#label-known")).toHaveText("Persona A");
   await expect(page.locator("#label-unknown")).toHaveText("id-desconocido");
+  // Con la lista de personas no se pide el identificador interno.
+  await expect(page.getByLabel("Identificador de la persona destinataria")).toHaveCount(0);
 });
 test("sin lista de personas no aparece el selector y el identificador manual sigue siendo la vía", async ({
   page,
@@ -41,5 +43,6 @@ test("sin lista de personas no aparece el selector y el identificador manual sig
   await page.addScriptTag({ content: script });
   await page.evaluate(() => (window as any).renderPicker(null));
   await expect(page.getByLabel("Elegir una persona de la organización")).toHaveCount(0);
+  await expect(page.getByLabel("Identificador de la persona destinataria")).toHaveCount(1);
   await expect(page.locator("#label-known")).toHaveText("id-1");
 });
