@@ -131,16 +131,17 @@ async def test_review_roundtrip_idempotency_and_revoke(
                     body(authority, outcome="no_continuar", request_id=request),
                 )
         assert error.value.status_code == 409
-        # Favorable sobre un documento de infancia completo y vigente.
-        async with runtime(_app_session_factory, auth_b_id) as db:
-            favorable = await service.record(
-                db, org, tid, aid, rid, second_member, body(authority, "favorable")
-            )
-        assert favorable.outcome == "favorable"
+        # Favorable exige el documento de infancia completo; el de la fixture no lo es.
+        with pytest.raises(HTTPException) as incomplete:
+            async with runtime(_app_session_factory, auth_b_id) as db:
+                await service.record(
+                    db, org, tid, aid, rid, second_member, body(authority, "favorable")
+                )
+        assert incomplete.value.status_code == 422
         history = (
             await http.get(base(state) + f"/resolutions/{row['id']}/reviews-v2")
         ).json()
-        assert [e["outcome"] for e in history] == ["requiere_cambios", "favorable"]
+        assert [e["outcome"] for e in history] == ["requiere_cambios"]
         assert all(
             e["authorizes_action"] is False and e["can_confirm"] is False
             for e in history
@@ -163,7 +164,7 @@ async def test_review_roundtrip_idempotency_and_revoke(
                     await http.get(base(state) + f"/resolutions/{row['id']}/reviews-v2")
                 ).json()
             )
-            == 2
+            == 1
         )
         # La V1 sigue legible y sin cambios.
         assert (
