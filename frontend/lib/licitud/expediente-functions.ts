@@ -20,7 +20,10 @@ export type Faculty = {
 };
 export type Cell = "vigente" | "vence" | "revocada" | "vencida" | "sin";
 export type Holding = { state: Cell; expires?: string };
-export type FunctionHistory = Record<`${FunctionDoc}:${FunctionKind}`, Faculty[]>;
+export type FunctionHistory = Record<`${FunctionDoc}:${FunctionKind}`, Faculty[]> & {
+  // Decisión de la organización en Infancia (circuito propio). null: no se pudo consultar.
+  "infancia:decision": Faculty[] | null;
+};
 export type Scope = {
   token: string;
   organizationId: string;
@@ -47,8 +50,39 @@ function valid(list: unknown): list is Faculty[] {
     )
   );
 }
+type ChildAuthority = { actor_id?: unknown; action?: unknown; revision?: unknown };
+// Infancia tiene su propia facultad de decisión (otorgar/revocar, por revisión). Se lee con la
+// misma forma que las demás para mostrarla en la matriz; si no se puede consultar, no se
+// inventa nada.
+async function loadChildDecision(s: Scope): Promise<Faculty[] | null> {
+  try {
+    const state = await apiFetch<{ authorities?: ChildAuthority[] }>(
+      `/licitud/treatments/${encodeURIComponent(s.treatmentId)}/assessments/${encodeURIComponent(s.assessmentId)}/organization-acceptance/v1/authority`,
+      { token: s.token, organizationId: s.organizationId, cache: "no-store" }
+    );
+    if (!Array.isArray(state?.authorities)) return null;
+    const list: Faculty[] = [];
+    for (const a of state.authorities) {
+      if (
+        typeof a?.actor_id !== "string" ||
+        !["otorgar", "revocar"].includes(String(a.action)) ||
+        !Number.isInteger(a.revision)
+      )
+        return null;
+      list.push({
+        subject_id: a.actor_id,
+        action: a.action === "otorgar" ? "grant" : "revoke",
+        sequence: Number(a.revision),
+        expires_at: null,
+      });
+    }
+    return list;
+  } catch {
+    return null;
+  }
+}
 export async function loadFunctions(s: Scope): Promise<FunctionHistory> {
-  const out = {} as FunctionHistory;
+  const out = { "infancia:decision": await loadChildDecision(s) } as FunctionHistory;
   await Promise.all(
     functionDocs.flatMap((d) =>
       functionKinds.map(async (k) => {
@@ -82,7 +116,7 @@ export function holding(list: Faculty[], subject: string, now = Date.now()): Hol
 }
 export function subjectsOf(history: FunctionHistory): string[] {
   const ids = new Set<string>();
-  for (const list of Object.values(history)) for (const f of list) ids.add(f.subject_id);
+  for (const list of Object.values(history)) for (const f of list ?? []) ids.add(f.subject_id);
   return [...ids].sort();
 }
 export type Grant = {

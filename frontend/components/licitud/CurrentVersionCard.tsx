@@ -56,12 +56,7 @@ export function CurrentVersionCard({
       <div className="grid gap-3 md:grid-cols-2">
         <div className={box} data-testid="current-accepted">
           <p className="font-medium">Última aceptada</p>
-          {document === "infancia" ? (
-            <p className="text-sm">
-              El estado de aceptación de infancia se consulta en cada versión, con sus revisiones y
-              decisiones.
-            </p>
-          ) : state.accepted ? (
+          {state.accepted ? (
             <>
               <p className="text-sm">
                 Versión {state.accepted.version}

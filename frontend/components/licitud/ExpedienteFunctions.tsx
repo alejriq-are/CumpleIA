@@ -108,6 +108,7 @@ export function ExpedienteFunctions({
                     </th>
                   ))
                 )}
+                <th scope="col">Infancia y adolescencia · Decisión</th>
               </tr>
             </thead>
             <tbody>
@@ -127,12 +128,22 @@ export function ExpedienteFunctions({
                       );
                     })
                   )}
+                  <td>
+                    {history["infancia:decision"]
+                      ? cellText[holding(history["infancia:decision"], id).state]
+                      : "No disponible"}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+      <p className="text-sm" data-testid="functions-child-note">
+        Infancia y adolescencia tiene su propio circuito: no tiene facultad de revisión (la revisión
+        negativa la registra quien tiene permiso de edición) y su facultad de decisión se otorga en
+        el panel de aceptación de cada versión de infancia.
+      </p>
       {canManage ? (
         <details>
           <summary>Otorgar o revocar funciones en EIPD y Base y fundamento</summary>
