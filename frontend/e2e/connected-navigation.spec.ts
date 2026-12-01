@@ -648,6 +648,171 @@ test("Resumen muestra Esperando a otras personas con el estado de cada documento
   );
   expect(errors).toEqual([]);
 });
+type CurrentCase = {
+  name: string;
+  kind?: "eipd" | "base";
+  versions: number;
+  decisions?: Record<number, object[]>;
+  reasons?: Record<number, string>;
+  latestReviews?: object[];
+  fail?: boolean;
+  accepted: string | RegExp;
+  latest?: string | RegExp;
+};
+const acepta = (n: number) => ({
+  sequence: 1,
+  outcome: "acepta",
+  reference: "SIMULADA-ACTA-" + n,
+  created_at: "2026-11-20T10:00:00Z",
+});
+const currentCases: CurrentCase[] = [
+  {
+    name: "la última versión no aceptada y una anterior sí",
+    versions: 3,
+    decisions: { 2: [acepta(2)] },
+    accepted: "Versión 2 · aceptada el 2026-11-20 · acta SIMULADA-ACTA-2",
+    latest: "Versión 3 · registrada el 2026-11-03 · Sin revisión",
+  },
+  {
+    name: "la última versión es la aceptada",
+    versions: 2,
+    decisions: { 2: [acepta(2)] },
+    accepted: "Versión 2 · aceptada el 2026-11-20",
+    latest: "es la versión aceptada",
+  },
+  {
+    name: "ninguna versión aceptada",
+    versions: 2,
+    latestReviews: [{ outcome: "favorable" }],
+    accepted: "Ninguna versión aceptada todavía.",
+    latest: "Revisada (favorable), sin decisión",
+  },
+  {
+    name: "decisión de requiere cambios en la última",
+    versions: 2,
+    decisions: {
+      2: [{ sequence: 1, outcome: "requiere_cambios", reference: "X", created_at: "" }],
+    },
+    accepted: "Ninguna versión aceptada todavía.",
+    latest: "Decisión: requiere cambios",
+  },
+  {
+    name: "muchas versiones sin aceptación",
+    versions: 12,
+    accepted: "Ninguna entre las últimas 8 versiones",
+    latest: "Versión 12",
+  },
+  {
+    name: "Base y fundamento aceptada que requiere nueva revisión",
+    kind: "base",
+    versions: 2,
+    decisions: { 1: [acepta(1)] },
+    reasons: { 1: "Existe una revisión posterior a la decisión registrada" },
+    accepted: "Requiere nueva revisión: Existe una revisión posterior a la decisión registrada.",
+    latest: "Versión 2",
+  },
+  {
+    name: "Base y fundamento aceptada sin diferencias",
+    kind: "base",
+    versions: 1,
+    decisions: { 1: [acepta(1)] },
+    accepted: "Sin diferencias detectadas con el material actual.",
+    latest: "es la versión aceptada",
+  },
+  {
+    name: "EIPD aceptada sin dato de correspondencia",
+    versions: 1,
+    decisions: { 1: [acepta(1)] },
+    accepted: "La correspondencia con el material actual se comprueba al consultar la versión.",
+  },
+  {
+    name: "el servidor falla",
+    versions: 2,
+    fail: true,
+    accepted: "",
+  },
+];
+for (const c of currentCases) {
+  test(`Documentos guardados muestra el estado actual: ${c.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const kind = c.kind ?? "eipd";
+    const name = kind === "eipd" ? "eipd-versions" : "base-fundamento-versions";
+    const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+    const json =
+      (body: unknown, status = 200) =>
+      async (route: import("@playwright/test").Route) => {
+        if (route.request().method() === "OPTIONS") return route.fallback();
+        return route.fulfill({
+          status,
+          contentType: "application/json",
+          headers: { "access-control-allow-origin": "*" },
+          body: JSON.stringify(body),
+        });
+      };
+    await page.route(
+      `**/${name}/v1`,
+      json(
+        Array.from({ length: c.versions }, (_, i) => ({
+          id: id(i + 1),
+          version: i + 1,
+          created_at: `2026-11-0${Math.min(i + 1, 9)}T12:00:00Z`,
+          reason: "P",
+          bundle_hash: "a".repeat(64),
+        }))
+      )
+    );
+    await page.route(`**/${name}/v1/*/decision-state`, async (route) => {
+      if (c.fail) return json({ detail: "PRUEBA falla" }, 503)(route);
+      const n = Number(
+        route
+          .request()
+          .url()
+          .match(/(\d{12})\/decision-state/)?.[1]
+      );
+      return json({
+        version_id: id(n),
+        decisions: c.decisions?.[n] ?? [],
+        authorities: [],
+        can_decide: false,
+        historical_acceptance_reason: c.reasons?.[n] ?? null,
+      })(route);
+    });
+    await page.route(`**/${name}/v1/*/review-state`, (route) =>
+      json({
+        reviews: route.request().url().includes(id(c.versions)) ? (c.latestReviews ?? []) : [],
+        authorities: [],
+        can_review: false,
+      })(route)
+    );
+    await legal(page);
+    await section(page, "Documentos guardados");
+    if (kind === "base")
+      await main(page)
+        .getByRole("navigation", { name: "Documentos guardados" })
+        .getByRole("button", { name: "Documento Base y fundamento", exact: true })
+        .click();
+    const card = main(page).getByTestId("current-versions");
+    if (c.fail) {
+      await expect(card).toContainText("No se pudo consultar el estado actual");
+      return;
+    }
+    await expect(card.getByTestId("current-accepted")).toContainText(c.accepted);
+    if (c.latest) await expect(card.getByTestId("current-latest")).toContainText(c.latest);
+    await expect(card).toContainText("Aceptar no activa la EIPD");
+  });
+}
+test("estado actual de infancia no promete aceptación", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legal(page);
+  await section(page, "Documentos guardados");
+  await main(page)
+    .getByRole("navigation", { name: "Documentos guardados" })
+    .getByRole("button", { name: "Documento Infancia y adolescencia", exact: true })
+    .click();
+  await expect(main(page).getByTestId("current-versions")).toContainText(
+    "Todavía no hay versiones registradas"
+  );
+});
 type DutyCase = {
   name: string;
   reviews: unknown[];
