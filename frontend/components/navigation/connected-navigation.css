@@ -90,13 +90,22 @@
 .connected-sections button:hover {
   background: #eff6ff;
 }
+.connected-sections-group {
+  border-left: 4px solid transparent;
+  padding-left: 4px;
+}
+.connected-sections-group[data-current-stage="true"] {
+  border-left-color: #1d4ed8;
+  background: #f8fafc;
+}
+.connected-sections-progress {
+  padding: 0 8px 4px;
+  font-size: 0.85rem;
+  color: #334155;
+}
 .connected-sections h3 {
   font-weight: 700;
   padding: 16px 8px 4px;
-}
-.connected-sections button[aria-current="page"] {
-  background: #dbeafe;
-  font-weight: 700;
 }
 .connected-app [hidden] {
   display: none !important;
