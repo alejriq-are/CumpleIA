@@ -408,16 +408,33 @@ async function section(page: Page, name: string) {
       .click();
   } else {
     const bar = page.locator(".connected-desktop-sections");
-    const direct = bar.getByRole("link", { name, exact: true });
-    if (await direct.count()) await direct.click();
+    const stages = bar.getByRole("navigation", { name: "Etapas del módulo" });
+    const inRow = () =>
+      bar.locator(".connected-section-tabs").getByRole("link", { name, exact: true });
+    if (await inRow().count()) await inRow().click();
+    else if (await stages.getByRole("link", { name, exact: true }).count())
+      await stages.getByRole("link", { name, exact: true }).click();
     else {
-      const group = bar
-        .locator("details")
-        .filter({ has: page.getByRole("button", { name, exact: true, includeHidden: true }) });
-      await group.locator("summary").click();
-      await group.getByRole("button", { name, exact: true }).click();
+      // La sección vive en otra etapa: se abre la etapa y se elige la sección en la segunda fila.
+      const total = await stages.locator("> a, > button").count();
+      for (let i = 0; i < total; i += 1) {
+        await stages.locator("> a, > button").nth(i).click();
+        if (await inRow().count()) {
+          await inRow().click();
+          return;
+        }
+      }
+      throw new Error(`Sección no encontrada: ${name}`);
     }
   }
+}
+// Pestaña de etapa de la barra de escritorio (enlace o botón según esté disponible).
+function stageTab(page: Page, name: string) {
+  return page
+    .locator("header")
+    .getByRole("navigation", { name: "Etapas del módulo" })
+    .locator("a, button")
+    .filter({ hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) });
 }
 // A previously copied URL may still be opened while the menu explains a read failure.
 async function openSavedRoute(page: Page, target: string, step = 0) {
@@ -2081,7 +2098,7 @@ test("6A destinos únicos directos con nombre común y sin escrituras", async ({
   const header = page.locator("header");
   const documents = header.getByRole("link", { name: "Documentos guardados", exact: true });
   await expect(documents).toHaveAttribute("href", new RegExp(`assessmentId=${aid}`));
-  await expect(header.locator("summary").filter({ hasText: "Revisar y decidir" })).toHaveCount(0);
+  await expect(header.getByText("Revisar y decidir", { exact: true })).toHaveCount(0);
   await documents.focus();
   await documents.press("Enter");
   await expect(page).toHaveURL(/#\/licitud\/revisar\?/);
@@ -2092,18 +2109,15 @@ test("6A destinos únicos directos con nombre común y sin escrituras", async ({
     "Bases de licitud › Documentos guardados"
   );
   await expect(documents).toHaveAttribute("aria-current", "page");
-  const options = header.locator('summary[aria-label="Opciones de Documentos guardados"]');
-  await options.focus();
-  await options.press("Space");
-  const menu = options.locator("..");
-  await expect(menu.getByRole("button")).toHaveText([
+  const menu = header.locator(".connected-section-tabs");
+  await expect(menu.getByRole("link")).toHaveText([
     "Versiones EIPD",
     "Borrador EIPD guardado",
     "Evaluación de licitud guardada",
     "Alcance RAT asociado",
     "Versiones de infancia y adolescencia",
   ]);
-  await menu.getByRole("button", { name: "Alcance RAT asociado", exact: true }).click();
+  await menu.getByRole("link", { name: "Alcance RAT asociado", exact: true }).click();
   await expect(
     main(page).getByRole("heading", { name: "Alcance RAT asociado guardado" })
   ).toBeVisible();
@@ -2135,33 +2149,30 @@ test("6A grupos múltiples y nota EIPD conservada al consultar y continuar", asy
   await enable(page);
   const writes = calls.filter((call) => call.method !== "GET").length;
   const header = page.locator("header");
-  const group = header
-    .locator("details")
-    .filter({ has: page.locator("summary", { hasText: "Completar EIPD" }) });
-  await group.locator("summary").click();
-  await expect(group.getByRole("button")).toHaveCount(7);
-  await group
-    .getByRole("button", { name: "Tratamiento y alcance de la EIPD", exact: true })
-    .click();
+  const stages = header.getByRole("navigation", { name: "Etapas del módulo" });
+  const group = header.locator(".connected-section-tabs");
+  await stages.getByRole("link", { name: "Completar EIPD", exact: true }).click();
+  await expect(group.getByRole("link")).toHaveCount(7);
+  await group.getByRole("link", { name: "Tratamiento y alcance de la EIPD", exact: true }).click();
   const note = main(page).getByRole("textbox", {
     name: "Notas del borrador EIPD (opcional)",
     exact: true,
   });
   await note.fill("[FICTICIA] Nota del bloque 6A sin guardar");
-  await expect(group).toHaveAttribute("data-current-group", "true");
-  await group.locator("summary").click();
+  await expect(stages.getByRole("link", { name: "Completar EIPD", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page"
+  );
   await expect(
-    group.getByRole("button", { name: "Tratamiento y alcance de la EIPD", exact: true })
+    group.getByRole("link", { name: "Tratamiento y alcance de la EIPD", exact: true })
   ).toHaveAttribute("aria-current", "page");
-  await group.getByRole("button", { name: "Describir riesgos", exact: true }).click();
+  await group.getByRole("link", { name: "Describir riesgos", exact: true }).click();
   await expect(page).toHaveURL(/step=2/);
-  await group.locator("summary").click();
-  await expect(
-    group.getByRole("button", { name: "Describir riesgos", exact: true })
-  ).toHaveAttribute("aria-current", "page");
-  await group
-    .getByRole("button", { name: "Tratamiento y alcance de la EIPD", exact: true })
-    .click();
+  await expect(group.getByRole("link", { name: "Describir riesgos", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page"
+  );
+  await group.getByRole("link", { name: "Tratamiento y alcance de la EIPD", exact: true }).click();
   await header.getByRole("link", { name: "Documentos guardados", exact: true }).click();
   await mod(page, "Panel principal");
   await main(page)
@@ -2216,12 +2227,9 @@ test("6A Borrador EIPD guardado sin borrador explica el estado vacío sin escrit
   await legal(page);
   const header = page.locator("header");
   await header.getByRole("link", { name: "Documentos guardados", exact: true }).click();
-  const options = header.locator('summary[aria-label="Opciones de Documentos guardados"]');
-  await options.focus();
-  await options.press("Space");
-  await options
-    .locator("..")
-    .getByRole("button", { name: "Borrador EIPD guardado", exact: true })
+  await header
+    .locator(".connected-section-tabs")
+    .getByRole("link", { name: "Borrador EIPD guardado", exact: true })
     .click();
   await expect(
     main(page).getByText("No hay un borrador EIPD guardado en esta evaluación.", { exact: true })
@@ -2302,13 +2310,11 @@ for (const scenario of [
       infancia: { state: scenario.state, reason: "[FICTICIA]" },
     };
     await legal(page);
-    const group = page
-      .locator("header details")
-      .filter({ has: page.locator("summary", { hasText: "EIPD: disponibilidad" }) });
-    await group.locator("summary").click();
+    const group = page.locator("header .connected-section-tabs");
+    await stageTab(page, "EIPD: disponibilidad").click();
     await expect(group).toContainText(scenario.reason);
     await expect(
-      group.getByRole("button", { name: "Tratamiento y alcance de la EIPD", exact: true })
+      group.getByRole("link", { name: "Tratamiento y alcance de la EIPD", exact: true })
     ).toHaveCount(0);
     await group.getByRole("button", { name: "Ir a Determinar aplicabilidad", exact: true }).click();
     await expect(
@@ -2331,26 +2337,22 @@ test("6B disponibilidad de cada tema depende de lo guardado y no del borrador", 
   determinations[aid] = serverDetermination(1);
   await legal(page);
   const header = page.locator("header");
-  const eipdGroup = header
-    .locator("details")
-    .filter({ has: page.locator("summary", { hasText: "Completar EIPD" }) });
+  const eipdGroup = header.locator(".connected-section-tabs");
   await main(page)
     .getByLabel("¿Corresponde documentar infancia y adolescencia?", { exact: true })
     .selectOption("corresponde");
   await main(page)
     .getByLabel("Fundamento sobre infancia y adolescencia", { exact: true })
     .fill("[FICTICIA] Sin guardar");
-  const childGroup = header.locator("details").filter({
-    has: page.locator("summary", { hasText: "Infancia y adolescencia: disponibilidad" }),
-  });
-  await childGroup.locator("summary").click();
+  const childGroup = header.locator(".connected-section-tabs");
+  await stageTab(page, "Infancia y adolescencia: disponibilidad").click();
   await expect(childGroup).toContainText("Pendiente de analizar");
   await expect(
-    childGroup.getByRole("button", { name: "Completar infancia y adolescencia", exact: true })
+    childGroup.getByRole("link", { name: "Completar infancia y adolescencia", exact: true })
   ).toHaveCount(0);
-  await eipdGroup.locator("summary").click();
-  await expect(eipdGroup.getByRole("button")).toHaveCount(7);
-  await eipdGroup.getByRole("button", { name: "Describir riesgos", exact: true }).click();
+  await stageTab(page, "Completar EIPD").click();
+  await expect(eipdGroup.getByRole("link")).toHaveCount(7);
+  await eipdGroup.getByRole("link", { name: "Describir riesgos", exact: true }).click();
   await expect(page).toHaveURL(/step=2/);
   await expect(
     main(page).getByRole("heading", { name: "Describir riesgos", exact: true })
@@ -2374,13 +2376,11 @@ test("6B cargar y fallar la consulta no se presentan como No corresponde", async
   mode = "app-hold-fail";
   await querySaved(page).click();
   await expect.poll(() => !!releaseApplicability).toBe(true);
-  const group = page
-    .locator("header details")
-    .filter({ has: page.locator("summary", { hasText: "EIPD: disponibilidad" }) });
-  await group.locator("summary").click();
+  const group = page.locator("header .connected-section-tabs");
+  await stageTab(page, "EIPD: disponibilidad").click();
   await expect(group).toContainText("Consultando la determinación guardada");
   await expect(
-    group.getByRole("button", { name: "Tratamiento y alcance de la EIPD", exact: true })
+    group.getByRole("link", { name: "Tratamiento y alcance de la EIPD", exact: true })
   ).toHaveCount(0);
   releaseApplicability!();
   await expect(group).toContainText("No se pudo consultar la disponibilidad");
@@ -2388,7 +2388,7 @@ test("6B cargar y fallar la consulta no se presentan como No corresponde", async
   mode = "ok";
   await group.getByRole("button", { name: "Ir a Determinar aplicabilidad", exact: true }).click();
   await querySaved(page).click();
-  await expect(page.locator("header summary").filter({ hasText: "Completar EIPD" })).toBeVisible();
+  await expect(stageTab(page, "Completar EIPD")).toBeVisible();
   expect(calls.filter((call) => call.method !== "GET")).toEqual([]);
 });
 
@@ -2407,11 +2407,10 @@ for (const width of [1280, 390, 320]) {
         drawer.getByRole("button", { name: "Completar infancia y adolescencia", exact: true })
       ).toHaveCount(0);
     } else {
-      const group = page.locator("header details").filter({
-        has: page.locator("summary", { hasText: "Infancia y adolescencia: disponibilidad" }),
-      });
-      await group.locator("summary").click();
-      await expect(group).toContainText("Pendiente de analizar");
+      await stageTab(page, "Infancia y adolescencia: disponibilidad").click();
+      await expect(page.locator("header .connected-section-tabs")).toContainText(
+        "Pendiente de analizar"
+      );
     }
     await capture(page, `6b-disponibilidad-${width}.png`);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -2421,59 +2420,41 @@ for (const width of [1280, 390, 320]) {
   });
 }
 
-test("7A escritorio cierra el grupo al salir con Tab y abre solo el siguiente", async ({
+test("7A escritorio: la etapa se elige con teclado y sus secciones quedan en la segunda fila", async ({
   page,
 }) => {
   await legal(page);
   await enable(page);
   const writes = calls.filter((v) => v.method !== "GET").length;
-  const nav = page.locator(".connected-desktop-sections");
-  const prepare = nav.locator("summary").filter({ hasText: /^Preparar$/ });
-  const eipd = nav.locator("summary").filter({ hasText: /^Completar EIPD$/ });
+  const row = page.locator("header .connected-section-tabs");
+  const prepare = stageTab(page, "Preparar");
   await prepare.focus();
   await page.keyboard.press("Enter");
-  await expect(prepare.locator("..")).toHaveAttribute("open", "");
-  await page.keyboard.press("Tab");
+  await expect(prepare).toHaveAttribute("aria-current", "page");
   await expect(
-    nav.getByRole("button", { name: "Evaluaciones y creación de borrador", exact: true })
-  ).toBeFocused();
-  await page.keyboard.press("Shift+Tab");
-  await expect(prepare).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(prepare.locator("..")).not.toHaveAttribute("open", "");
-  await expect(prepare).toBeFocused();
-  await page.keyboard.press("Space");
-  for (let i = 0; i < 6; i++) await page.keyboard.press("Tab");
-  await expect(eipd).toBeFocused();
-  await expect(prepare.locator("..")).not.toHaveAttribute("open", "");
+    row.getByRole("link", { name: "Evaluaciones y creación de borrador", exact: true })
+  ).toHaveAttribute("aria-current", "page");
+  await expect(main(page)).toBeFocused();
+  const eipd = stageTab(page, "Completar EIPD");
+  await eipd.focus();
   await page.keyboard.press("Enter");
-  await expect(nav.locator("details[open]")).toHaveCount(1);
-  await page.keyboard.press("Tab");
-  await expect(
-    nav.getByRole("button", { name: "Tratamiento y alcance de la EIPD", exact: true })
-  ).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(eipd).toBeFocused();
+  await expect(eipd).toHaveAttribute("aria-current", "page");
+  await expect(prepare).not.toHaveAttribute("aria-current", "page");
+  await expect(row.getByRole("link")).toHaveCount(7);
+  await row.getByRole("link", { name: "Describir riesgos", exact: true }).click();
+  await expect(page).toHaveURL(/step=2/);
   expect(calls.filter((v) => v.method !== "GET")).toHaveLength(writes);
 });
 
-test("7A abrir otro desplegable no deja dos abiertos y salir de navegación conserva foco", async ({
+test("7A la barra de escritorio no deja ventanas abiertas ni roba el foco del formulario", async ({
   page,
 }) => {
   await legal(page);
   await enable(page);
   const nav = page.locator(".connected-desktop-sections");
-  const prepare = nav.locator("summary").filter({ hasText: /^Preparar$/ });
-  const eipd = nav.locator("summary").filter({ hasText: /^Completar EIPD$/ });
-  await prepare.focus();
-  await page.keyboard.press("Enter");
-  await eipd.focus();
-  await page.keyboard.press("Space");
-  await expect(nav.locator("details[open]")).toHaveCount(1);
+  await expect(nav.locator("details")).toHaveCount(0);
   const help = main(page).getByLabel("Fundamento sobre EIPD", { exact: true });
   await help.focus();
-  await expect(nav.locator("details[open]")).toHaveCount(0);
-  await expect(help).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(help).toBeFocused();
 });
@@ -2575,13 +2556,10 @@ test("7A selección de escritorio coloca el foco bajo la cabecera y Escape no ro
   await legal(page);
   await enable(page);
   const nav = page.locator(".connected-desktop-sections");
-  const summary = nav.locator("summary").filter({ hasText: /^Completar EIPD$/ });
-  await summary.focus();
+  const tab = stageTab(page, "Completar EIPD");
+  await tab.focus();
   await page.keyboard.press("Enter");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Space");
   await expect(main(page)).toBeFocused();
-  await expect(nav.locator("details[open]")).toHaveCount(0);
   const header = (await page.locator("header").boundingBox())!;
   expect((await main(page).boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
   const note = main(page).getByLabel("Notas del borrador EIPD (opcional)", { exact: true });
@@ -2593,11 +2571,9 @@ test("7A selección de escritorio coloca el foco bajo la cabecera y Escape no ro
   await page.keyboard.press("ArrowLeft");
   await expect(note).toHaveValue("[FICTICIA] Foco de edición 7A");
   const context = page.getByRole("button", { name: "Cambiar contexto", exact: true });
-  await summary.focus();
-  await page.keyboard.press("Enter");
   await context.focus();
   await page.keyboard.press("Enter");
-  await expect(nav.locator("details[open]")).toHaveCount(0);
+  await expect(nav.locator("details")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(context).toBeFocused();
   await expect(note).toHaveValue("[FICTICIA] Foco de edición 7A");
@@ -2605,54 +2581,13 @@ test("7A selección de escritorio coloca el foco bajo la cabecera y Escape no ro
   await capture(page, "7a-escritorio.png");
 });
 
-test("7A al pasar a estrecho el foco de un desplegable vuelve a Secciones visible", async ({
-  page,
-}) => {
+test("7A al pasar a estrecho el foco de la barra vuelve a Secciones visible", async ({ page }) => {
   await legal(page);
-  const summary = page
-    .locator(".connected-desktop-sections summary")
-    .filter({ hasText: /^Preparar$/ });
-  await summary.focus();
-  await page.keyboard.press("Enter");
-  await page.keyboard.press("Tab");
+  await stageTab(page, "Preparar").focus();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(
     page.locator("header").getByRole("button", { name: "Secciones", exact: true })
   ).toBeFocused();
-  await expect(page.locator(".connected-desktop-sections details[open]")).toHaveCount(0);
-});
-
-test("7A Espacio explícito abre y cierra una vez sin depender de la activación nativa", async ({
-  page,
-}) => {
-  await legal(page);
-  const summary = page
-    .locator(".connected-desktop-sections summary")
-    .filter({ hasText: /^Preparar$/ });
-  const group = summary.locator("..");
-  const beforeUrl = page.url();
-  const writes = calls.filter((v) => v.method !== "GET").length;
-  await summary.focus();
-  // Synthetic events have no native activation: the control must handle Space itself.
-  await summary.dispatchEvent("keydown", { key: " ", code: "Space", repeat: false });
-  await expect(group).toHaveAttribute("open", "");
-  await summary.dispatchEvent("keydown", { key: " ", code: "Space", repeat: true });
-  await expect(group).toHaveAttribute("open", "");
-  await summary.dispatchEvent("keyup", { key: " ", code: "Space" });
-  await expect(group).toHaveAttribute("open", "");
-  await expect(summary).toBeFocused();
-  await summary.dispatchEvent("keydown", { key: " ", code: "Space", repeat: false });
-  await summary.dispatchEvent("keyup", { key: " ", code: "Space" });
-  await expect(group).not.toHaveAttribute("open", "");
-  // Real key down/up must not trigger both our handler and the native toggle.
-  await page.keyboard.press("Space");
-  await expect(group).toHaveAttribute("open", "");
-  await page.keyboard.press("Space");
-  await expect(group).not.toHaveAttribute("open", "");
-  await expect(summary).toBeFocused();
-  expect(page.url()).toBe(beforeUrl);
-  expect(calls.filter((v) => v.method !== "GET")).toHaveLength(writes);
-  expect(errors).toEqual([]);
 });
 
 async function expectAccessibleReferences(page: Page) {
@@ -3195,7 +3130,7 @@ test("8B al ampliar ventana el panel cierra y devuelve foco a la barra visible",
     page.getByRole("dialog", { name: "Secciones del módulo", exact: true })
   ).toBeHidden();
   await expect(
-    page.locator(".connected-desktop-sections details[data-current-group] > summary")
+    page.locator(".connected-desktop-sections .connected-section-tabs a[aria-current='page']")
   ).toBeFocused();
   await expect(main(page).getByText("Paso 3 de 7 · Completar EIPD", { exact: true })).toBeVisible();
 });
