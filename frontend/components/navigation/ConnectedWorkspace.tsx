@@ -44,13 +44,15 @@ import {
 import "./navigation-prototype.css";
 import "./connected-navigation.css";
 
-// Closing a disclosure must not move focus away from the user's next control.
-function closeDesktopGroups(except?: HTMLDetailsElement) {
-  document
-    .querySelectorAll<HTMLDetailsElement>(".connected-desktop-sections details[open]")
-    .forEach((item) => {
-      if (item !== except) item.open = false;
-    });
+// Un clic simple navega dentro de la aplicación; con modificadores se deja al navegador.
+function plainClick(event: {
+  button: number;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+}) {
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 }
 
 type Item = { id: string; label: string; step?: number };
@@ -117,6 +119,8 @@ export function ConnectedWorkspace({
   const exitResolve = useRef<((v: boolean) => void) | null>(null);
   const [menu, setMenu] = useState(false);
   const [sections, setSections] = useState(false);
+  // Etapa elegida en la barra sin cambiar de sección (p. ej. una etapa no disponible).
+  const [pickedGroup, setPickedGroup] = useState<string | null>(null);
   const [context, setContext] = useState(false);
   const [validating, setValidating] = useState(false);
   const [error, setError] = useState("");
@@ -193,7 +197,6 @@ export function ConnectedWorkspace({
       window.history[
         replace || window.location.hash === encodeWork(next) ? "replaceState" : "pushState"
       ](null, "", encodeWork(next));
-      closeDesktopGroups();
       requestAnimationFrame(() => {
         if (!content.current) return;
         const header = content.current.closest(".min-w-0")?.querySelector("header");
@@ -295,23 +298,9 @@ export function ConnectedWorkspace({
     };
   }, [validate]);
   useEffect(() => {
-    const close = (event: PointerEvent | KeyboardEvent) => {
-      const target = event.target as HTMLElement;
-      document
-        .querySelectorAll<HTMLDetailsElement>(".connected-desktop-sections details[open]")
-        .forEach((item) => {
-          if (event instanceof KeyboardEvent) {
-            if (event.key !== "Escape" || !item.contains(target)) return;
-            event.preventDefault();
-            item.open = false;
-            item.querySelector("summary")?.focus();
-          } else if (!item.contains(target)) item.open = false;
-        });
-    };
     const mobile = window.matchMedia("(max-width: 1199px)");
     const resize = () => {
       const focusedGroup = document.activeElement?.closest(".connected-desktop-sections");
-      closeDesktopGroups();
       if (mobile.matches && focusedGroup)
         document.getElementById("connected-sections-trigger")?.focus();
       if (
@@ -322,22 +311,27 @@ export function ConnectedWorkspace({
         requestAnimationFrame(() => {
           const bar = document.querySelector(".connected-desktop-sections");
           (
+            bar?.querySelector<HTMLElement>('.connected-section-tabs a[aria-current="page"]') ??
             bar?.querySelector<HTMLElement>(
-              'a[aria-current="page"], details[data-current-group] > summary'
-            ) ?? bar?.querySelector<HTMLElement>("summary, a")
+              'a[aria-current="page"], button[aria-current="page"]'
+            ) ??
+            bar?.querySelector<HTMLElement>("a, button")
           )?.focus();
         });
       }
     };
     mobile.addEventListener("change", resize);
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      mobile.removeEventListener("change", resize);
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", close);
-    };
+    return () => mobile.removeEventListener("change", resize);
   }, []);
+  useEffect(() => {
+    setPickedGroup(null);
+  }, [
+    location.module,
+    location.section,
+    location.step,
+    location.treatmentId,
+    location.assessmentId,
+  ]);
   const legacyUnits: WorkUnit[] = [];
   for (const [id, dirty] of Object.entries(pending)) {
     if (!dirty) continue;
@@ -651,6 +645,11 @@ export function ConnectedWorkspace({
   }, [displayTitle, moduleTitle]);
   const isCurrent = (item: Item) =>
     item.id === location.section && (item.step ?? 0) === location.step;
+  // Etapa mostrada: la elegida a mano o la que contiene la sección actual.
+  const activeGroup =
+    groups.find((g) => g.label === pickedGroup) ??
+    groups.find((g) => g.items.some(isCurrent)) ??
+    groups[0];
   function contextLabel(value: WorkLocation) {
     const organization = organizations.find((item) => item.id === value.organizationId);
     const parts = [`Organización: ${organization?.name ?? "Organización seleccionada"}`];
@@ -734,7 +733,6 @@ export function ConnectedWorkspace({
                 aria-controls="connected-menu-panel"
                 className="connected-menu-trigger"
                 onClick={() => {
-                  closeDesktopGroups();
                   setSections(false);
                   setContext(false);
                   setMenu(true);
@@ -749,7 +747,6 @@ export function ConnectedWorkspace({
                   aria-expanded={sections}
                   aria-controls="connected-sections-panel"
                   onClick={() => {
-                    closeDesktopGroups();
                     setMenu(false);
                     setContext(false);
                     setSections(true);
@@ -767,7 +764,6 @@ export function ConnectedWorkspace({
                 aria-expanded={context}
                 aria-controls="connected-context-panel"
                 onClick={() => {
-                  closeDesktopGroups();
                   setMenu(false);
                   setSections(false);
                   setContext(true);
@@ -811,151 +807,79 @@ export function ConnectedWorkspace({
               />
             </div>
             <div className="connected-desktop-sections">
-              {groups.map((g) =>
-                g.items.length === 1 ? (
-                  <div key={g.label} className="connected-direct-group">
-                    {g.label !== g.items[0].label && (
-                      <span className="connected-group-label">{g.label}</span>
-                    )}
+              <nav aria-label="Etapas del módulo" className="connected-stage-tabs">
+                {groups.map((g) => {
+                  const first = g.items[0];
+                  const current = g === activeGroup;
+                  const label =
+                    g.reason || !first
+                      ? (g.availabilityLabel ?? g.label)
+                      : g.items.length === 1
+                        ? first.label
+                        : g.label;
+                  if (g.reason || !first)
+                    return (
+                      <button
+                        key={g.label}
+                        type="button"
+                        aria-current={current ? "page" : undefined}
+                        onClick={() => setPickedGroup(g.label)}
+                      >
+                        {label}
+                      </button>
+                    );
+                  return (
                     <a
-                      href={encodeWork({
-                        ...location,
-                        section: g.items[0].id,
-                        step: g.items[0].step ?? 0,
-                      })}
-                      aria-current={isCurrent(g.items[0]) ? "page" : undefined}
+                      key={g.label}
+                      href={encodeWork({ ...location, section: first.id, step: first.step ?? 0 })}
+                      aria-current={current ? "page" : undefined}
                       onClick={(event) => {
-                        if (
-                          event.button !== 0 ||
-                          event.metaKey ||
-                          event.ctrlKey ||
-                          event.shiftKey ||
-                          event.altKey
-                        )
-                          return;
+                        if (!plainClick(event)) return;
                         event.preventDefault();
-                        section(g.items[0]);
+                        section(first);
                       }}
                     >
-                      {g.items[0].label}
+                      {label}
                     </a>
-                  </div>
-                ) : (
-                  <div
-                    key={g.label}
-                    className={
-                      g.items[0]?.id === "revisar" ? "connected-document-group" : "contents"
-                    }
-                  >
-                    {g.items[0]?.id === "revisar" ? (
-                      <a
-                        href={encodeWork({ ...location, section: "revisar", step: 0 })}
-                        aria-current={isCurrent(g.items[0]) ? "page" : undefined}
-                        onClick={(event) => {
-                          if (
-                            event.button !== 0 ||
-                            event.metaKey ||
-                            event.ctrlKey ||
-                            event.shiftKey ||
-                            event.altKey
-                          )
-                            return;
-                          event.preventDefault();
-                          closeDesktopGroups();
-                          section(g.items[0]);
-                        }}
-                      >
-                        {g.label}
-                      </a>
-                    ) : null}
-                    <details
-                      data-current-group={g.items.some(isCurrent) || undefined}
-                      onBlur={(event) => {
-                        if (!event.currentTarget.contains(event.relatedTarget))
-                          event.currentTarget.open = false;
-                      }}
-                      onToggle={(event) => {
-                        if (!event.currentTarget.open) return;
-                        closeDesktopGroups(event.currentTarget);
-                        const pop = event.currentTarget.querySelector<HTMLElement>(":scope > div");
-                        if (pop) {
-                          pop.style.left = "0px";
-                          const rect = pop.getBoundingClientRect();
-                          pop.style.left = `${Math.max(8 - rect.left, Math.min(0, window.innerWidth - 8 - rect.right))}px`;
+                  );
+                })}
+              </nav>
+              {activeGroup && (activeGroup.reason || activeGroup.items.length > 1) && (
+                <nav
+                  aria-label={`Secciones de ${activeGroup.reason ? (activeGroup.availabilityLabel ?? activeGroup.label) : activeGroup.label}`}
+                  className="connected-section-tabs"
+                >
+                  {activeGroup.reason && (
+                    <div className="connected-availability-reason">
+                      <p>{activeGroup.reason}</p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          section({
+                            id: "aplicabilidad",
+                            label: connectedDestinations.licitud.aplicabilidad,
+                          })
                         }
+                      >
+                        Ir a Determinar aplicabilidad
+                      </button>
+                    </div>
+                  )}
+                  {activeGroup.items.map((item) => (
+                    <a
+                      key={`${item.id}:${item.step ?? 0}`}
+                      href={encodeWork({ ...location, section: item.id, step: item.step ?? 0 })}
+                      aria-current={isCurrent(item) ? "page" : undefined}
+                      onClick={(event) => {
+                        if (!plainClick(event)) return;
+                        event.preventDefault();
+                        section(item);
                       }}
                     >
-                      <summary
-                        aria-label={
-                          g.items[0]?.id === "revisar"
-                            ? "Opciones de Documentos guardados"
-                            : undefined
-                        }
-                        onKeyDown={(event) => {
-                          if (
-                            event.target !== event.currentTarget ||
-                            (event.code !== "Space" &&
-                              event.key !== " " &&
-                              event.key !== "Spacebar")
-                          )
-                            return;
-                          // Handle Space explicitly; cancel the native action to avoid a second toggle.
-                          event.preventDefault();
-                          if (event.repeat) return;
-                          const group = event.currentTarget.parentElement as HTMLDetailsElement;
-                          if (!group.open) closeDesktopGroups(group);
-                          group.open = !group.open;
-                        }}
-                        onKeyUp={(event) => {
-                          if (
-                            event.code === "Space" ||
-                            event.key === " " ||
-                            event.key === "Spacebar"
-                          )
-                            event.preventDefault();
-                        }}
-                      >
-                        {g.items[0]?.id === "revisar" ? (
-                          <span aria-hidden="true">▾</span>
-                        ) : g.reason ? (
-                          g.availabilityLabel
-                        ) : (
-                          g.label
-                        )}
-                      </summary>
-                      <div>
-                        {g.reason && (
-                          <div className="connected-availability-reason">
-                            <p>{g.reason}</p>
-                            <button
-                              onClick={(event) => {
-                                event.currentTarget.closest("details")?.removeAttribute("open");
-                                section({
-                                  id: "aplicabilidad",
-                                  label: connectedDestinations.licitud.aplicabilidad,
-                                });
-                              }}
-                            >
-                              Ir a Determinar aplicabilidad
-                            </button>
-                          </div>
-                        )}
-                        {g.items.map((item) => (
-                          <button
-                            key={`${item.id}:${item.step ?? 0}`}
-                            aria-current={isCurrent(item) ? "page" : undefined}
-                            onClick={(e) => {
-                              e.currentTarget.closest("details")?.removeAttribute("open");
-                              section(item);
-                            }}
-                          >
-                            {item.label}
-                          </button>
-                        ))}
-                      </div>
-                    </details>
-                  </div>
-                )
+                      {item.label}
+                    </a>
+                  ))}
+                </nav>
               )}
             </div>
           </header>

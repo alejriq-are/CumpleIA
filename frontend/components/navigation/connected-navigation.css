@@ -17,48 +17,67 @@
 }
 .connected-desktop-sections {
   display: flex;
+  flex-direction: column;
+  padding: 0 16px;
+}
+/* 4c-1: etapas como pestañas y, debajo, las secciones de la etapa actual (sin ventanas). */
+.connected-stage-tabs {
+  display: flex;
   flex-wrap: wrap;
-  gap: 4px 4px;
+  gap: 4px;
   align-items: flex-end;
-  padding: 0 16px 8px;
 }
-.connected-desktop-sections details {
-  position: relative;
-}
-.connected-desktop-sections summary {
-  cursor: pointer;
-  padding: 10px 4px;
-  font-weight: 600;
-}
-/* 4a: a 1440 px las seis entradas deben caber en una fila sin recortarse ni partirse. */
-.connected-desktop-sections summary,
-.connected-desktop-sections > div > a,
-.connected-desktop-sections .connected-group-label {
+.connected-stage-tabs > a,
+.connected-stage-tabs > button {
+  padding: 10px 8px;
   font-size: 0.95rem;
+  font-weight: 600;
   white-space: nowrap;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: inherit;
 }
-.connected-desktop-sections details > div {
-  position: absolute;
-  z-index: 30;
-  top: 100%;
-  left: 0;
-  background: white;
-  box-shadow: 0 6px 20px #0f172a30;
+.connected-stage-tabs > a:hover,
+.connected-stage-tabs > button:hover {
+  background: #eff6ff;
+}
+.connected-stage-tabs > [aria-current="page"] {
+  border-bottom-color: #1d4ed8;
+  background: #eff6ff;
+  font-weight: 700;
+}
+.connected-section-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 0 -16px;
+  padding: 8px 16px;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+.connected-section-tabs > a {
+  padding: 6px 12px;
   border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  min-width: 240px;
-  max-width: min(360px, 80vw);
-  max-height: 60vh;
-  overflow-y: auto;
+  border-radius: 999px;
+  background: white;
+  color: #1e40af;
+  font-size: 0.9rem;
 }
-.connected-desktop-sections button,
+.connected-section-tabs > a:hover {
+  background: #eff6ff;
+}
+.connected-section-tabs > a[aria-current="page"] {
+  border-color: #1d4ed8;
+  background: #dbeafe;
+  font-weight: 700;
+}
 .connected-sections button {
   display: block;
   width: 100%;
   padding: 12px;
   text-align: left;
 }
-.connected-desktop-sections button:hover,
 .connected-sections button:hover {
   background: #eff6ff;
 }
@@ -111,50 +130,6 @@
   }
 }
 
-.connected-direct-group {
-  display: flex;
-  flex-direction: column;
-}
-.connected-group-label {
-  padding: 4px 4px 0;
-  font-size: 1rem;
-  font-weight: 700;
-  line-height: 1.4;
-  color: #0f172a;
-}
-.connected-document-group {
-  display: flex;
-  align-items: stretch;
-}
-.connected-document-group summary {
-  list-style: none;
-}
-.connected-document-group summary::-webkit-details-marker {
-  display: none;
-}
-
-.connected-document-group > a,
-.connected-direct-group > a {
-  display: block;
-  padding: 10px 4px;
-  border-bottom: 3px solid transparent;
-  font-weight: 600;
-}
-.connected-document-group > a:hover,
-.connected-direct-group > a:hover {
-  background: #eff6ff;
-}
-.connected-document-group > a[aria-current="page"],
-.connected-direct-group > a[aria-current="page"],
-.connected-desktop-sections details[data-current-group] > summary {
-  border-bottom: 3px solid #1d4ed8;
-  background: #eff6ff;
-  font-weight: 700;
-}
-.connected-desktop-sections summary {
-  border-bottom: 3px solid transparent;
-}
-.connected-desktop-sections button[aria-current="page"],
 .connected-sections button[aria-current="page"] {
   border-left: 4px solid #1d4ed8;
   background: #dbeafe;
