@@ -1056,9 +1056,7 @@ test("Funciones de este expediente: matriz vacía y otorgamiento a EIPD y Base e
   await region.getByText("Otorgar o revocar funciones en EIPD y Base y fundamento").click();
   const person = "10000000-0000-0000-0000-000000000042";
   await region.getByLabel("Elegir una persona de la organización").selectOption(person);
-  await expect(
-    region.getByLabel("Identificador de la persona destinataria", { exact: true })
-  ).toHaveValue(person);
+  await expect(region.getByLabel("Identificador de la persona destinataria")).toHaveCount(0);
   await region.getByRole("checkbox", { name: "Decisión" }).check();
   await region.getByLabel("Motivo", { exact: true }).fill("[FICTICIA] Designación de prueba");
   await region
@@ -1095,7 +1093,7 @@ test("Funciones de este expediente informa por documento cuando una actuación f
   const region = main(page).getByRole("region", { name: "Funciones de este expediente" });
   await region.getByText("Otorgar o revocar funciones en EIPD y Base y fundamento").click();
   const person = "10000000-0000-0000-0000-000000000042";
-  await region.getByLabel("Identificador de la persona destinataria").fill(person);
+  await region.getByLabel("Elegir una persona de la organización").selectOption(person);
   await region.getByLabel("Motivo", { exact: true }).fill("[FICTICIA] Motivo");
   await region.getByLabel("Referencia de respaldo", { exact: true }).fill("[FICTICIA] Ref");
   await region.getByRole("button", { name: "Registrar en ambos documentos" }).click();
@@ -4554,4 +4552,11 @@ test("usuario editor ve su rol e identificador aunque no puede modificar organiz
   const dialog = page.getByRole("dialog", { name: "Contexto seleccionado", exact: true });
   await expect(dialog.getByText("Editor", { exact: true })).toBeVisible();
   expect(calls.filter((v) => v.method !== "GET")).toHaveLength(0);
+});
+test("el resumen no dibuja un marco vertical alrededor del contenido", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legal(page);
+  await section(page, "Resumen de la evaluación");
+  const region = main(page).getByRole("region", { name: "Resumen de la evaluación" });
+  await expect(region).toHaveCSS("border-right-width", "0px");
 });

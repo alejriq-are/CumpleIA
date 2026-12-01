@@ -31,29 +31,57 @@ export function personLabel(members: OrganizationMemberOut[] | null, id: string)
   const m = members?.find((x) => x.profile_id === id);
   return m ? memberName(m) : id;
 }
-export function MemberPicker({
+// Destinatario de una facultad. Con la lista de personas de la organización se elige por nombre
+// y el identificador interno viaja sin mostrarse; solo si la lista no se puede consultar
+// (p. ej. por permisos) se ofrece el identificador manual como alternativa.
+export function RecipientField({
   members,
-  onPick,
+  value,
+  onChange,
+  name,
+  pattern,
+  inputClassName = "block w-full rounded border p-2",
 }: {
   members: OrganizationMemberOut[] | null;
-  onPick: (profileId: string) => void;
+  value?: string;
+  onChange?: (profileId: string) => void;
+  name?: string;
+  pattern?: string;
+  inputClassName?: string;
 }) {
-  if (!members?.length) return null;
+  const controlled = value !== undefined;
+  if (members?.length) {
+    return (
+      <label className="block">
+        Elegir una persona de la organización
+        <select
+          name={name}
+          required
+          className={inputClassName}
+          {...(controlled ? { value } : { defaultValue: "" })}
+          onChange={(e) => onChange?.(e.target.value)}
+        >
+          <option value="">Elegir persona…</option>
+          {members.map((m) => (
+            <option key={m.profile_id} value={m.profile_id}>
+              {memberName(m)} · {roleNames[m.role] ?? "Rol no identificado"}
+            </option>
+          ))}
+        </select>
+      </label>
+    );
+  }
   return (
     <label className="block">
-      Elegir una persona de la organización
-      <select
-        className="block w-full rounded border p-2"
-        value=""
-        onChange={(e) => e.target.value && onPick(e.target.value)}
-      >
-        <option value="">Elegir persona…</option>
-        {members.map((m) => (
-          <option key={m.profile_id} value={m.profile_id}>
-            {memberName(m)} · {roleNames[m.role] ?? "Rol no identificado"}
-          </option>
-        ))}
-      </select>
+      Identificador de la persona destinataria
+      <input
+        name={name}
+        required
+        pattern={pattern}
+        className={inputClassName}
+        {...(controlled ? { value } : {})}
+        onChange={(e) => onChange?.(e.target.value)}
+      />
     </label>
   );
 }

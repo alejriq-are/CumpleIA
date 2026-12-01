@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  MemberPicker,
+  RecipientField,
   personLabel,
   useOrganizationMembers,
 } from "@/components/organizacion/useOrganizationMembers";
@@ -94,7 +94,6 @@ export function BaseFundamentoReviews({
   const [state, setState] = useState<State | null>(null);
   const [reviewDirty, setReviewDirty] = useState(false);
   const [facultyDirty, setFacultyDirty] = useState(false);
-  const subjectInput = useRef<HTMLInputElement>(null);
   const members = useOrganizationMembers(version.organization_id, !!state?.may_manage);
   const [needsRefresh, setNeedsRefresh] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>("requiere_cambios");
@@ -467,23 +466,13 @@ export function BaseFundamentoReviews({
                 }}
               >
                 <fieldset className="min-w-0 space-y-2" disabled={busy || !!request.pending}>
-                  <MemberPicker
+                  <RecipientField
                     members={members}
-                    onPick={(id) => {
-                      if (subjectInput.current) subjectInput.current.value = id;
-                      setFacultyDirty(true);
-                    }}
+                    name="subject"
+                    inputClassName={input}
+                    onChange={() => setFacultyDirty(true)}
+                    pattern="[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
                   />
-                  <label className="block">
-                    Identificador de la persona destinataria
-                    <input
-                      ref={subjectInput}
-                      name="subject"
-                      className={input}
-                      required
-                      pattern="[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
-                    />
-                  </label>
                   <label className="block">
                     Actuación
                     <select

@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  MemberPicker,
+  RecipientField,
   personLabel,
   useOrganizationMembers,
 } from "@/components/organizacion/useOrganizationMembers";
@@ -519,20 +519,12 @@ export function EipdVersionDecisions({
                   disabled={busy || !!pending || facultyUncertain}
                   className="min-w-0 space-y-2"
                 >
-                  <MemberPicker
+                  <RecipientField
                     members={members}
-                    onPick={(id) => setFaculty({ ...faculty, subject: id })}
+                    value={faculty.subject}
+                    onChange={(id) => setFaculty({ ...faculty, subject: id })}
+                    pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
                   />
-                  <label className="block">
-                    Identificador de la persona destinataria
-                    <input
-                      className="block w-full rounded border p-2"
-                      required
-                      pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
-                      value={faculty.subject}
-                      onChange={(e) => setFaculty({ ...faculty, subject: e.target.value })}
-                    />
-                  </label>
                   <label className="block">
                     Actuación de facultad de decisión
                     <select
