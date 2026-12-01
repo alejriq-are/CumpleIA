@@ -46,6 +46,15 @@
   background: #eff6ff;
   font-weight: 700;
 }
+.connected-stage-progress {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #1e293b;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
 .connected-section-tabs {
   display: flex;
   flex-wrap: wrap;

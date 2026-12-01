@@ -18,6 +18,7 @@ import { DossierDocumentView } from "./DossierDocumentView";
 import type { Support } from "@/lib/api/assessment-support";
 import { ChildAdolescentPage } from "./ChildAdolescentPage";
 import { AssessmentSummary } from "./AssessmentSummary";
+import { preparationProgress, type StageProgress } from "@/lib/licitud/stage-progress";
 import { loadDocumentStatus, type DocumentStatus } from "@/lib/licitud/document-status";
 import { savedDocumentSteps } from "@/components/navigation/connected-destinations";
 import { DocumentBanner, SavedDocumentSelector } from "./SavedDocumentSelector";
@@ -44,6 +45,7 @@ export function AssessmentFlow({
   token = sessionToken,
   navigation,
   onPending,
+  onPreparation,
   onWorkUnit,
   onAssessmentSaved,
   onEditRat,
@@ -63,6 +65,7 @@ export function AssessmentFlow({
     applicability?: Applicability | null;
   };
   onPending?: (dirty: boolean) => void;
+  onPreparation?: (progress: StageProgress | null) => void;
   onWorkUnit?: (kind: string, state: WorkState) => void;
   onAssessmentSaved?: () => void;
   onEditRat?: (section: string) => void;
@@ -151,6 +154,20 @@ export function AssessmentFlow({
   const [eipdDirty, setEipdDirty] = useState(false);
   const [supportDirty, setSupportDirty] = useState(false);
   const [support, setSupport] = useState<Support | null>(null);
+  const applicabilityForProgress = navigation?.applicability;
+  const annexTotal = support ? support.annexes.length : null;
+  useEffect(() => {
+    if (!onPreparation) return;
+    onPreparation(
+      row && annexTotal !== null
+        ? preparationProgress({
+            applicability: applicabilityForProgress,
+            row,
+            annexCount: annexTotal,
+          })
+        : null
+    );
+  }, [onPreparation, row, annexTotal, applicabilityForProgress]);
   const dirty = scopeDirty || legalDirty || childDirty || eipdDirty;
   const hasUnsaved =
     dirty ||

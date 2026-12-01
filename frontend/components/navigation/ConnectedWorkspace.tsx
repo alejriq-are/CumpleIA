@@ -1,7 +1,7 @@
 "use client";
 import { requiresSignIn } from "@/lib/auth/session";
 import { SessionRecovery } from "./SessionRecovery";
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SignOutButton } from "@/components/auth/SignOutButton";
@@ -35,6 +35,7 @@ import {
   type WorkLocation,
 } from "./connected-navigation";
 import { modules, type ModuleId } from "./prototype-data";
+import type { StageProgress } from "@/lib/licitud/stage-progress";
 import { availabilityReason, type AvailabilityReadState } from "./connected-availability";
 import {
   connectedDestinations,
@@ -56,7 +57,13 @@ function plainClick(event: {
 }
 
 type Item = { id: string; label: string; step?: number };
-type Group = { label: string; items: Item[]; reason?: string | null; availabilityLabel?: string };
+type Group = {
+  label: string;
+  items: Item[];
+  reason?: string | null;
+  availabilityLabel?: string;
+  progress?: StageProgress | null;
+};
 function contextKey(v: WorkContext) {
   return `${v.organizationId}:${v.treatmentId}:${v.assessmentId}`;
 }
@@ -143,6 +150,7 @@ export function ConnectedWorkspace({
   const [ratPending, setRatPending] = useState<Record<string, Record<string, boolean>>>({});
   const [pending, setPending] = useState<Record<string, boolean>>({});
   const [availabilityRefresh, setAvailabilityRefresh] = useState<Record<string, number>>({});
+  const [progress, setProgress] = useState<Record<string, StageProgress | null>>({});
   const [availability, setAvailability] = useState<Record<string, AvailabilityReadState>>({});
   const [scope, setScope] = useState<Record<string, Applicability>>({});
   const [diagnosticSections, setDiagnosticSections] = useState<Record<string, Item[]>>({});
@@ -165,6 +173,15 @@ export function ConnectedWorkspace({
   );
   const updateScope = useCallback(
     (key: string, value: Applicability) => setScope((prev) => ({ ...prev, [key]: value })),
+    []
+  );
+  const updateProgress = useCallback(
+    (key: string, value: StageProgress | null) =>
+      setProgress((prev) =>
+        prev[key]?.done === value?.done && prev[key]?.total === value?.total
+          ? prev
+          : { ...prev, [key]: value }
+      ),
     []
   );
   const updateAvailability = useCallback((key: string, value: AvailabilityReadState) => {
@@ -485,6 +502,7 @@ export function ConnectedWorkspace({
                 : []),
               {
                 label: "Preparar",
+                progress: location.assessmentId ? progress[contextKey(location)] : null,
                 items: [
                   { id: "catalogo", label: connectedDestinations.licitud.catalogo },
                   ...(location.assessmentId
@@ -667,7 +685,10 @@ export function ConnectedWorkspace({
     <nav aria-label="Secciones del espacio conectado" className="connected-sections">
       {groups.map((group) => (
         <div key={group.label}>
-          <h3>{group.reason ? group.availabilityLabel : group.label}</h3>
+          {/* «Resumen» y «Resumen de la evaluación» eran el mismo destino: se muestra solo el botón. */}
+          {(group.reason || group.items.length !== 1 || group.label !== "Resumen") && (
+            <h3>{group.reason ? group.availabilityLabel : group.label}</h3>
+          )}
           {group.reason && (
             <div className="connected-availability-reason">
               <p>{group.reason}</p>
@@ -829,18 +850,30 @@ export function ConnectedWorkspace({
                       </button>
                     );
                   return (
-                    <a
-                      key={g.label}
-                      href={encodeWork({ ...location, section: first.id, step: first.step ?? 0 })}
-                      aria-current={current ? "page" : undefined}
-                      onClick={(event) => {
-                        if (!plainClick(event)) return;
-                        event.preventDefault();
-                        section(first);
-                      }}
-                    >
-                      {label}
-                    </a>
+                    <Fragment key={g.label}>
+                      <a
+                        href={encodeWork({ ...location, section: first.id, step: first.step ?? 0 })}
+                        aria-current={current ? "page" : undefined}
+                        aria-describedby={g.progress ? "connected-stage-progress-text" : undefined}
+                        onClick={(event) => {
+                          if (!plainClick(event)) return;
+                          event.preventDefault();
+                          section(first);
+                        }}
+                      >
+                        {label}
+                        {g.progress && (
+                          <span aria-hidden="true" className="connected-stage-progress">
+                            {g.progress.done}/{g.progress.total}
+                          </span>
+                        )}
+                      </a>
+                      {g.progress && (
+                        <span id="connected-stage-progress-text" hidden>
+                          {g.progress.done} de {g.progress.total} secciones con datos guardados
+                        </span>
+                      )}
+                    </Fragment>
                   );
                 })}
               </nav>
@@ -1117,6 +1150,7 @@ export function ConnectedWorkspace({
                             go={go}
                             onScope={updateScope}
                             onAvailability={updateAvailability}
+                            onProgress={updateProgress}
                             onWorkUnit={updateWorkUnit}
                             onPending={updatePending}
                           />

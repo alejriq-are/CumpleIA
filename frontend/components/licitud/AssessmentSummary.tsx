@@ -7,6 +7,7 @@ import {
   documentStatusText,
 } from "@/lib/licitud/document-identity";
 import type { DocumentKey, DocumentStatus } from "@/lib/licitud/document-status";
+import { isDetermined, preparationProgress } from "@/lib/licitud/stage-progress";
 
 // Resumen de la evaluación (espacio conectado). Solo usa datos ya guardados en el servidor
 // y cargados por el flujo; no consulta nada por su cuenta. El avance cuenta secciones con
@@ -44,9 +45,7 @@ function Chip({ tone, children }: { tone: Tone; children: React.ReactNode }) {
     </span>
   );
 }
-function determined(applicability: Applicability | null | undefined) {
-  return !!applicability && applicability.revision > 0 && applicability.current;
-}
+const determined = isDetermined;
 function topicState(
   applicability: Applicability | null | undefined,
   topic: "eipd" | "infancia",
@@ -163,7 +162,7 @@ export function AssessmentSummary({
       open: () => (scope.infancia ? onOpen("infancia") : onDetermine()),
     },
   ];
-  const prepared = preparation.filter((item) => item.done).length;
+  const prepared = preparationProgress({ applicability, row, annexCount }).done;
   const next = hasUnsaved
     ? {
         title: "Guardar los cambios pendientes",
@@ -274,7 +273,7 @@ export function AssessmentSummary({
       </section>
       <section aria-label="Etapas de la evaluación" className="space-y-2">
         <h3 className="font-semibold">Etapas de la evaluación</h3>
-        <ol className="grid gap-3 md:grid-cols-5">
+        <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           <li className="space-y-1 rounded border p-3">
             <p className="font-semibold">1. Preparar</p>
             <p className="text-sm">
@@ -322,8 +321,10 @@ export function AssessmentSummary({
           </li>
         </ol>
       </section>
-      {list("Preparar", preparation)}
-      {list("Completar", completion)}
+      <div className="grid items-start gap-5 xl:grid-cols-2">
+        {list("Preparar", preparation)}
+        {list("Completar", completion)}
+      </div>
       {documents && (
         <section aria-label="Esperando a otras personas" className="space-y-2">
           <h3 className="font-semibold">Esperando a otras personas</h3>
