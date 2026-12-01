@@ -35,16 +35,25 @@ export function ConnectedContextSummary({
       <div className="connected-context-strip">
         <div data-testid="connected-context-summary" className="connected-context-brief">
           <div className="connected-context-names">
-            <p className="connected-context-name">
+            <p className="connected-context-name" title={organization}>
               <span className="sr-only">Organización: </span>
               {organization}
             </p>
             {treatment && (
               <>
-                <span aria-hidden="true"> · </span>
-                <p className="connected-context-name">
+                <span aria-hidden="true"> › </span>
+                <p className="connected-context-name" title={treatment}>
                   <span className="sr-only">Tratamiento: </span>
                   {treatment}
+                </p>
+              </>
+            )}
+            {assessmentSelected && evaluation?.purpose && (
+              <>
+                <span aria-hidden="true"> › </span>
+                <p className="connected-context-name" title={evaluation.purpose}>
+                  <span className="sr-only">Finalidad: </span>
+                  {evaluation.purpose}
                 </p>
               </>
             )}
