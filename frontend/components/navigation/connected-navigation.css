@@ -199,7 +199,7 @@
   min-width: 0;
 }
 .connected-context-name {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -250,6 +250,10 @@
   }
   .connected-context-names {
     flex-basis: 100%;
+    flex-wrap: wrap;
+  }
+  .connected-context-name {
+    white-space: normal;
   }
 }
 

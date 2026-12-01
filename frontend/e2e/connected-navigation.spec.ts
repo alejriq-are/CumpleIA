@@ -937,6 +937,11 @@ test("Mi organización informa si no se puede consultar la lista de personas", a
     main(page).getByRole("region", { name: "Personas y funciones", exact: true })
   ).toContainText("No se pudo consultar la lista de personas.");
 });
+test("el encabezado de otros módulos no muestra finalidad", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await mod(page, "Mi organización");
+  await expect(page.getByTestId("connected-context-summary")).not.toContainText("Finalidad");
+});
 test("barra Anterior y Siguiente recorre las secciones y la guía explica la actual", async ({
   page,
 }) => {
@@ -1356,6 +1361,12 @@ for (const width of [1280, 390]) {
     await expect(context).toContainText("Organización: [FICTICIA] Organización conectada");
     await expect(context).toContainText("Tratamiento: [FICTICIA] Actividad mixta");
     await expect(context).toContainText("Evaluación n.º 1 · borrador");
+    // Finalidad visible en el encabezado, sin abrir el detalle (Organización › Tratamiento › Finalidad).
+    await expect(context).toContainText("Finalidad: [FICTICIA] Finalidad de prueba");
+    await expect(context.getByText("[FICTICIA] Finalidad de prueba")).toHaveAttribute(
+      "title",
+      "[FICTICIA] Finalidad de prueba"
+    );
     await page.getByRole("button", { name: "Ver contexto completo", exact: true }).click();
     const detailPanel = page.getByRole("dialog", { name: "Contexto seleccionado", exact: true });
     await expect(
