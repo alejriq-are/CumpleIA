@@ -416,13 +416,17 @@ async function section(page: Page, name: string) {
       await stages.getByRole("link", { name, exact: true }).click();
     else {
       // La sección vive en otra etapa: se abre la etapa y se elige la sección en la segunda fila.
-      const total = await stages.locator("> a, > button").count();
-      for (let i = 0; i < total; i += 1) {
-        await stages.locator("> a, > button").nth(i).click();
-        if (await inRow().count()) {
-          await inRow().click();
-          return;
+      // La disponibilidad de EIPD e Infancia se consulta al guardar, así que se reintenta.
+      for (let attempt = 0; attempt < 12; attempt += 1) {
+        const total = await stages.locator("> a, > button").count();
+        for (let i = 0; i < total; i += 1) {
+          await stages.locator("> a, > button").nth(i).click();
+          if (await inRow().count()) {
+            await inRow().click();
+            return;
+          }
         }
+        await page.waitForTimeout(500);
       }
       throw new Error(`Sección no encontrada: ${name}`);
     }

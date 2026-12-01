@@ -316,8 +316,19 @@ export function ConnectedWorkspace({
   }, [validate]);
   useEffect(() => {
     const mobile = window.matchMedia("(max-width: 1199px)");
+    // Al ocultarse la barra el navegador puede quitar el foco antes de avisar del cambio de
+    // ancho; por eso se recuerda si el último foco estaba dentro de ella.
+    let inBar = false;
+    const track = (event: Event) => {
+      inBar = !!(event.target as HTMLElement | null)?.closest?.(".connected-desktop-sections");
+    };
+    document.addEventListener("focusin", track);
+    document.addEventListener("pointerdown", track);
     const resize = () => {
-      const focusedGroup = document.activeElement?.closest(".connected-desktop-sections");
+      const active = document.activeElement;
+      const focusedGroup =
+        active?.closest(".connected-desktop-sections") ||
+        (inBar && (!active || active === document.body));
       if (mobile.matches && focusedGroup)
         document.getElementById("connected-sections-trigger")?.focus();
       if (
@@ -338,7 +349,11 @@ export function ConnectedWorkspace({
       }
     };
     mobile.addEventListener("change", resize);
-    return () => mobile.removeEventListener("change", resize);
+    return () => {
+      mobile.removeEventListener("change", resize);
+      document.removeEventListener("focusin", track);
+      document.removeEventListener("pointerdown", track);
+    };
   }, []);
   useEffect(() => {
     setPickedGroup(null);
