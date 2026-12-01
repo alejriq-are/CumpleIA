@@ -113,7 +113,7 @@ async function enable(page: import("@playwright/test").Page) {
     .check();
 }
 async function select(page: import("@playwright/test").Page) {
-  await page.getByRole("button", { name: "Consultar versión documental 1", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir versión documental 1", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Versión documental de infancia 1 consultada" })
   ).toBeVisible();
@@ -176,7 +176,7 @@ test("crea sucesor parcial y registra ambas decisiones negativas con identidad d
     );
   }
   await page.getByRole("button", { name: "Actualizar historial de infancia" }).click();
-  await page.getByRole("button", { name: "Consultar versión documental 2", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir versión documental 2", exact: true }).click();
   await expect(page.getByText("PRUEBA-REV-2", { exact: true })).toHaveCount(2);
   await expect(
     page.getByText(
@@ -272,7 +272,7 @@ test("bloquea doble registro y cambio de selección mientras persiste", async ({
   await page.evaluate(() => ((window as any).demo.mode = "wait"));
   await page.getByRole("button", { name: "Registrar revisión ficticia", exact: true }).dblclick();
   await expect(
-    page.getByRole("button", { name: "Consultar versión documental 1", exact: true })
+    page.getByRole("button", { name: "Abrir versión documental 1", exact: true })
   ).toBeDisabled();
   await expect.poll(async () => (await posts(page)).length).toBe(1);
   await page.evaluate(() => (window as any).demo.release());
@@ -285,7 +285,7 @@ test("carga incompatible impide editar y no expone historial ajeno", async ({ pa
   await page.evaluate(() => (window as any).mount());
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Consultar versión documental 1", exact: true })
+    page.getByRole("button", { name: "Abrir versión documental 1", exact: true })
   ).toHaveCount(0);
   expect(await posts(page)).toHaveLength(0);
 });
@@ -306,7 +306,7 @@ test("historial de revisiones incompatibles se rechaza sin seleccionar resoluci�
     (window as any).demo.events = [{ ...r, resolution_id: r.id, decision: "continuar" }];
   });
   await mount(page);
-  await page.getByRole("button", { name: "Consultar versión documental 1", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir versión documental 1", exact: true }).click();
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Versión documental de infancia 1 consultada" })
@@ -367,7 +367,7 @@ test("lista duplicada se rechaza sin mostrar dos versiones del mismo registro", 
   });
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Consultar versión documental 1", exact: true })
+    page.getByRole("button", { name: "Abrir versión documental 1", exact: true })
   ).toHaveCount(0);
 });
 test("fallo de actualización retira selección y deshabilita registro conservando borrador", async ({
@@ -842,9 +842,9 @@ test("recorrido conserva observaciones por resolucion y confirma reemplazo de pr
     .getByLabel("Resultado de la revisión documental", { exact: true })
     .selectOption("no_continuar");
   await fillReview(page);
-  await page.getByRole("button", { name: "Consultar versión documental 2", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir versión documental 2", exact: true }).click();
   await expect(page.getByLabel("Fundamento de la revisión *", { exact: true })).toHaveValue("");
-  await page.getByRole("button", { name: "Consultar versión documental 1", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir versión documental 1", exact: true }).click();
   await expect(page.getByLabel("Resultado de la revisión documental", { exact: true })).toHaveValue(
     "no_continuar"
   );
@@ -1033,7 +1033,7 @@ test("10B accesos internos conservan identidad y revisiones por versión sin esc
   await expect(
     page.getByText("Versión revisada: infancia 1 · PRUEBA: resolucion 1", { exact: true })
   ).toBeVisible();
-  await page.getByRole("button", { name: "Consultar versión documental 2", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir versión documental 2", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Versión documental de infancia 2 consultada" })
   ).toBeVisible();
@@ -1043,7 +1043,7 @@ test("10B accesos internos conservan identidad y revisiones por versión sin esc
   await expect(
     page.getByText("No hay revisiones registradas para esta versión documental.")
   ).toBeVisible();
-  await page.getByRole("button", { name: "Consultar versión documental 1", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir versión documental 1", exact: true }).click();
   await expect(
     page.getByText("Versión revisada: infancia 1 · PRUEBA: resolucion 1", { exact: true })
   ).toBeVisible();

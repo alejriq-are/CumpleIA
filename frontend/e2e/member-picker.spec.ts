@@ -31,7 +31,7 @@ test("el selector ofrece a las personas de la organización y entrega su identif
   ]);
   await select.selectOption({ label: "b@example.test · Administrador" });
   expect(await page.evaluate(() => (window as any).picked)).toEqual(["id-2"]);
-  await expect(page.locator("#label-known")).toHaveText("Persona A (id-1)");
+  await expect(page.locator("#label-known")).toHaveText("Persona A");
   await expect(page.locator("#label-unknown")).toHaveText("id-desconocido");
 });
 test("sin lista de personas no aparece el selector y el identificador manual sigue siendo la vía", async ({

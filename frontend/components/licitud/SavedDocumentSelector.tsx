@@ -38,10 +38,6 @@ const documents: Doc[] = [
     steps: [4],
   },
 ];
-const readOnly = [
-  { name: "Borrador EIPD guardado", step: 1 },
-  { name: "Alcance RAT asociado", step: 3 },
-];
 export function SavedDocumentSelector({
   step,
   onOpen,
@@ -71,22 +67,6 @@ export function SavedDocumentSelector({
           );
         })}
       </ul>
-      <p className="text-sm">
-        Consultas de solo lectura:{" "}
-        {readOnly.map((item, index) => (
-          <span key={item.step}>
-            {index > 0 && " · "}
-            <button
-              type="button"
-              aria-current={step === item.step ? "page" : undefined}
-              className="underline"
-              onClick={() => onOpen(item.step)}
-            >
-              {item.name}
-            </button>
-          </span>
-        ))}
-      </p>
     </nav>
   );
 }

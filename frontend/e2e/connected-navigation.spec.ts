@@ -728,8 +728,11 @@ test("Documentos guardados distingue EIPD, Base y fundamento e Infancia", async 
   await expect(banner).toHaveAttribute("data-document", "eipd");
   await expect(banner).toContainText("Documento: EIPD");
   await expect(
-    selector.getByRole("button", { name: "Alcance RAT asociado", exact: true })
+    page
+      .locator(".connected-section-tabs")
+      .getByRole("link", { name: "Alcance RAT asociado", exact: true })
   ).toBeVisible();
+  await expect(selector.getByText("Consultas de solo lectura")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 test("Resumen muestra Esperando a otras personas con el estado de cada documento", async ({
@@ -1077,7 +1080,7 @@ test("Funciones de este expediente: matriz vacía y otorgamiento a EIPD y Base e
   ]);
   expect(posts.every((c) => c.body.reason === "[FICTICIA] Designación de prueba")).toBe(true);
   const matrix = region.getByTestId("functions-matrix");
-  const row = matrix.getByRole("row").filter({ hasText: person });
+  const row = matrix.getByRole("row").filter({ hasText: "revisora.prueba@example.test" });
   await expect(row.getByRole("cell", { name: "Vigente" })).toHaveCount(4);
   await capture(page, "paso3-funciones.png");
   expect(errors).toEqual([]);
@@ -1099,7 +1102,10 @@ test("Funciones de este expediente informa por documento cuando una actuación f
   const outcomes = region.getByTestId("functions-outcomes");
   await expect(outcomes).toContainText("Base y fundamento · Revisión: no se registró");
   await expect(outcomes).toContainText("EIPD · Revisión: registrada");
-  const row = region.getByTestId("functions-matrix").getByRole("row").filter({ hasText: person });
+  const row = region
+    .getByTestId("functions-matrix")
+    .getByRole("row")
+    .filter({ hasText: "revisora.prueba@example.test" });
   await expect(row.getByRole("cell", { name: "Vigente" })).toHaveCount(1);
   expect(errors).toEqual([]);
 });
@@ -1132,7 +1138,7 @@ test("Funciones de este expediente muestra la decisión de Infancia con su propi
   await expect(
     matrix.getByRole("columnheader", { name: "Infancia y adolescencia · Decisión" })
   ).toBeVisible();
-  const row = matrix.getByRole("row").filter({ hasText: person });
+  const row = matrix.getByRole("row").filter({ hasText: "revisora.prueba@example.test" });
   await expect(row.getByRole("cell", { name: "Vigente" })).toHaveCount(1);
   await expect(region.getByTestId("functions-child-note")).toContainText("propio circuito");
   expect(errors).toEqual([]);
@@ -1148,6 +1154,14 @@ test("Funciones de este expediente no inventa Infancia cuando no se puede consul
   await expect(region.getByTestId("functions-child-note")).toBeVisible();
   await expect(region.getByTestId("functions-empty")).toBeVisible();
   await expect(region.getByTestId("functions-matrix")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+test("el área de trabajo no dibuja contorno de foco al cargar", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legal(page);
+  await main(page).focus();
+  await expect(main(page)).toBeFocused();
+  await expect(main(page)).toHaveCSS("outline-style", "none");
   expect(errors).toEqual([]);
 });
 test("Mi organización lista las personas con su rol y marca a quien consulta", async ({ page }) => {
@@ -3186,9 +3200,7 @@ test("8A distingue evaluación activa de versión documental histórica", async 
   await section(page, "Documentos guardados");
   await main(page).getByRole("button", { name: "Documento Infancia y adolescencia" }).click();
 
-  await main(page)
-    .getByRole("button", { name: "Consultar versión documental 1", exact: true })
-    .click();
+  await main(page).getByRole("button", { name: "Abrir versión documental 1", exact: true }).click();
   await expect(
     main(page).getByRole("heading", {
       name: "Versión documental de infancia 1 consultada",
@@ -3247,7 +3259,7 @@ test("8A distingue evaluación activa de versión documental histórica", async 
     ).toBeFocused();
     await capture(page, `10b-accesos-${width}.png`);
     await main(page)
-      .getByRole("button", { name: "Consultar versión documental 1", exact: true })
+      .getByRole("button", { name: "Abrir versión documental 1", exact: true })
       .evaluate((node) => node.scrollIntoView({ block: "center" }));
     await capture(page, `10b-consultar-version-${width}.png`);
   }

@@ -113,6 +113,10 @@
 .connected-app .prototype-work {
   scroll-margin-top: 150px;
 }
+/* El área de trabajo recibe el foco al navegar (tabindex -1, no se alcanza con Tab): sin contorno. */
+.connected-app .prototype-work:focus {
+  outline: none;
+}
 .connected-app .prototype-work > div {
   min-width: 0;
 }
