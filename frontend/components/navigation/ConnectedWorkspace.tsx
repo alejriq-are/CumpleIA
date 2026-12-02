@@ -201,6 +201,9 @@ export function ConnectedWorkspace({
       if (!organizations.some((v) => v.id === next.organizationId)) return;
       sequence.current += 1;
       setValidating(false);
+      // Una etapa bloqueada elegida solo explica; cualquier navegación debe cerrarla, aunque
+      // la ubicación no cambie (p. ej. volver a «Preparar» estando ya en su primera sección).
+      setPickedGroup(null);
       rememberedLocations.current[memoryKey(next)] = next;
       setLocation(next);
       setMenu(false);

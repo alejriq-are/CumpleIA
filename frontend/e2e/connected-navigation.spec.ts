@@ -3974,6 +3974,11 @@ test("9B recupera la creación de evaluación en su panel original sin crear otr
     .locator("[data-work-pane]:visible")
     .getByLabel("Tratamiento del RAT", { exact: true })
     .selectOption(tid);
+  // Con una evaluación ya guardada el formulario de creación está plegado.
+  await page
+    .locator("[data-work-pane]:visible")
+    .getByRole("button", { name: "Crear otra evaluación", exact: true })
+    .click();
   await page
     .locator('[data-work-pane]:visible textarea[aria-label="Fundamento"]:visible')
     .fill("[FICTICIA] Creación temporal 9B");
@@ -4629,4 +4634,34 @@ test("una etapa no disponible explica en el área de trabajo y no deja la pantal
   ).toBeHidden();
   expect(calls.filter((call) => call.method !== "GET")).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+test("desde una etapa bloqueada, volver a Preparar o al Resumen funciona al primer clic", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  determinations[aid] = {
+    ...applicability(aid),
+    revision: 1,
+    current: true,
+    eipd: { state: "pendiente", reason: "[FICTICIA]" },
+    infancia: { state: "pendiente", reason: "[FICTICIA]" },
+  };
+  await legal(page);
+  const panel = main(page).getByTestId("availability-panel");
+  // Estando en la primera sección de «Preparar», su pestaña apunta a la ubicación actual.
+  await section(page, "Evaluaciones y creación de borrador");
+  await stageTab(page, "Completar EIPD · Bloqueada").click();
+  await expect(panel).toBeVisible();
+  await stageTab(page, "Preparar").click();
+  await expect(panel).toHaveCount(0);
+  await expect(stageTab(page, "Preparar")).toHaveAttribute("aria-current", "page");
+  // Lo mismo con Infancia y adolescencia y con el Resumen como ubicación actual.
+  await section(page, "Resumen de la evaluación");
+  await stageTab(page, "Infancia y adolescencia · Bloqueada").click();
+  await expect(panel).toBeVisible();
+  await stageTab(page, "Resumen de la evaluación").click();
+  await expect(panel).toHaveCount(0);
+  await expect(stageTab(page, "Resumen de la evaluación")).toHaveAttribute("aria-current", "page");
+  expect(calls.filter((call) => call.method !== "GET")).toEqual([]);
 });

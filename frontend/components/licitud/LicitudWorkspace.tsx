@@ -29,7 +29,11 @@ export function LicitudWorkspace({
   onCreationPending?: (value: { pending: boolean; treatmentId: string }) => void;
 }) {
   const initialTreatment = useRef(initialTreatmentId);
+  // El formulario de creación se muestra desplegado solo si el tratamiento todavía no tiene
+  // evaluaciones; con una ya guardada queda plegado tras un botón. Se decide al cargar y no
+  // cambia al crear un borrador (el aviso de guardado vive dentro del formulario).
   const [creationOpen, setCreationOpen] = useState(true);
+  const [creationCancelled, setCreationCancelled] = useState(false);
   const [org, setOrg] = useState(organizaciones[0]?.id ?? "");
   const [treatments, setTreatments] = useState<TreatmentSummaryOut[]>([]);
   const [tid, setTid] = useState("");
@@ -123,6 +127,8 @@ export function LicitudWorkspace({
             );
           setDetail(d);
           setRows(list);
+          setCreationOpen(list.length === 0);
+          setCreationCancelled(false);
         }
       } catch (e) {
         if (active) setError(e instanceof Error ? e.message : "No se pudo cargar el tratamiento.");
@@ -318,16 +324,23 @@ export function LicitudWorkspace({
           </section>
           {writable && !creationOpen && (
             <div className="space-y-2 rounded border p-4">
-              <p>
-                Creación cancelada. No se creó otra evaluación ni cambió tu contexto. Los campos de
-                esta preparación se conservan durante esta visita en esta pestaña.
-              </p>
+              {creationCancelled ? (
+                <p>
+                  Creación cancelada. No se creó otra evaluación ni cambió tu contexto. Los campos
+                  de esta preparación se conservan durante esta visita en esta pestaña.
+                </p>
+              ) : (
+                <p>
+                  Para seguir con una evaluación existente, ábrela desde la lista. Si necesitas
+                  evaluar otra finalidad o con otros datos, prepara una evaluación nueva.
+                </p>
+              )}
               <button
                 type="button"
                 className="rounded border border-blue-300 bg-blue-50 px-3 py-2 font-semibold text-blue-900"
                 onClick={() => setCreationOpen(true)}
               >
-                Volver a preparar evaluación
+                {creationCancelled ? "Volver a preparar evaluación" : "Crear otra evaluación"}
               </button>
             </div>
           )}
@@ -475,7 +488,10 @@ export function LicitudWorkspace({
                 type="button"
                 disabled={busy}
                 className="ml-2 rounded border border-blue-300 bg-blue-50 px-3 py-2 font-semibold text-blue-900 disabled:opacity-50"
-                onClick={() => setCreationOpen(false)}
+                onClick={() => {
+                  setCreationOpen(false);
+                  setCreationCancelled(true);
+                }}
               >
                 Cancelar creación
               </button>

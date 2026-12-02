@@ -127,8 +127,14 @@ async function selectTreatment(page: import("@playwright/test").Page, role = "ow
   await page.getByLabel("Tratamiento del RAT").selectOption(treatment);
   await expect(page.getByRole("heading", { name: "Evaluaciones guardadas" })).toBeVisible();
 }
+// Con evaluaciones ya guardadas el formulario de creación está plegado tras un botón.
+async function openCreation(page: import("@playwright/test").Page) {
+  const open = page.getByRole("button", { name: "Crear otra evaluación", exact: true });
+  if (await open.isVisible()) await open.click();
+}
 async function draft(page: import("@playwright/test").Page) {
   await selectTreatment(page);
+  await openCreation(page);
   await page.getByLabel("Finalidad", { exact: true }).selectOption({ index: 1 });
   await page.getByLabel("Identidad", { exact: true }).check();
   await page.getByLabel("Clientes", { exact: true }).check();
@@ -1289,3 +1295,24 @@ for (const width of [1280, 320]) {
     ).toBe(before);
   });
 }
+
+test("con una evaluación guardada el formulario de creación está plegado y se abre a pedido", async ({
+  page,
+}) => {
+  test.skip(integrated, "Datos controlados");
+  // Sin evaluaciones el formulario aparece desplegado.
+  await selectTreatment(page);
+  await expect(page.getByRole("button", { name: "Crear borrador", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Crear otra evaluación" })).toHaveCount(0);
+  await draft(page);
+  await expect(page.getByRole("status")).toContainText("Borrador creado");
+  // Al volver a abrir el tratamiento ya hay una evaluación: el formulario queda plegado.
+  await page.getByLabel("Tratamiento del RAT").selectOption("");
+  await page.getByLabel("Tratamiento del RAT").selectOption(treatment);
+  await expect(page.getByRole("heading", { name: "Evaluaciones guardadas" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Crear borrador", exact: true })).toBeHidden();
+  await expect(page.getByText("Creación cancelada")).toHaveCount(0);
+  await page.getByRole("button", { name: "Crear otra evaluación", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Crear borrador", exact: true })).toBeVisible();
+  await expect(page.getByLabel("Finalidad", { exact: true })).toBeVisible();
+});
