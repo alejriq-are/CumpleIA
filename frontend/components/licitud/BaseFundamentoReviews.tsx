@@ -206,7 +206,7 @@ export function BaseFundamentoReviews({
         disabled={busy || !!request.pending}
         onClick={() => void run(read)}
       >
-        Consultar revisiones y facultades de Base y fundamento
+        Ver revisiones y facultades de Base y fundamento
       </button>
       <OperationFeedback error={operation.error} notice={operation.notice} />
       {needsRefresh && (

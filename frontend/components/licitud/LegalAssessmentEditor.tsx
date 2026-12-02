@@ -194,45 +194,48 @@ export function LegalAssessmentEditor({
             aria-label="Última base y fundamento consultados en el servidor"
             className="space-y-3 rounded border border-blue-200 bg-white p-4"
           >
-            <h3 className="text-lg font-semibold">
-              Última base y fundamento consultados en el servidor
-            </h3>
-            <p>
-              Evaluación n.º {row.version} · {row.status}. Este resumen muestra lo cargado al abrir
-              la evaluación o después de guardar en esta pestaña. No incluye ediciones pendientes ni
-              se actualiza automáticamente con cambios de otras pestañas.
-            </p>
-            <dl className="space-y-2">
-              <div>
-                <dt className="font-semibold">Base de licitud propuesta guardada</dt>
-                <dd>
-                  {legalBases.find(([key]) => key === row.legal_basis)?.[1] ??
-                    "Pendiente de definir"}
-                </dd>
-              </div>
-              <div>
-                <dt className="font-semibold">Fundamento guardado</dt>
-                <dd className="whitespace-pre-wrap break-words">
-                  {row.justification || "Sin fundamento registrado."}
-                </dd>
-              </div>
-              <div>
-                <dt className="font-semibold">Formularios conservados en esta evaluación</dt>
-                <dd>
-                  Consentimiento: {row.consent_assessment ? "Guardado" : "Sin formulario guardado"}.
-                </dd>
-                <dd>LIA: {row.lia_assessment ? "Guardado" : "Sin formulario guardado"}.</dd>
-              </div>
-            </dl>
             {dirty && (
               <p className="rounded border border-amber-300 bg-amber-50 p-3">
                 Tienes cambios sin guardar. El resumen conserva lo consultado en el servidor; tus
                 ediciones están en el formulario de abajo.
               </p>
             )}
-            <p className="text-sm">
-              Guardar una base propuesta y su fundamento no aprueba la evaluación.
-            </p>
+            <details open={hasBar ? undefined : true} className="space-y-3">
+              <summary className="cursor-pointer text-lg font-semibold">
+                Última base y fundamento consultados en el servidor
+              </summary>
+              <p>
+                Evaluación n.º {row.version} · {row.status}. Este resumen muestra lo cargado al
+                abrir la evaluación o después de guardar en esta pestaña. No incluye ediciones
+                pendientes ni se actualiza automáticamente con cambios de otras pestañas.
+              </p>
+              <dl className="space-y-2">
+                <div>
+                  <dt className="font-semibold">Base de licitud propuesta guardada</dt>
+                  <dd>
+                    {legalBases.find(([key]) => key === row.legal_basis)?.[1] ??
+                      "Pendiente de definir"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Fundamento guardado</dt>
+                  <dd className="whitespace-pre-wrap break-words">
+                    {row.justification || "Sin fundamento registrado."}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Formularios conservados en esta evaluación</dt>
+                  <dd>
+                    Consentimiento:{" "}
+                    {row.consent_assessment ? "Guardado" : "Sin formulario guardado"}.
+                  </dd>
+                  <dd>LIA: {row.lia_assessment ? "Guardado" : "Sin formulario guardado"}.</dd>
+                </div>
+              </dl>
+              <p className="text-sm">
+                Guardar una base propuesta y su fundamento no aprueba la evaluación.
+              </p>
+            </details>
           </section>
           <label className="block">
             Base de licitud propuesta

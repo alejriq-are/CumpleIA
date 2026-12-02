@@ -254,7 +254,7 @@ test("revisión favorable conserva requisitos y observación ante conflicto y re
   await expect(page.getByText("Borrador guardado de prueba")).toBeVisible();
   await page.getByRole("button", { name: "Consultar versión de Base y fundamento 1" }).click();
   const read = page.getByRole("button", {
-    name: "Consultar revisiones y facultades de Base y fundamento",
+    name: "Ver revisiones y facultades de Base y fundamento",
   });
   await read.click();
   await expect(page.getByRole("region", { name: "Requisitos que no aplican" })).toBeVisible();

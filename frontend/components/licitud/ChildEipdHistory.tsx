@@ -1,4 +1,5 @@
 "use client";
+import { formatRegistered } from "@/lib/licitud/format-date";
 import { useWorkState, type WorkReporter } from "@/components/navigation/work-unit-state";
 import {
   documentDisclosureClass,
@@ -965,10 +966,10 @@ export function ChildEipdHistory({
                     {String(selected.document.notes ?? "Sin notas")}
                   </dd>
                   <dt className="rounded-t border border-blue-200 bg-blue-100 px-3 py-2 font-semibold text-blue-950">
-                    Fecha registrada (UTC)
+                    Fecha de registro (hora de Chile)
                   </dt>
                   <dd className="rounded-b border border-t-0 border-blue-200 bg-white px-3 py-3 whitespace-pre-wrap break-words text-slate-950">
-                    {selected.created_at}
+                    {formatRegistered(selected.created_at)}
                   </dd>
                 </dl>
                 <details>
@@ -1119,7 +1120,7 @@ export function ChildEipdHistory({
                       <p>
                         Referencia de la revisión: <span>{event.review_reference}</span>
                       </p>
-                      <p>Fecha registrada (UTC): {event.created_at}</p>
+                      <p>Fecha de registro (hora de Chile): {formatRegistered(event.created_at)}</p>
                       <p className="break-all">
                         Registrada por (identificador): {event.created_by}
                       </p>

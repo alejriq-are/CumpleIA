@@ -1324,6 +1324,23 @@ test("2c-2c «Ver última versión registrada» va arriba del paso de la EIPD", 
   expect(a!.y).toBeLessThan(b!.y);
   expect(errors).toEqual([]);
 });
+test("2c-2d el resumen repetido de Base y fundamento queda plegado en el espacio conectado", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legalEntry(page);
+  await section(page, "Base y fundamento");
+  const summary = main(page).getByRole("region", {
+    name: "Última base y fundamento consultados en el servidor",
+    exact: true,
+  });
+  const details = summary.locator("details");
+  await expect(details).not.toHaveAttribute("open", "");
+  await expect(summary.getByText("Base de licitud propuesta guardada")).toBeHidden();
+  await summary.getByText("Última base y fundamento consultados en el servidor").click();
+  await expect(summary.getByText("Base de licitud propuesta guardada")).toBeVisible();
+  expect(errors).toEqual([]);
+});
 test("2c-2b Historial y descargas repite la identidad de cada documento", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await legalEntry(page);

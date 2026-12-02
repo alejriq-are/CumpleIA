@@ -312,9 +312,7 @@ test("formulario y cliente reales registran una negativa en API aislada", async 
       treatmentId: process.env.CUMPLEIA_UI_TREATMENT!,
       assessmentId: process.env.CUMPLEIA_UI_ASSESSMENT!,
     });
-    await page
-      .getByRole("button", { name: "Consultar expediente documental", exact: true })
-      .click();
+    await page.getByRole("button", { name: "Ver expediente documental", exact: true }).click();
     await expect(page.getByText(/Procedencia de los datos/)).toBeVisible();
     const officialSources = page.getByRole("list", { name: "Fuentes oficiales", exact: true });
     await expect(

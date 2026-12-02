@@ -413,7 +413,7 @@ test("consulta abre versiones recientes primero sin formulario de registro", asy
   await reviewMenu.focus();
   await page.keyboard.press("Enter");
   await expect(
-    page.getByRole("button", { name: "Consultar revisiones y facultades", exact: true })
+    page.getByRole("button", { name: "Ver revisiones y facultades", exact: true })
   ).toBeVisible();
   const admin = page.getByRole("button", {
     name: "Administrar facultades del expediente",
@@ -437,9 +437,7 @@ test("consulta abre versiones recientes primero sin formulario de registro", asy
   await expect(
     page.getByText("Contexto y antecedentes conservados con la versión", { exact: true })
   ).toBeFocused();
-  await page
-    .getByRole("button", { name: "Consultar revisiones y facultades", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Ver revisiones y facultades", exact: true }).click();
   await page.getByLabel("Fundamento de la revisión").fill("[FICTICIA] Nota pendiente");
   await expect(page.getByRole("button", { name: "Actualizar lista de versiones" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Volver a versiones EIPD" })).toBeDisabled();
@@ -457,9 +455,7 @@ test("consulta abre versiones recientes primero sin formulario de registro", asy
   ).toBeVisible();
   await page.getByRole("button", { name: "Consultar versión EIPD 1", exact: true }).click();
   await reviewMenu.click();
-  await page
-    .getByRole("button", { name: "Consultar revisiones y facultades", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Ver revisiones y facultades", exact: true }).click();
   await expect(page.getByLabel("Fundamento de la revisión")).toBeVisible();
   await expect(admin).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).posts.length)).toBe(0);
