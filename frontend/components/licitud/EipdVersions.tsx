@@ -14,6 +14,7 @@ import { EipdVersionDecisions } from "./EipdVersionDecisions";
 import { EipdVersionReviews } from "./EipdVersionReviews";
 import { EipdVersionContext } from "./EipdVersionContext";
 import { EipdDocumentView } from "./EipdDocumentFields";
+import { VersionJourney } from "./VersionJourney";
 import { documentDisclosureClass, documentNavigationButtonClass as button } from "./document-focus";
 
 function openDisclosure(section: HTMLDivElement | null) {
@@ -425,7 +426,12 @@ function VersionsPanel({
               Volver a versiones EIPD
             </button>
           )}
-          <h4 ref={detailHeading} tabIndex={-1} className="text-lg font-semibold">
+          <h4
+            id="version-registro"
+            ref={detailHeading}
+            tabIndex={-1}
+            className="text-lg font-semibold"
+          >
             Versión EIPD {detail.version} consultada
           </h4>
           <p>
@@ -440,6 +446,19 @@ function VersionsPanel({
             <dt className="font-semibold">Registrada por (identificador)</dt>
             <dd className="break-all">{detail.created_by}</dd>
           </dl>
+          {consultationOnly && (
+            <VersionJourney
+              kind="eipd"
+              versionId={detail.id}
+              registeredAt={detail.created_at}
+              scope={scope}
+              targets={{
+                registro: "version-registro",
+                revision: "version-revision",
+                decision: "version-decision",
+              }}
+            />
+          )}
           {consultationOnly ? (
             <>
               <p>
@@ -461,7 +480,7 @@ function VersionsPanel({
               comprobar si <strong>Acepta</strong> está disponible.
             </p>
           )}
-          <div ref={reviewSection}>
+          <div ref={reviewSection} id="version-revision" tabIndex={-1}>
             <EipdVersionReviews
               key={detail.id}
               version={detail}
@@ -499,7 +518,7 @@ function VersionsPanel({
           </div>
           {consultationOnly && (
             <>
-              <div ref={decisionSection}>
+              <div ref={decisionSection} id="version-decision" tabIndex={-1}>
                 <EipdVersionDecisions
                   key={detail.id}
                   version={detail}

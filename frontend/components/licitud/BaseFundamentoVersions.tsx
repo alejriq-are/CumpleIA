@@ -1,5 +1,6 @@
 "use client";
 
+import { VersionJourney } from "./VersionJourney";
 import { useRef, useState, type ReactNode } from "react";
 import { apiFetch } from "@/lib/api/client";
 import type { Annex } from "@/lib/api/assessment-support";
@@ -426,27 +427,42 @@ export function BaseFundamentoHistory({
           >
             Volver a versiones de Base y fundamento
           </button>
-          <h4 tabIndex={-1} ref={detailHeading} className="font-semibold">
+          <h4 id="version-registro" tabIndex={-1} ref={detailHeading} className="font-semibold">
             Versión de Base y fundamento {detail.version} consultada
           </h4>
           <p>
             {detail.reason} · Fecha (UTC): {detail.created_at}
           </p>
           <p className="break-words">Registrada por: {detail.created_by}</p>
-          <BaseFundamentoReviews
-            key={`review-${detail.id}`}
-            version={detail}
+          <VersionJourney
+            kind="base"
+            versionId={detail.id}
+            registeredAt={detail.created_at}
             scope={scope}
-            onPending={setReviewPending}
+            targets={{
+              registro: "version-registro",
+              revision: "version-revision",
+              decision: "version-decision",
+            }}
           />
-          <EipdVersionDecisions
-            key={`decision-${detail.id}`}
-            version={detail}
-            scope={scope}
-            onLock={setDecisionPending}
-            documentPath="base-fundamento-versions"
-            documentLabel={`Versión de Base y fundamento ${detail.version}`}
-          />
+          <div id="version-revision" tabIndex={-1}>
+            <BaseFundamentoReviews
+              key={`review-${detail.id}`}
+              version={detail}
+              scope={scope}
+              onPending={setReviewPending}
+            />
+          </div>
+          <div id="version-decision" tabIndex={-1}>
+            <EipdVersionDecisions
+              key={`decision-${detail.id}`}
+              version={detail}
+              scope={scope}
+              onLock={setDecisionPending}
+              documentPath="base-fundamento-versions"
+              documentLabel={`Versión de Base y fundamento ${detail.version}`}
+            />
+          </div>
           <details>
             <summary className={documentDisclosureClass}>Consultar evaluación de licitud</summary>
             <p className="py-2">
