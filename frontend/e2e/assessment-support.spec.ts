@@ -108,16 +108,22 @@ async function setup(page: Page, mode = "risks", failure = "", readOnly = false)
   await expect(page.getByRole("heading", { level: 2 })).toBeVisible();
   return { state, writes };
 }
+const cell = (p: number, i: number) =>
+  `Probabilidad ${["Baja", "Media", "Alta", "Muy alta"][p - 1]}, impacto ${["Bajo", "Moderado", "Grave", "Muy grave"][i - 1]}: nivel ${
+    ["Bajo", "Medio", "Alto", "Muy alto"][
+      [
+        [0, 0, 1, 2],
+        [0, 1, 2, 2],
+        [1, 2, 2, 3],
+        [2, 2, 3, 3],
+      ][p - 1][i - 1]
+    ]
+  }`;
 async function fillRisk(page: Page) {
   await page
     .getByLabel("R1 — Daño potencial a las personas", { exact: true })
     .fill("[FICTICIA] Exposición de información y pérdida de control");
-  await page
-    .getByLabel("R1 — Inherente, antes de controles — Probabilidad", { exact: true })
-    .selectOption("2");
-  await page
-    .getByLabel("R1 — Inherente, antes de controles — Impacto", { exact: true })
-    .selectOption("3");
+  await page.getByRole("button", { name: cell(2, 3), exact: true }).click();
   await page
     .getByLabel("R1 — Inherente, antes de controles — Fundamento", { exact: true })
     .fill("[FICTICIA] Exposición plausible con perjuicio grave");
@@ -368,6 +374,7 @@ test("11A valoración explica horizonte, fundamentos y verificación sin escribi
   await expect(
     page.getByLabel("R1 — Inherente, antes de controles — Fundamento", { exact: true })
   ).toHaveAccessibleDescription(/justifican los niveles/);
+  await page.getByText("Elegir con listas (R1)", { exact: true }).click();
   await expect(
     page.getByRole("group", { name: "R1 — Residual actual verificado", exact: true })
   ).toHaveAccessibleDescription(/implementadas.*evidencias/);
@@ -594,6 +601,7 @@ for (const [current, width] of [
     }
     if (current) {
       await page.evaluate(() => (window as any).show("risks", false, true));
+      await page.getByText("Controles y verificación (1)", { exact: true }).click();
       await page
         .getByLabel("M1 — Fundamento de mitigación", { exact: true })
         .fill("[FICTICIA] Edición pendiente");

@@ -293,11 +293,11 @@ test("crea borrador, abre y guarda LIA y recupera el historial sin activar EIPD"
       .getByLabel("R1 — Daño potencial a las personas", { exact: true })
       .fill("[FICTICIA] Exposición y pérdida de control");
     await support
-      .getByLabel("R1 — Inherente, antes de controles — Probabilidad", { exact: true })
-      .selectOption("2");
-    await support
-      .getByLabel("R1 — Inherente, antes de controles — Impacto", { exact: true })
-      .selectOption("3");
+      .getByRole("button", {
+        name: "Probabilidad Media, impacto Grave: nivel Alto",
+        exact: true,
+      })
+      .click();
     await support
       .getByLabel("R1 — Inherente, antes de controles — Fundamento", { exact: true })
       .fill("[FICTICIA] Escenario plausible y daño grave");

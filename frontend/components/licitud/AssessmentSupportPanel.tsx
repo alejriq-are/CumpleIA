@@ -5,6 +5,8 @@ import { useWorkState, type WorkReporter } from "@/components/navigation/work-un
 import { useEffect, useId, useRef, useState } from "react";
 import type { Assessment } from "@/lib/api/licitud";
 import { SaveFeedback } from "./SaveFeedback";
+import { RiskMatrixEditor } from "./RiskMatrixEditor";
+import { TextField, textClass } from "./risk-fields";
 import { SavedRiskRelations } from "./SavedRiskRelations";
 import { ApiError } from "@/lib/api/client";
 import {
@@ -12,8 +14,6 @@ import {
   annexFileError,
   type Support,
   type Analysis,
-  type Rating,
-  type Rank,
   type RiskRating,
   type ControlRating,
   blankRisk,
@@ -56,111 +56,6 @@ const matrixLevelClasses: Record<string, string> = {
   alto: "bg-orange-200 text-slate-900",
   muy_alto: "bg-red-200 text-slate-900",
 };
-const textClass = "block w-full rounded border p-2";
-function TextField({
-  label,
-  value,
-  onChange,
-  type = "text",
-  help,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  type?: string;
-  help?: string;
-}) {
-  const helpId = useId();
-  return (
-    <label className="block">
-      {label}
-      {type === "date" ? (
-        <input
-          type="date"
-          aria-label={label}
-          aria-describedby={help ? helpId : undefined}
-          className={textClass}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      ) : (
-        <textarea
-          aria-label={label}
-          aria-describedby={help ? helpId : undefined}
-          className={textClass}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      )}
-      {help && (
-        <span id={helpId} className="mt-1 block text-sm text-slate-700">
-          {help}
-        </span>
-      )}
-    </label>
-  );
-}
-function RatingFields({
-  label,
-  help,
-  value,
-  onChange,
-}: {
-  label: string;
-  help?: string;
-  value: Rating;
-  onChange: (value: Rating) => void;
-}) {
-  const helpId = useId();
-  return (
-    <fieldset aria-describedby={help ? helpId : undefined} className="space-y-3 rounded border p-3">
-      <legend className="font-semibold">{label}</legend>
-      {help && (
-        <p id={helpId} className="rounded bg-blue-50 p-3 text-base leading-relaxed">
-          {help}
-        </p>
-      )}
-      <div className="grid gap-3 md:grid-cols-2">
-        {(["probability", "impact"] as const).map((key) => (
-          <label key={key}>
-            {key === "probability" ? "Probabilidad" : "Impacto en las personas"}
-            <select
-              aria-label={`${label} — ${key === "probability" ? "Probabilidad" : "Impacto"}`}
-              className={textClass}
-              value={value[key] ?? ""}
-              onChange={(e) =>
-                onChange({
-                  ...value,
-                  [key]: e.target.value ? (Number(e.target.value) as Rank) : null,
-                })
-              }
-            >
-              <option value="">Sin evaluar</option>
-              {(key === "probability"
-                ? ["Baja", "Media", "Alta", "Muy alta"]
-                : ["Bajo", "Moderado", "Grave", "Muy grave"]
-              ).map((text, index) => (
-                <option key={index} value={index + 1}>
-                  {text}
-                </option>
-              ))}
-            </select>
-          </label>
-        ))}
-      </div>
-      <p className="rounded bg-blue-50 p-2">
-        Nivel orientativo: <strong>{levelLabels[ratingLevel(value)]}</strong>. Se combina la matriz
-        definida, no una probabilidad estadística.
-      </p>
-      <TextField
-        help="Explica los antecedentes que justifican los niveles elegidos y lo que falta verificar. Elegir un nivel no sustituye su fundamento ni acredita una aprobación."
-        label={`${label} — Fundamento`}
-        value={value.rationale}
-        onChange={(rationale) => onChange({ ...value, rationale })}
-      />
-    </fieldset>
-  );
-}
 export function AssessmentSupportPanel(props: Props) {
   const [support, setSupport] = useState<Support | null>(null),
     [analysis, setAnalysis] = useState<Analysis>({
@@ -199,6 +94,7 @@ export function AssessmentSupportPanel(props: Props) {
         ? "Para guardar, confirma que el archivo y sus datos son ficticios."
         : "";
   const [operation, setOperation] = useState<"risk" | "annex" | null>(null);
+  const [controlsOpen, setControlsOpen] = useState(false);
   useWorkState(props.onRiskState, {
     loaded: valid,
     loading: !support && !error,
@@ -414,6 +310,12 @@ export function AssessmentSupportPanel(props: Props) {
   const control = (index: number, next: ControlRating) =>
     setAnalysis((v) => ({ ...v, controls: v.controls.map((c, i) => (i === index ? next : c)) }));
   const valuation = valid ? support?.risk_evaluation : null;
+  const riskDescriptions: Record<string, string> = {};
+  const documentRisks = props.row?.eipd_resolution_assessment?.risks;
+  if (Array.isArray(documentRisks))
+    for (const item of documentRisks as { risk_id?: string; description?: string }[])
+      if (item.risk_id && typeof item.description === "string")
+        riskDescriptions[item.risk_id] = item.description;
   return (
     <section
       id={props.panelId ?? "licitud-support-panel"}
@@ -550,137 +452,110 @@ export function AssessmentSupportPanel(props: Props) {
                 borrador EIPD. Después vuelve a Valorar riesgos; aquí se usan los riesgos guardados.
               </p>
             )}
-            {analysis.risks.map((item, index) => (
-              <section key={item.risk_id} className="space-y-3 rounded border p-3">
-                <h3 className="bg-blue-100 p-2 font-semibold">Riesgo {item.risk_id}</h3>
-                <TextField
-                  label={`${item.risk_id} — Daño potencial a las personas`}
-                  value={item.harm}
-                  onChange={(harm) => risk(index, { ...item, harm })}
-                />
-                <TextField
-                  help="Explica con qué frecuencia puede ocurrir el suceso y en qué condiciones se exponen las personas. Distingue antecedentes disponibles de supuestos pendientes de comprobar."
-                  label={`${item.risk_id} — Antecedentes de frecuencia y exposición`}
-                  value={item.frequency_context}
-                  onChange={(frequency_context) => risk(index, { ...item, frequency_context })}
-                />
-                {(
-                  [
-                    ["inherent", "Inherente, antes de controles"],
-                    ["projected", "Residual previsto"],
-                    ["residual", "Residual actual verificado"],
-                  ] as const
-                ).map(([key, label]) => (
-                  <RatingFields
-                    key={key}
-                    label={`${item.risk_id} — ${label}`}
-                    help={
-                      key === "projected"
-                        ? "Es el riesgo que se espera que permanezca si las medidas propuestas se implementan y funcionan como se prevé. Sirve para planificar; no acredita una reducción del riesgo actual."
-                        : key === "residual"
-                          ? "Es el riesgo que permanece con las medidas ya implementadas y su funcionamiento comprobado mediante evidencias. Mientras falte esa verificación, deja esta valoración sin evaluar y utiliza el residual previsto."
-                          : "Riesgo antes de controles: valora la probabilidad del suceso y el daño a las personas sin atribuir eficacia a las medidas propuestas."
-                    }
-                    value={item[key]}
-                    onChange={(next) => risk(index, { ...item, [key]: next })}
-                  />
-                ))}
-                <TextField
-                  label={`${item.risk_id} — Acción de tratamiento`}
-                  value={item.action}
-                  onChange={(action) => risk(index, { ...item, action })}
-                />
-                <TextField
-                  label={`${item.risk_id} — Responsable ficticio`}
-                  value={item.owner_reference}
-                  onChange={(owner_reference) => risk(index, { ...item, owner_reference })}
-                />
-                <TextField
-                  label={`${item.risk_id} — Fecha de revisión`}
-                  value={item.review_on ?? ""}
-                  type="date"
-                  onChange={(review_on) => risk(index, { ...item, review_on: review_on || null })}
-                />
-              </section>
-            ))}
-            {analysis.controls.map((item, index) => (
-              <section key={item.measure_id} className="space-y-3 rounded border p-3">
-                <h3 className="bg-blue-100 p-2 font-semibold">Control {item.measure_id}</h3>
-                {(
-                  [
-                    [
-                      "dimension",
-                      "Dimensión de mitigación",
-                      [
-                        ["probabilidad", "Probabilidad"],
-                        ["impacto", "Impacto"],
-                        ["ambos", "Ambos"],
-                      ],
-                    ],
-                    [
-                      "effectiveness",
-                      "Eficacia cualitativa",
-                      [
-                        ["no_evaluada", "No evaluada"],
-                        ["insuficiente", "Insuficiente"],
-                        ["parcial", "Parcial"],
-                        ["suficiente", "Suficiente"],
-                      ],
-                    ],
-                    [
-                      "status",
-                      "Estado de verificación",
-                      [
-                        ["propuesta", "Propuesta"],
-                        ["en_implementacion", "En implementación"],
-                        ["verificada", "Verificada"],
-                      ],
-                    ],
-                  ] as const
-                ).map(([key, label, choices]) => (
-                  <label key={key} className="block">
-                    {label}
-                    <select
-                      aria-label={`${item.measure_id} — ${label}`}
-                      className={textClass}
-                      value={item[key] ?? ""}
-                      onChange={(e) => control(index, { ...item, [key]: e.target.value || null })}
-                    >
-                      {key === "dimension" && <option value="">Sin declarar</option>}
-                      {choices.map(([code, text]) => (
-                        <option key={code} value={code}>
-                          {text}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ))}
-                <p className="text-sm">
-                  Probabilidad: reduce que el daño ocurra. Impacto: reduce sus consecuencias.
-                  Eficacia insuficiente/parcial/suficiente requiere fundamento; no es un porcentaje.
-                  Verificada exige implementación y evidencias registradas; declarar una propuesta
-                  no acredita mitigación actual.
+            <RiskMatrixEditor
+              risks={analysis.risks}
+              controls={analysis.controls}
+              measures={props.row?.eipd_resolution_assessment?.measures}
+              descriptions={riskDescriptions}
+              disabled={disabled}
+              onRisk={risk}
+              onOpenControls={() => setControlsOpen(true)}
+            />
+            {analysis.controls.length > 0 && (
+              <details
+                open={controlsOpen}
+                onToggle={(event) => setControlsOpen(event.currentTarget.open)}
+                className="space-y-3 rounded border p-3"
+              >
+                <summary className={documentDisclosureClass}>
+                  Controles y verificación ({analysis.controls.length})
+                </summary>
+                <p className="text-sm text-slate-700">
+                  El residual actual verificado exige que los controles asociados estén verificados.
+                  Completa aquí su dimensión, eficacia, estado y evidencias.
                 </p>
-                <TextField
-                  label={`${item.measure_id} — Fundamento de mitigación`}
-                  value={item.rationale}
-                  onChange={(rationale) => control(index, { ...item, rationale })}
-                />
-                <TextField
-                  label={`${item.measure_id} — Referencias de evidencia o anexos, una por línea`}
-                  value={item.evidence_references.join("\n")}
-                  onChange={(v) =>
-                    control(index, {
-                      ...item,
-                      evidence_references: v
-                        .split("\n")
-                        .map((s) => s.trim())
-                        .filter(Boolean),
-                    })
-                  }
-                />
-              </section>
-            ))}
+                {analysis.controls.map((item, index) => (
+                  <section key={item.measure_id} className="space-y-3 rounded border p-3">
+                    <h3 className="bg-blue-100 p-2 font-semibold">Control {item.measure_id}</h3>
+                    {(
+                      [
+                        [
+                          "dimension",
+                          "Dimensión de mitigación",
+                          [
+                            ["probabilidad", "Probabilidad"],
+                            ["impacto", "Impacto"],
+                            ["ambos", "Ambos"],
+                          ],
+                        ],
+                        [
+                          "effectiveness",
+                          "Eficacia cualitativa",
+                          [
+                            ["no_evaluada", "No evaluada"],
+                            ["insuficiente", "Insuficiente"],
+                            ["parcial", "Parcial"],
+                            ["suficiente", "Suficiente"],
+                          ],
+                        ],
+                        [
+                          "status",
+                          "Estado de verificación",
+                          [
+                            ["propuesta", "Propuesta"],
+                            ["en_implementacion", "En implementación"],
+                            ["verificada", "Verificada"],
+                          ],
+                        ],
+                      ] as const
+                    ).map(([key, label, choices]) => (
+                      <label key={key} className="block">
+                        {label}
+                        <select
+                          aria-label={`${item.measure_id} — ${label}`}
+                          className={textClass}
+                          value={item[key] ?? ""}
+                          onChange={(e) =>
+                            control(index, { ...item, [key]: e.target.value || null })
+                          }
+                        >
+                          {key === "dimension" && <option value="">Sin declarar</option>}
+                          {choices.map(([code, text]) => (
+                            <option key={code} value={code}>
+                              {text}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ))}
+                    <p className="text-sm">
+                      Probabilidad: reduce que el daño ocurra. Impacto: reduce sus consecuencias.
+                      Eficacia insuficiente/parcial/suficiente requiere fundamento; no es un
+                      porcentaje. Verificada exige implementación y evidencias registradas; declarar
+                      una propuesta no acredita mitigación actual.
+                    </p>
+                    <TextField
+                      label={`${item.measure_id} — Fundamento de mitigación`}
+                      value={item.rationale}
+                      onChange={(rationale) => control(index, { ...item, rationale })}
+                    />
+                    <TextField
+                      label={`${item.measure_id} — Referencias de evidencia o anexos, una por línea`}
+                      value={item.evidence_references.join("\n")}
+                      onChange={(v) =>
+                        control(index, {
+                          ...item,
+                          evidence_references: v
+                            .split("\n")
+                            .map((s) => s.trim())
+                            .filter(Boolean),
+                        })
+                      }
+                    />
+                  </section>
+                ))}
+              </details>
+            )}
             <p className="text-sm text-slate-700">
               Guardar valoración de riesgos registra esta valoración y sus fundamentos. No guarda
               las ediciones pendientes del documento EIPD ni aprueba el tratamiento.
