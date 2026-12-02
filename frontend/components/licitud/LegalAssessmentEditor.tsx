@@ -1,6 +1,7 @@
 "use client";
 import { useWorkState, type WorkReporter } from "@/components/navigation/work-unit-state";
 import { useEffect, useRef, useState } from "react";
+import { useSectionSaver } from "@/components/navigation/section-savers";
 import {
   licitudApi,
   legalBases,
@@ -119,9 +120,12 @@ export function LegalAssessmentEditor({
   const currentDocument = selectedConsent ? consent : lia;
   const matchesConsultation = JSON.stringify(currentDocument) === JSON.stringify(savedDocument);
   const disabled = readOnly || row?.status !== "borrador" || busy;
-  async function save(e: React.FormEvent) {
+  function save(e: React.FormEvent) {
     e.preventDefault();
-    if (!row || disabled || running.current) return;
+    void saveNow();
+  }
+  async function saveNow(): Promise<boolean> {
+    if (!row || disabled || running.current) return false;
     running.current = true;
     setBusy(true);
     setMessage("");
@@ -154,16 +158,24 @@ export function LegalAssessmentEditor({
       setMessage(
         "Borrador guardado. Los cambios se guardaron correctamente en el servidor. La evaluación continúa en borrador, pendiente de revisión jurídica."
       );
+      return true;
     } catch (e) {
       setError(
         (e instanceof Error ? e.message : "No se pudo guardar.") +
           " Conservamos tus cambios en esta pestaña. Si la respuesta fue incierta, verifica el estado del servidor en otra pestaña antes de volver a guardar."
       );
+      return false;
     } finally {
       running.current = false;
       setBusy(false);
     }
   }
+  useSectionSaver(
+    "base",
+    !readOnly && row?.status === "borrador"
+      ? { dirty, busy, canSave: !disabled, save: saveNow }
+      : null
+  );
   return (
     <section className="space-y-4 rounded border p-4">
       <h2 className="text-xl font-semibold">Evaluación y fundamento</h2>

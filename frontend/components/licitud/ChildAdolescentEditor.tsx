@@ -1,4 +1,5 @@
 "use client";
+import { useSectionSaver } from "@/components/navigation/section-savers";
 import { useWorkState, type WorkReporter } from "@/components/navigation/work-unit-state";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api/client";
@@ -184,8 +185,8 @@ export function ChildAdolescentEditor({
       active = false;
     };
   }, [load, readiness]);
-  async function persist(remove = false) {
-    if (running.current || uncertain || !row || readOnly || row.status !== "borrador") return;
+  async function persist(remove = false): Promise<boolean> {
+    if (running.current || uncertain || !row || readOnly || row.status !== "borrador") return false;
     running.current = true;
     setBusy(true);
     setError("");
@@ -206,16 +207,32 @@ export function ChildAdolescentEditor({
           "El documento se guardó, pero no se pudo actualizar el diagnóstico. Recarga para consultarlo."
         );
       }
+      return true;
     } catch (cause) {
       setUncertain(!(cause instanceof ApiError) || cause.status >= 500 || cause.status === 408);
       setError(
         "No se confirmó el guardado. Conservamos tus cambios; recarga antes de volver a intentar."
       );
+      return false;
     } finally {
       running.current = false;
       setBusy(false);
     }
   }
+  useSectionSaver(
+    "infancia",
+    !readOnly && row?.status === "borrador"
+      ? {
+          dirty,
+          busy,
+          canSave: !busy && !uncertain,
+          reason: uncertain
+            ? "El resultado del guardado anterior es incierto. Recarga para consultar el estado antes de volver a guardar."
+            : undefined,
+          save: () => persist(false),
+        }
+      : null
+  );
   function moveEvidence(from: number, to: number) {
     if (from === to || from < 0 || to < 0) return;
     setDoc((d) => {

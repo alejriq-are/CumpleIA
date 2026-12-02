@@ -393,6 +393,8 @@ test.beforeEach(async ({ page }) => {
     if (pathname.endsWith("/eipd-versions/v1") && method === "GET") return result([]);
     if (pathname.endsWith("/base-fundamento-versions/v1") && method === "GET") return result([]);
     if (match && records[id] && pathname.endsWith(id)) {
+      if (method === "PATCH" && mode === "patch-fail")
+        return result({ detail: "[FICTICIA] Guardado rechazado" }, 422);
       if (method === "PATCH") records[id] = { ...records[id], ...body };
       return result(records[id]);
     }
@@ -1246,6 +1248,95 @@ test("barra Anterior y Siguiente recorre las secciones y la guía explica la act
   await expect(page.getByTestId("connected-destination")).toContainText("Determinar aplicabilidad");
   await expect(bar).toContainText("Sección 2 de");
   await bar.getByRole("button", { name: /^Anterior: / }).click();
+  await expect(page.getByTestId("connected-destination")).toContainText("Resumen de la evaluación");
+  expect(errors).toEqual([]);
+});
+test("la barra guarda la base y fundamento y «Guardar y continuar» avanza solo si se guardó", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legalEntry(page);
+  await section(page, "Base y fundamento");
+  const bar = page.getByTestId("step-bar");
+  const save = bar.getByRole("button", { name: "Guardar", exact: true });
+  await expect(save).toBeDisabled();
+  await expect(bar.getByRole("button", { name: /^Siguiente: / })).toBeEnabled();
+  await main(page)
+    .getByRole("textbox", { name: "Fundamento", exact: true })
+    .fill("[FICTICIA] Desde la barra");
+  await expect(page.getByTestId("step-bar-note")).toContainText("cambios sin guardar");
+  await expect(save).toBeEnabled();
+  await expect(bar.getByRole("button", { name: /^Siguiente: / })).toHaveCount(0);
+  // Un rechazo del servidor no cambia de sección ni pierde lo escrito.
+  mode = "patch-fail";
+  await bar.getByRole("button", { name: /^Guardar y continuar: / }).click();
+  await expect(page.getByTestId("step-bar-status")).toContainText("No se guardó la base");
+  await expect(page.getByTestId("step-bar-status")).toContainText("No se cambió de sección");
+  await expect(page.getByTestId("connected-destination")).toContainText("Base y fundamento");
+  await expect(main(page).getByRole("textbox", { name: "Fundamento", exact: true })).toHaveValue(
+    "[FICTICIA] Desde la barra"
+  );
+  mode = "ok";
+  await bar.getByRole("button", { name: /^Guardar y continuar: / }).click();
+  await expect(page.getByTestId("connected-destination")).not.toContainText("Base y fundamento");
+  expect(calls.filter((v) => v.method === "PATCH" && v.body?.justification)).toHaveLength(2);
+  expect(errors).toEqual([]);
+});
+test("la barra guarda sin avanzar y avisa por qué no puede guardar la determinación", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legal(page);
+  const bar = page.getByTestId("step-bar");
+  const save = bar.getByRole("button", { name: "Guardar", exact: true });
+  await expect(save).toBeDisabled();
+  await main(page)
+    .getByLabel("¿Corresponde documentar EIPD?", { exact: true })
+    .selectOption("corresponde");
+  await main(page)
+    .getByLabel("Fundamento sobre EIPD", { exact: true })
+    .fill("[FICTICIA] Desde la barra");
+  // Falta la declaración de datos ficticios: la barra explica y no guarda.
+  await expect(save).toBeDisabled();
+  await expect(page.getByTestId("step-bar-note")).toContainText("declaración de datos ficticios");
+  await main(page)
+    .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
+    .check();
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(
+    main(page).getByText("Determinación guardada en el servidor.", { exact: true })
+  ).toBeVisible();
+  await expect(page.getByTestId("step-bar-status")).toContainText("Cambios guardados");
+  await expect(save).toBeDisabled();
+  await expect(page.getByTestId("connected-destination")).toContainText("Determinar aplicabilidad");
+  expect(
+    calls.filter((v) => v.path.endsWith("/applicability") && v.method === "POST")
+  ).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
+test("con cambios sin guardar se puede continuar sin guardar y se conservan", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legalEntry(page);
+  await section(page, "Base y fundamento");
+  await main(page)
+    .getByRole("textbox", { name: "Fundamento", exact: true })
+    .fill("[FICTICIA] Sin guardar");
+  await page.getByTestId("step-continue-unsaved").click();
+  expect(calls.filter((v) => v.method === "PATCH")).toHaveLength(0);
+  await section(page, "Base y fundamento");
+  await expect(main(page).getByRole("textbox", { name: "Fundamento", exact: true })).toHaveValue(
+    "[FICTICIA] Sin guardar"
+  );
+  expect(errors).toEqual([]);
+});
+test("fuera de la secuencia, la barra ofrece un Siguiente con destino", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legalEntry(page);
+  await section(page, "Evaluaciones y creación de borrador");
+  const bar = page.getByTestId("step-bar");
+  await expect(bar.getByRole("button", { name: "Anterior", exact: true })).toBeDisabled();
+  await bar.getByRole("button", { name: /^Siguiente: Resumen/ }).click();
   await expect(page.getByTestId("connected-destination")).toContainText("Resumen de la evaluación");
   expect(errors).toEqual([]);
 });
