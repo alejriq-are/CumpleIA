@@ -2,6 +2,7 @@
 import { BaseFundamentoHistory, BaseFundamentoRegister } from "./BaseFundamentoVersions";
 import { documentDisclosureClass, documentNavigationButtonClass } from "./document-focus";
 import type { WorkState } from "@/components/navigation/work-unit-state";
+import { useHasSaveBar } from "@/components/navigation/section-savers";
 import { eipdStepLabels } from "@/lib/licitud/eipd-steps";
 import { AssessmentScopeReview } from "./AssessmentScopeReview";
 import { documentLabels } from "@/lib/licitud/document-labels";
@@ -74,6 +75,7 @@ export function AssessmentFlow({
   onEditRat?: (section: string) => void;
   onDetermine?: () => void;
 }) {
+  const hasBar = useHasSaveBar();
   const legalState = useCallback((state: WorkState) => onWorkUnit?.("base", state), [onWorkUnit]);
   const eipdState = useCallback((state: WorkState) => onWorkUnit?.("eipd", state), [onWorkUnit]);
   const childState = useCallback(
@@ -746,28 +748,32 @@ export function AssessmentFlow({
         onRiskState={riskState}
         onAnnexState={annexState}
       />
-      {navigation && navigation.scope.eipd && tab === "completar" && section === "eipd" && (
-        <nav aria-label="Cambiar paso EIPD" className="flex flex-wrap gap-3">
-          {eipdStep > 0 && (
-            <button
-              type="button"
-              className={documentNavigationButtonClass}
-              onClick={() => setEipdStep(eipdStep - 1)}
-            >
-              ← Anterior: {eipdStepLabels[eipdStep - 1]}
-            </button>
-          )}
-          {eipdStep < eipdStepLabels.length - 1 && (
-            <button
-              type="button"
-              className={documentNavigationButtonClass}
-              onClick={() => setEipdStep(eipdStep + 1)}
-            >
-              Siguiente: {eipdStepLabels[eipdStep + 1]} →
-            </button>
-          )}
-        </nav>
-      )}
+      {!hasBar &&
+        navigation &&
+        navigation.scope.eipd &&
+        tab === "completar" &&
+        section === "eipd" && (
+          <nav aria-label="Cambiar paso EIPD" className="flex flex-wrap gap-3">
+            {eipdStep > 0 && (
+              <button
+                type="button"
+                className={documentNavigationButtonClass}
+                onClick={() => setEipdStep(eipdStep - 1)}
+              >
+                ← Anterior: {eipdStepLabels[eipdStep - 1]}
+              </button>
+            )}
+            {eipdStep < eipdStepLabels.length - 1 && (
+              <button
+                type="button"
+                className={documentNavigationButtonClass}
+                onClick={() => setEipdStep(eipdStep + 1)}
+              >
+                Siguiente: {eipdStepLabels[eipdStep + 1]} →
+              </button>
+            )}
+          </nav>
+        )}
       <ChildAdolescentPage
         regionPrefix={childPrefix}
         organizationId={organizationId}

@@ -1,5 +1,5 @@
 "use client";
-import { useSectionSaver } from "@/components/navigation/section-savers";
+import { useHasSaveBar, useSectionSaver } from "@/components/navigation/section-savers";
 import { documentDisclosureClass, documentNavigationButtonClass } from "./document-focus";
 import { useWorkState, type WorkReporter } from "@/components/navigation/work-unit-state";
 import { useEffect, useId, useRef, useState } from "react";
@@ -287,6 +287,7 @@ export function AssessmentSupportPanel(props: Props) {
     !valid ||
     props.blocked ||
     uncertain;
+  const hasBar = useHasSaveBar();
   useSectionSaver(
     "eipd:2-valoracion",
     props.mode === "risks" && !props.readOnly && props.row?.status === "borrador"
@@ -557,8 +558,9 @@ export function AssessmentSupportPanel(props: Props) {
               </details>
             )}
             <p className="text-sm text-slate-700">
-              Guardar valoración de riesgos registra esta valoración y sus fundamentos. No guarda
-              las ediciones pendientes del documento EIPD ni aprueba el tratamiento.
+              {hasBar
+                ? "Guardar registra primero los cambios del borrador EIPD, si los hay, y después esta valoración y sus fundamentos. No aprueba el tratamiento."
+                : "Guardar valoración de riesgos registra esta valoración y sus fundamentos. No guarda las ediciones pendientes del documento EIPD ni aprueba el tratamiento."}
             </p>
             <SaveFeedback
               error={error}
@@ -567,14 +569,16 @@ export function AssessmentSupportPanel(props: Props) {
               dirty={analysisDirty}
               dirtyMessage="Cambios pendientes de guardar en valoración. Se conservan al navegar."
             />
-            <button
-              className="rounded bg-blue-800 px-3 py-2 text-white disabled:opacity-50"
-              type="button"
-              disabled={disabled || !analysis.risks.length}
-              onClick={() => void mutate("risk")}
-            >
-              {busy ? "Guardando valoración…" : "Guardar valoración de riesgos"}
-            </button>
+            {!hasBar && (
+              <button
+                className="rounded bg-blue-800 px-3 py-2 text-white disabled:opacity-50"
+                type="button"
+                disabled={disabled || !analysis.risks.length}
+                onClick={() => void mutate("risk")}
+              >
+                {busy ? "Guardando valoración…" : "Guardar valoración de riesgos"}
+              </button>
+            )}
           </fieldset>
         </>
       )}

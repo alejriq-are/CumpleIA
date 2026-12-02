@@ -3,8 +3,9 @@
 // Guía de la sección y barra Anterior · Guardar · Siguiente de una evaluación. Navega entre
 // las mismas secciones de la barra de secciones. Guardar y Guardar y continuar solo delegan
 // en el guardado de cada formulario (registro de section-savers): no validan ni confirman
-// nada por su cuenta, y cada formulario conserva su botón, sus condiciones y sus avisos.
-import { useId, useState } from "react";
+// nada por su cuenta. Es el único botón de guardar del espacio conectado; el formulario
+// conserva sus condiciones, permisos y avisos.
+import { useEffect, useId, useState } from "react";
 import { saveSection, useSectionSavers } from "./section-savers";
 export type StepItem = { id: string; label: string; step?: number };
 const guides: Record<string, string> = {
@@ -21,6 +22,11 @@ const guides: Record<string, string> = {
   revisar: "Mira lo guardado. Abrir una versión no emite una revisión formal.",
   historial: "Descarga el expediente con lo guardado en el servidor.",
 };
+const button =
+  "rounded border px-4 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-50";
+const secondary = `${button} border-slate-400 bg-white text-slate-900 hover:bg-slate-50`;
+const outlinePrimary = `${button} border-blue-800 bg-white text-blue-900 hover:bg-blue-50`;
+const primary = `${button} border-blue-800 bg-blue-800 text-white hover:bg-blue-900`;
 const saverLabels: Record<string, string> = {
   aplicabilidad: "la determinación",
   base: "la base y fundamento",
@@ -41,6 +47,8 @@ export function SectionStepBar({
   const noteId = useId();
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  // El resultado de un guardado pertenece a la sección donde ocurrió.
+  useEffect(() => setStatus(null), [current.id, current.step]);
   const index = items.findIndex(
     (item) => item.id === current.id && (item.step ?? 0) === (current.step ?? 0)
   );
@@ -94,6 +102,7 @@ export function SectionStepBar({
       >
         <button
           type="button"
+          className={secondary}
           disabled={!previous || busy}
           onClick={() => previous && onGo(previous)}
         >
@@ -105,6 +114,7 @@ export function SectionStepBar({
         {savers.length > 0 && (
           <button
             type="button"
+            className={hasChanges ? outlinePrimary : secondary}
             data-testid="step-save"
             aria-describedby={hasChanges ? noteId : undefined}
             disabled={!hasChanges || !!blocked || busy}
@@ -115,6 +125,7 @@ export function SectionStepBar({
         )}
         <button
           type="button"
+          className={primary}
           disabled={!next || (hasChanges && (!!blocked || busy)) || busy}
           onClick={async () => {
             if (!next) return;
@@ -127,6 +138,7 @@ export function SectionStepBar({
         {hasChanges && next && (
           <button
             type="button"
+            className={secondary}
             disabled={busy}
             data-testid="step-continue-unsaved"
             onClick={() => onGo(next)}

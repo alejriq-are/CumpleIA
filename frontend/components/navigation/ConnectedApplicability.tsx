@@ -8,7 +8,7 @@ import { requiresSignIn } from "@/lib/auth/session";
 import { SessionRecovery } from "./SessionRecovery";
 import { navigationReadError } from "./connected-navigation";
 import { connectedDestinations } from "./connected-destinations";
-import { useSectionSaver } from "./section-savers";
+import { useHasSaveBar, useSectionSaver } from "./section-savers";
 export type ApplicabilityLoadState = { loading: boolean; error: string; authRequired?: boolean };
 const pending: Determination = { state: "pendiente", reason: "" };
 export const determinationLabels = {
@@ -203,11 +203,14 @@ export function ConnectedApplicability({
     : "Requisitos completos. Puedes guardar la determinación.";
   const saveDescriptionId = editingHelp ? editingHelpId : saveHelpId;
   const editable = !readOnly && saved?.editable !== false && !!saved;
+  const hasBar = useHasSaveBar();
   useSectionSaver(
     "aplicabilidad",
     editable
       ? {
-          dirty,
+          // Sin determinación vigente (nunca guardada o desactualizada) también hay algo por
+          // registrar aunque las respuestas no cambien, siempre que se declare lo ficticio.
+          dirty: dirty || (!!saved && !saved.current && fiction),
           busy,
           canSave: !busy && !loading && valid && fiction,
           reason: missing.length ? `Para guardar, completa: ${missing.join("; ")}.` : undefined,
@@ -543,16 +546,18 @@ export function ConnectedApplicability({
           {notice}
         </p>
       )}
-      <button
-        aria-describedby={saveDescriptionId}
-        disabled={
-          readOnly || saved?.editable === false || busy || loading || !saved || !valid || !fiction
-        }
-        onClick={save}
-        className="rounded bg-blue-800 px-4 py-3 font-semibold text-white disabled:opacity-50"
-      >
-        {busy ? "Guardando…" : "Guardar determinación"}
-      </button>
+      {!hasBar && (
+        <button
+          aria-describedby={saveDescriptionId}
+          disabled={
+            readOnly || saved?.editable === false || busy || loading || !saved || !valid || !fiction
+          }
+          onClick={save}
+          className="rounded bg-blue-800 px-4 py-3 font-semibold text-white disabled:opacity-50"
+        >
+          {busy ? "Guardando…" : "Guardar determinación"}
+        </button>
+      )}
       {saved && (
         <details open={historyOpen} onToggle={(e) => setHistoryOpen(e.currentTarget.open)}>
           <summary>Historial de determinaciones ({saved.history.length})</summary>

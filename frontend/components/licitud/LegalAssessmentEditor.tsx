@@ -1,7 +1,7 @@
 "use client";
 import { useWorkState, type WorkReporter } from "@/components/navigation/work-unit-state";
 import { useEffect, useRef, useState } from "react";
-import { useSectionSaver } from "@/components/navigation/section-savers";
+import { useHasSaveBar, useSectionSaver } from "@/components/navigation/section-savers";
 import {
   licitudApi,
   legalBases,
@@ -170,6 +170,7 @@ export function LegalAssessmentEditor({
       setBusy(false);
     }
   }
+  const hasBar = useHasSaveBar();
   useSectionSaver(
     "base",
     !readOnly && row?.status === "borrador"
@@ -463,12 +464,14 @@ export function LegalAssessmentEditor({
           {row.status !== "borrador" || readOnly ? (
             <p>Consulta de solo lectura.</p>
           ) : (
-            <button
-              className="rounded bg-blue-700 px-4 py-2 text-white disabled:opacity-50"
-              disabled={busy}
-            >
-              {busy ? "Guardando…" : "Guardar borrador"}
-            </button>
+            !hasBar && (
+              <button
+                className="rounded bg-blue-700 px-4 py-2 text-white disabled:opacity-50"
+                disabled={busy}
+              >
+                {busy ? "Guardando…" : "Guardar borrador"}
+              </button>
+            )
           )}
         </form>
       ) : (

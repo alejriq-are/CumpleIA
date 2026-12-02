@@ -452,6 +452,23 @@ test.beforeEach(async ({ page }) => {
   await visit(page);
 });
 const main = (page: Page) => page.locator("main.prototype-work");
+// Avisos del formulario: la barra común tiene los suyos (step-bar-status) y no cuentan aquí.
+const formAlert = (page: Page) =>
+  main(page)
+    .getByRole("alert")
+    .filter({ hasNotText: /^No se guardó / });
+const formStatus = (page: Page) =>
+  main(page)
+    .getByRole("status")
+    .filter({ hasNotText: /^Cambios guardados\.$/ });
+// Sin permiso o sin datos, la barra no ofrece Guardar o lo deja deshabilitado.
+const saveUnavailable = (page: Page) =>
+  expect
+    .poll(async () => {
+      const save = page.getByTestId("step-save");
+      return (await save.count()) === 0 || (await save.isDisabled());
+    })
+    .toBe(true);
 async function mod(page: Page, name: string) {
   const mobile = page.getByRole("button", { name: "Abrir menú", exact: true });
   if (await mobile.isVisible()) await mobile.click();
@@ -557,7 +574,7 @@ async function enable(page: Page) {
   await main(page)
     .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
     .check();
-  await main(page).getByRole("button", { name: "Guardar determinación", exact: true }).click();
+  await page.getByTestId("step-save").click();
   await expect(
     main(page).getByText("Determinación guardada en el servidor.", { exact: true })
   ).toBeVisible();
@@ -1350,7 +1367,7 @@ test("aviso de determinación guardada tiene contraste alto a 1440px", async ({ 
   await main(page)
     .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
     .check();
-  await main(page).getByRole("button", { name: "Guardar determinación", exact: true }).click();
+  await page.getByTestId("step-save").click();
   const notice = main(page).getByText("Determinación guardada en el servidor.", { exact: true });
   await expect(notice).toBeVisible();
   const ratio = await notice.evaluate((node) => {
@@ -1449,8 +1466,8 @@ test("conflicto conserva determinación pendiente y no habilita menú", async ({
   await main(page)
     .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
     .check();
-  await main(page).getByRole("button", { name: "Guardar determinación", exact: true }).click();
-  await expect(main(page).getByRole("alert")).toContainText("cambio concurrente");
+  await page.getByTestId("step-save").click();
+  await expect(formAlert(page)).toContainText("cambio concurrente");
   await expect(main(page).getByLabel("Fundamento sobre EIPD", { exact: true })).toHaveValue(
     "[FICTICIA] No sobrescribir"
   );
@@ -1573,10 +1590,8 @@ test("respuesta de otra evaluación no habilita formularios ni permite guardar",
 }) => {
   mode = "wrong-applicability";
   await legal(page);
-  await expect(main(page).getByRole("alert")).toContainText("no corresponde al contexto");
-  await expect(
-    main(page).getByRole("button", { name: "Guardar determinación", exact: true })
-  ).toBeDisabled();
+  await expect(formAlert(page)).toContainText("no corresponde al contexto");
+  await saveUnavailable(page);
   expect(calls.some((v) => v.method !== "GET")).toBe(false);
   expect(errors).toEqual([]);
 });
@@ -1596,13 +1611,11 @@ for (const target of ["eipd", "infancia", "preparar"]) {
     await page.evaluate((hash) => {
       window.location.hash = hash;
     }, `#/licitud/${target}?organizationId=${org}&treatmentId=${tid}&assessmentId=${aid}`);
-    await expect(main(page).getByRole("status")).toContainText(
-      "Cargando evaluación y aplicabilidad"
-    );
+    await expect(formStatus(page)).toContainText("Cargando evaluación y aplicabilidad");
     await expect.poll(() => !!releaseApplicability).toBe(true);
     await capture(page, `lote1-${target}-cargando.png`);
     releaseApplicability!();
-    await expect(main(page).getByRole("alert")).toContainText("PRUEBA determinación no disponible");
+    await expect(formAlert(page)).toContainText("PRUEBA determinación no disponible");
     await expect(
       main(page).getByRole("button", { name: "Ir a Determinar aplicabilidad", exact: true })
     ).toBeVisible();
@@ -1613,7 +1626,7 @@ for (const target of ["eipd", "infancia", "preparar"]) {
     mode = "ok";
     await main(page).getByRole("button", { name: "Reintentar consulta", exact: true }).click();
     await expect(
-      main(page).getByRole("alert").filter({ hasText: "No se pudo consultar la aplicabilidad" })
+      formAlert(page).filter({ hasText: "No se pudo consultar la aplicabilidad" })
     ).not.toBeVisible();
     await expect(page.locator(".prototype-demo")).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`/licitud/${target}\\?`));
@@ -1640,9 +1653,9 @@ test("recuperar aplicabilidad conserva borradores de determinación y base", asy
       exact: true,
     })
     .click();
-  await expect(main(page).getByRole("alert")).toContainText("PRUEBA determinación no disponible");
+  await expect(formAlert(page)).toContainText("PRUEBA determinación no disponible");
   await openSavedRoute(page, "eipd");
-  await expect(main(page).getByRole("alert")).toContainText("PRUEBA determinación no disponible");
+  await expect(formAlert(page)).toContainText("PRUEBA determinación no disponible");
   await main(page)
     .getByRole("button", { name: "Ir a Determinar aplicabilidad", exact: true })
     .click();
@@ -1656,7 +1669,7 @@ test("recuperar aplicabilidad conserva borradores de determinación y base", asy
       exact: true,
     })
     .click();
-  await expect(main(page).getByRole("alert")).not.toBeVisible();
+  await expect(formAlert(page)).not.toBeVisible();
   await expect(main(page).getByLabel("Fundamento sobre EIPD", { exact: true })).toHaveValue(
     "[FICTICIA] Determinación pendiente conservada"
   );
@@ -1709,10 +1722,10 @@ test("desconexión muestra ayuda en español y se recupera sin descartar el borr
       exact: true,
     })
     .click();
-  await expect(main(page).getByRole("alert")).toContainText(
+  await expect(formAlert(page)).toContainText(
     "No se pudo conectar con el servidor. Revisa la conexión y vuelve a intentar."
   );
-  await expect(main(page).getByRole("alert")).not.toContainText("Failed to fetch");
+  await expect(formAlert(page)).not.toContainText("Failed to fetch");
   mode = "ok";
   await main(page)
     .getByRole("button", {
@@ -1720,7 +1733,7 @@ test("desconexión muestra ayuda en español y se recupera sin descartar el borr
       exact: true,
     })
     .click();
-  await expect(main(page).getByRole("alert")).not.toBeVisible();
+  await expect(formAlert(page)).not.toBeVisible();
   await expect(main(page).getByLabel("Fundamento sobre EIPD", { exact: true })).toHaveValue(
     "[FICTICIA] Texto pendiente durante desconexión"
   );
@@ -1843,15 +1856,17 @@ test("Guardar determinación explica requisitos faltantes y los actualiza sin es
   page,
 }) => {
   await legal(page);
-  const save = main(page).getByRole("button", { name: "Guardar determinación", exact: true });
+  const save = page.getByTestId("step-save");
   await expect(save).toBeDisabled();
-  await expect(save).toHaveAccessibleDescription(/declaración de datos ficticios/);
+  await expect(
+    main(page).getByText(/Para guardar, completa:.*declaración de datos ficticios/)
+  ).toBeVisible();
   await main(page)
     .getByLabel("¿Corresponde documentar EIPD?", { exact: true })
     .selectOption("corresponde");
   await expect(save).toHaveAccessibleDescription(/fundamento sobre EIPD/);
   await save.scrollIntoViewIfNeeded();
-  await expect(save).toHaveText("Guardar determinación");
+  await expect(save).toHaveText("Guardar");
   await page.evaluate(
     () =>
       new Promise<void>((resolve) =>
@@ -1867,7 +1882,7 @@ test("Guardar determinación explica requisitos faltantes y los actualiza sin es
     .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
     .check();
   await expect(save).toBeEnabled();
-  await expect(save).toHaveAccessibleDescription(/Requisitos completos/);
+  await expect(main(page).getByText(/Requisitos completos/)).toBeVisible();
   await main(page)
     .getByLabel("¿Corresponde documentar infancia y adolescencia?", { exact: true })
     .selectOption("informacion_insuficiente");
@@ -1882,13 +1897,39 @@ test("Guardar determinación explica requisitos faltantes y los actualiza sin es
   expect(errors).toEqual([]);
 });
 
+test("3b-2: la barra común es el único guardado y la única navegación del espacio conectado", async ({
+  page,
+}) => {
+  await legal(page);
+  await expect(
+    main(page).getByRole("button", { name: "Guardar determinación", exact: true })
+  ).toHaveCount(0);
+  await expect(page.getByTestId("step-save")).toHaveCount(1);
+  await enable(page);
+  await section(page, "Tratamiento y alcance de la EIPD");
+  await expect(
+    main(page).getByRole("button", { name: "Guardar borrador EIPD", exact: true })
+  ).toHaveCount(0);
+  await section(page, "Valorar riesgos");
+  await expect(
+    main(page).getByRole("button", { name: "Guardar valoración de riesgos", exact: true })
+  ).toHaveCount(0);
+  await expect(main(page).getByRole("navigation", { name: "Cambiar paso EIPD" })).toHaveCount(0);
+  await expect(page.getByTestId("step-bar")).toHaveCount(1);
+  // Los botones de la barra tienen estilo de botón, no de texto plano.
+  await expect(page.getByTestId("step-bar").getByRole("button").last()).toHaveCSS(
+    "border-top-width",
+    "1px"
+  );
+  expect(calls.filter((v) => v.method !== "GET")).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
+
 test("evaluación de solo consulta explica el bloqueo indicado por servidor", async ({ page }) => {
   mode = "app-readonly";
   await legal(page);
   await expect(main(page).getByLabel("Fundamento sobre EIPD", { exact: true })).toBeDisabled();
-  await expect(
-    main(page).getByRole("button", { name: "Guardar determinación", exact: true })
-  ).toHaveAccessibleDescription(/evaluación.*solo consulta/);
+  await saveUnavailable(page);
   await expect(
     main(page).getByText(/El servidor indica que esta evaluación es de solo consulta/)
   ).toBeVisible();
@@ -1910,9 +1951,12 @@ test("rol de consulta ve motivos en aplicabilidad, RAT y organización sin escri
   await visit(page, "", viewerHarness.script);
   await legal(page);
   await expect(main(page).getByLabel("Fundamento sobre EIPD", { exact: true })).toBeDisabled();
+  await saveUnavailable(page);
   await expect(
-    main(page).getByRole("button", { name: "Guardar determinación", exact: true })
-  ).toHaveAccessibleDescription(/Tu rol permite solo consulta/);
+    main(page)
+      .getByText(/Tu rol permite solo consulta/)
+      .first()
+  ).toBeVisible();
   await mod(page, "Inventario de tratamientos");
   await section(page, "Información general");
   await expect(
@@ -2016,7 +2060,7 @@ for (const state of ["pendiente", "corresponde", "no_corresponde", "informacion_
     await main(page)
       .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
       .check();
-    await main(page).getByRole("button", { name: "Guardar determinación", exact: true }).click();
+    await page.getByTestId("step-save").click();
     await expect(
       main(page).getByText("Determinación guardada en el servidor.", { exact: true })
     ).toBeVisible();
@@ -2216,7 +2260,7 @@ test("lote 5: distingue ausencia de registro y consulta sin escrituras", async (
   );
   await querySaved(page).focus();
   await page.keyboard.press("Enter");
-  await expect(main(page).getByRole("status")).toContainText("Consulta completada");
+  await expect(formStatus(page)).toContainText("Consulta completada");
   await expect(
     main(page).getByText("Determinación guardada en el servidor.", { exact: true })
   ).not.toBeVisible();
@@ -2258,9 +2302,7 @@ test("lote 5: consulta limpia carga lo guardado y retira éxito de escritura ant
   await expect(
     main(page).getByText("Determinación guardada en el servidor.", { exact: true })
   ).not.toBeVisible();
-  await expect(main(page).getByRole("status")).toContainText(
-    "El formulario muestra la determinación consultada"
-  );
+  await expect(formStatus(page)).toContainText("El formulario muestra la determinación consultada");
   expect(calls.filter((v) => v.method === "POST")).toHaveLength(posts);
   expect(errors).toEqual([]);
 });
@@ -2276,8 +2318,8 @@ test("lote 5: conflicto abre historial y consulta compara sin reemplazar borrado
   await main(page)
     .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
     .check();
-  await main(page).getByRole("button", { name: "Guardar determinación", exact: true }).click();
-  await expect(main(page).getByRole("alert")).toContainText("cambio concurrente");
+  await page.getByTestId("step-save").click();
+  await expect(formAlert(page)).toContainText("cambio concurrente");
   const history = main(page)
     .locator("details")
     .filter({ has: page.locator("summary", { hasText: "Historial de determinaciones" }) });
@@ -2291,10 +2333,10 @@ test("lote 5: conflicto abre historial y consulta compara sin reemplazar borrado
   await expect(main(page).getByLabel("Fundamento sobre EIPD", { exact: true })).toHaveValue(
     "[FICTICIA] Mi borrador local"
   );
-  await expect(main(page).getByRole("alert")).not.toBeVisible();
+  await expect(formAlert(page)).not.toBeVisible();
   expect(calls.filter((v) => v.method === "POST")).toHaveLength(1);
   expect(determinations[aid].eipd.reason).toBe("[FICTICIA] Guardado por otra ventana");
-  await main(page).getByRole("button", { name: "Guardar determinación", exact: true }).click();
+  await page.getByTestId("step-save").click();
   await expect(storedDraft(page)).toContainText("Revisión de aplicabilidad 3");
   const writes = calls.filter((v) => v.method === "POST");
   expect(writes[1].body.expected_revision).toBe(2);
@@ -2309,9 +2351,7 @@ test("lote 5: confirmación adyacente a Guardar se retira al editar y ante error
   const savedNotice = main(page).getByText("Determinación guardada en el servidor.", {
     exact: true,
   });
-  expect(await savedNotice.evaluate((e) => e.nextElementSibling?.textContent)).toBe(
-    "Guardar determinación"
-  );
+  await expect(savedNotice).toBeVisible();
   await main(page)
     .getByLabel("Fundamento sobre EIPD", { exact: true })
     .fill("[FICTICIA] Edición posterior");
@@ -2319,15 +2359,15 @@ test("lote 5: confirmación adyacente a Guardar se retira al editar y ante error
   await main(page)
     .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
     .check();
-  await main(page).getByRole("button", { name: "Guardar determinación", exact: true }).click();
+  await page.getByTestId("step-save").click();
   await expect(savedNotice).toBeVisible();
   mode = "app-fail";
   await querySaved(page).click();
-  await expect(main(page).getByRole("alert")).toContainText("determinación no disponible");
+  await expect(formAlert(page)).toContainText("determinación no disponible");
   await expect(savedNotice).not.toBeVisible();
   mode = "ok";
   await querySaved(page).click();
-  await expect(main(page).getByRole("alert")).not.toBeVisible();
+  await expect(formAlert(page)).not.toBeVisible();
   await expect(savedNotice).not.toBeVisible();
   expect(calls.filter((v) => v.method === "POST")).toHaveLength(2);
   expect(errors).toEqual([]);
@@ -2347,8 +2387,8 @@ test("lote 5: fallo de guardado conserva ambos temas sin confirmación falsa", a
     .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
     .check();
   mode = "conflict";
-  await main(page).getByRole("button", { name: "Guardar determinación", exact: true }).click();
-  await expect(main(page).getByRole("alert")).toBeVisible();
+  await page.getByTestId("step-save").click();
+  await expect(formAlert(page)).toBeVisible();
   await expect(
     main(page).getByText("Determinación guardada en el servidor.", { exact: true })
   ).not.toBeVisible();
@@ -2404,12 +2444,9 @@ for (const width of [1280, 390, 320]) {
     await main(page)
       .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
       .check();
-    await main(page).getByRole("button", { name: "Guardar determinación", exact: true }).click();
+    await page.getByTestId("step-save").click();
     const notice = main(page).getByText("Determinación guardada en el servidor.", { exact: true });
     await expect(notice).toBeVisible();
-    expect(await notice.evaluate((e) => e.nextElementSibling?.textContent)).toBe(
-      "Guardar determinación"
-    );
     await capture(page, `lote5-guardado-${width}.png`);
     expect(errors).toEqual([]);
   });
@@ -2432,18 +2469,14 @@ test("lote 5: consulta lenta bloquea duplicados y conserva el borrador tras term
   await expect(
     main(page).getByRole("button", { name: "Consultando determinación…", exact: true })
   ).toBeDisabled();
-  await expect(
-    main(page).getByRole("button", { name: "Guardar determinación", exact: true })
-  ).toBeDisabled();
+  await expect(page.getByTestId("step-save")).toBeDisabled();
   mode = "ok";
   releaseApplicability!();
   await expect(querySaved(page)).toBeEnabled();
   await expect(main(page).getByLabel("Fundamento sobre EIPD", { exact: true })).toHaveValue(
     "[FICTICIA] Análisis durante consulta"
   );
-  await expect(main(page).getByRole("status")).toContainText(
-    "Tus cambios pendientes se conservaron"
-  );
+  await expect(formStatus(page)).toContainText("Tus cambios pendientes se conservaron");
   await main(page)
     .getByLabel("Fundamento sobre EIPD", { exact: true })
     .fill("[FICTICIA] Nuevo cambio después de consultar");
@@ -3046,8 +3079,8 @@ for (const width of [1100, 390]) {
       /Conserva tus cambios pendientes y no guarda el formulario/
     );
     await expect(
-      main(page).getByRole("button", { name: "Guardar determinación", exact: true })
-    ).toHaveAccessibleDescription(/declaración de datos ficticios/);
+      main(page).getByText(/Para guardar, completa:.*declaración de datos ficticios/)
+    ).toBeVisible();
     await capture(page, `7b-ayuda-${width}.png`);
     expect(calls.filter((v) => v.method !== "GET")).toHaveLength(0);
   });
@@ -3452,15 +3485,13 @@ for (const width of [320, 390, 865, 1100, 1280, 1920]) {
       exact: true,
     });
     await note.fill("[FICTICIA] Conservar recorrido 8B");
-    await main(page)
-      .getByRole("button", { name: "Siguiente: Valorar riesgos →", exact: true })
-      .click();
+    // La barra común es la única vía: con cambios pendientes se sigue sin guardar.
+    await page.getByTestId("step-continue-unsaved").click();
     await expect(
       main(page).getByText("Paso 4 de 7 · Completar EIPD", { exact: true })
     ).toBeVisible();
-    await main(page)
-      .getByRole("button", { name: "Siguiente: Medidas de mitigación →", exact: true })
-      .click();
+    // La barra común es la única vía: con cambios pendientes se sigue sin guardar.
+    await page.getByTestId("step-continue-unsaved").click();
     await expect(
       main(page).getByText("Paso 5 de 7 · Completar EIPD", { exact: true })
     ).toBeVisible();
@@ -3593,7 +3624,7 @@ test("9A determinación y siete pasos EIPD cuentan dos unidades; guardar limpia 
   await main(page)
     .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
     .check();
-  await main(page).getByRole("button", { name: "Guardar determinación", exact: true }).click();
+  await page.getByTestId("step-save").click();
   await expect(pendingButton(page, 1)).toBeVisible();
   await section(page, "Tratamiento y alcance de la EIPD");
   await expect(
@@ -3614,7 +3645,7 @@ test("9A error y reintento de consulta conservan pendiente y no anuncian guardad
   await main(page)
     .getByRole("button", { name: "Consultar última determinación guardada", exact: true })
     .click();
-  await expect(main(page).getByRole("alert")).toBeVisible();
+  await expect(formAlert(page)).toBeVisible();
   await expect(pendingButton(page, 1)).toBeVisible();
   await pendingButton(page, 1).click();
   await expect(pendingDialog(page)).toContainText("Error; revisa el formulario");
@@ -3655,7 +3686,7 @@ test("9A dos evaluaciones mantienen dos borradores EIPD con identidad separada",
     .getByLabel("Fundamento sobre EIPD", { exact: true })
     .fill("[FICTICIA] Segunda determinación");
   await active.getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.").check();
-  await active.getByRole("button", { name: "Guardar determinación", exact: true }).click();
+  await page.getByTestId("step-save").click();
   await expect(
     active.getByText("Determinación guardada en el servidor.", { exact: true })
   ).toBeVisible();
@@ -3747,7 +3778,7 @@ test("9A preparación temporal e infancia se cuentan separadas sin registrar ver
   await main(page)
     .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
     .check();
-  await main(page).getByRole("button", { name: "Guardar determinación", exact: true }).click();
+  await page.getByTestId("step-save").click();
   await expect(pendingButton(page, 0)).toBeVisible();
   await section(page, "Preparar nueva versión documental de infancia");
   await main(page)
@@ -3865,7 +3896,7 @@ async function twoEipdDrafts(page: Page) {
     .getByLabel("Fundamento sobre EIPD", { exact: true })
     .fill("[FICTICIA] Segunda determinación");
   await active.getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.").check();
-  await active.getByRole("button", { name: "Guardar determinación", exact: true }).click();
+  await page.getByTestId("step-save").click();
   await expect(
     active.getByText("Determinación guardada en el servidor.", { exact: true })
   ).toBeVisible();
@@ -4128,7 +4159,7 @@ test("9B preparación temporal bloqueada se conserva y se recupera al habilitar 
   await main(page)
     .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
     .check();
-  await main(page).getByRole("button", { name: "Guardar determinación", exact: true }).click();
+  await page.getByTestId("step-save").click();
   await section(page, "Preparar nueva versión documental de infancia");
   await main(page)
     .getByLabel("Declaro que este registro usa datos ficticios", { exact: true })
@@ -4415,7 +4446,7 @@ for (const failure of ["absent", "network", "provider", "api401", "api403", "api
     await main(page)
       .getByRole("button", { name: "Consultar última determinación guardada", exact: true })
       .click();
-    const alert = main(page).getByRole("alert");
+    const alert = formAlert(page);
     const auth = failure === "absent" || failure === "api401";
     await expect(alert).toContainText(
       auth
@@ -4443,7 +4474,7 @@ for (const failure of ["absent", "network", "provider", "api401", "api403", "api
       ).toBeVisible();
     } else await expect(link).not.toBeVisible();
     await openSavedRoute(page, "eipd");
-    await expect(main(page).getByRole("alert")).toBeVisible();
+    await expect(formAlert(page)).toBeVisible();
     await expect(main(page).getByLabel("Notas del borrador EIPD (opcional)")).not.toBeVisible();
     expect(calls.some((v) => v.method !== "GET")).toBe(false);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -4457,7 +4488,7 @@ for (const failure of ["absent", "network", "provider", "api401", "api403", "api
     if (failure.startsWith("api"))
       await main(page).getByRole("button", { name: "Reintentar consulta", exact: true }).click();
     else await page.getByRole("button", { name: "Reintentar apertura", exact: true }).click();
-    await expect(main(page).getByRole("alert")).not.toBeVisible();
+    await expect(formAlert(page)).not.toBeVisible();
     await expect(main(page).getByLabel("Notas del borrador EIPD (opcional)")).toHaveValue(
       "[FICTICIA] Nota 12B conservada"
     );
@@ -4590,7 +4621,7 @@ test("alcance mixto: ida y vuelta al RAT, comparación explícita y borradores c
   await main(page)
     .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
     .check();
-  await main(page).getByRole("button", { name: "Guardar determinación", exact: true }).click();
+  await page.getByTestId("step-save").click();
   await section(page, "Tratamiento y alcance de la EIPD");
   await expect(main(page).getByLabel("Notas del borrador EIPD (opcional)")).toHaveValue(
     "PRUEBA conservar EIPD al revisar alcance"
