@@ -1,4 +1,5 @@
 "use client";
+import { useSectionSaver } from "@/components/navigation/section-savers";
 import { documentDisclosureClass, documentNavigationButtonClass } from "./document-focus";
 import { useWorkState, type WorkReporter } from "@/components/navigation/work-unit-state";
 import { useEffect, useId, useRef, useState } from "react";
@@ -302,7 +303,7 @@ export function AssessmentSupportPanel(props: Props) {
     props.refreshVersion,
     props.row?.eipd_resolution_assessment,
   ]);
-  async function mutate(kind: "risk" | "annex") {
+  async function mutate(kind: "risk" | "annex"): Promise<boolean> {
     if (
       running.current ||
       !valid ||
@@ -312,10 +313,10 @@ export function AssessmentSupportPanel(props: Props) {
       props.row?.status !== "borrador" ||
       uncertain
     )
-      return;
+      return false;
     if (kind === "annex" && fileError) {
       fileInput.current?.focus();
-      return;
+      return false;
     }
     running.current = true;
     setOperation(kind);
@@ -347,7 +348,7 @@ export function AssessmentSupportPanel(props: Props) {
               )
             : null;
       if (!value) throw new ApiError(422, "Selecciona un archivo y declara que es ficticio.");
-      if (!alive.current) return;
+      if (!alive.current) return true;
       accept(value, kind === "risk");
       if (kind === "annex") {
         setFile(null);
@@ -366,6 +367,7 @@ export function AssessmentSupportPanel(props: Props) {
           : "Anexo ficticio guardado. Puedes descargarlo desde la lista; no acredita su veracidad ni aprobación."
       );
       props.onSaved();
+      return true;
     } catch (cause) {
       if (alive.current) {
         const unknown = !(cause instanceof ApiError) || cause.status >= 500 || cause.status === 408;
@@ -376,6 +378,7 @@ export function AssessmentSupportPanel(props: Props) {
             : (cause as Error).message
         );
       }
+      return false;
     } finally {
       running.current = false;
       if (alive.current) setBusy(false);
@@ -388,6 +391,24 @@ export function AssessmentSupportPanel(props: Props) {
     !valid ||
     props.blocked ||
     uncertain;
+  useSectionSaver(
+    "eipd:2-valoracion",
+    props.mode === "risks" && !props.readOnly && props.row?.status === "borrador"
+      ? {
+          dirty: analysisDirty,
+          busy,
+          canSave: valid && !!support && !uncertain,
+          // Si el borrador EIPD tiene cambios, la valoración espera a que se guarde primero.
+          deferred: props.blocked || (!valid && !error),
+          reason: uncertain
+            ? "El resultado del guardado anterior es incierto. Consulta los registros antes de volver a guardar."
+            : !valid
+              ? "No se pudo consultar la valoración; las escrituras están bloqueadas."
+              : undefined,
+          save: () => mutate("risk"),
+        }
+      : null
+  );
   const risk = (index: number, next: RiskRating) =>
     setAnalysis((v) => ({ ...v, risks: v.risks.map((r, i) => (i === index ? next : r)) }));
   const control = (index: number, next: ControlRating) =>

@@ -22,6 +22,7 @@ import { SessionIdentity, type SessionPerson } from "./SessionIdentity";
 import { ConnectedContextSummary, type SelectedEvaluation } from "./ConnectedContextSummary";
 import { ConnectedAssessment } from "./ConnectedAssessment";
 import { SectionStepBar } from "./SectionStepBar";
+import { SectionSaverProvider } from "./section-savers";
 import { ConnectedContext, type WorkContext } from "./ConnectedContext";
 import {
   encodeWork,
@@ -103,13 +104,19 @@ function ConnectedDiagnostic({
 function memoryKey(v: WorkLocation) {
   return `${v.organizationId}:${v.module}:${v.module === "licitud" ? v.assessmentId : v.module === "rat" ? v.treatmentId : ""}`;
 }
-export function ConnectedWorkspace({
-  organizations,
-  currentUser,
-}: {
+type ConnectedWorkspaceProps = {
   organizations: OrganizationMembershipOut[];
   currentUser?: SessionPerson | null;
-}) {
+};
+// El proveedor reúne el guardado de cada formulario para la barra común de secciones.
+export function ConnectedWorkspace(props: ConnectedWorkspaceProps) {
+  return (
+    <SectionSaverProvider>
+      <ConnectedWorkspaceView {...props} />
+    </SectionSaverProvider>
+  );
+}
+function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspaceProps) {
   const first: WorkLocation = {
     organizationId: organizations[0]?.id ?? "",
     treatmentId: "",

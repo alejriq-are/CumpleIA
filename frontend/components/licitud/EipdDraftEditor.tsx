@@ -1,4 +1,5 @@
 "use client";
+import { useSectionSaver } from "@/components/navigation/section-savers";
 import { useWorkState, type WorkReporter } from "@/components/navigation/work-unit-state";
 import type { RiskEvaluation, Annex } from "@/lib/api/assessment-support";
 import { eipdStepLabels } from "@/lib/licitud/eipd-steps";
@@ -148,7 +149,7 @@ export function EipdDraftEditor({
   useEffect(() => {
     if (dirty) setMessage("");
   }, [dirty]);
-  async function save() {
+  async function save(): Promise<boolean> {
     if (
       running.current ||
       busy ||
@@ -157,7 +158,7 @@ export function EipdDraftEditor({
       readOnly ||
       row?.status !== "borrador"
     )
-      return;
+      return false;
     running.current = true;
     setBusy(true);
     setError("");
@@ -167,7 +168,7 @@ export function EipdDraftEditor({
     try {
       const scope = { organizationId, treatmentId, token: await token() };
       const saved = await eipdDraftApi.save(scope, assessmentId, doc);
-      if (!alive.current) return;
+      if (!alive.current) return true;
       const value = editableEipd(saved.eipd_resolution_assessment);
       setRow(saved);
       setDoc(value);
@@ -183,6 +184,7 @@ export function EipdDraftEditor({
             "El borrador se guardó, pero el diagnóstico no está disponible. No se acredita preparación."
           );
       }
+      return true;
     } catch (cause) {
       if (alive.current) {
         const unknown = !(cause instanceof ApiError) || cause.status >= 500 || cause.status === 408;
@@ -193,12 +195,29 @@ export function EipdDraftEditor({
             : `Guardado EIPD rechazado. ${cause.message} Conservamos los cambios para corregirlos.`
         );
       }
+      return false;
     } finally {
       running.current = false;
       if (alive.current) setBusy(false);
     }
   }
   const disabled = readOnly || row?.status !== "borrador" || busy || uncertain || versionLock;
+  useSectionSaver(
+    "eipd:1-borrador",
+    !readOnly && row?.status === "borrador"
+      ? {
+          dirty,
+          busy,
+          canSave: !disabled,
+          reason: uncertain
+            ? "El resultado del guardado anterior es incierto. Consulta el expediente antes de volver a guardar."
+            : versionLock
+              ? "Hay un registro de versión en curso. Espera a que termine."
+              : undefined,
+          save,
+        }
+      : null
+  );
   const editingHelp = !row
     ? error
       ? "La consulta no está disponible; no se puede comprobar la edición."

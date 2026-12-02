@@ -8,6 +8,7 @@ import { requiresSignIn } from "@/lib/auth/session";
 import { SessionRecovery } from "./SessionRecovery";
 import { navigationReadError } from "./connected-navigation";
 import { connectedDestinations } from "./connected-destinations";
+import { useSectionSaver } from "./section-savers";
 export type ApplicabilityLoadState = { loading: boolean; error: string; authRequired?: boolean };
 const pending: Determination = { state: "pendiente", reason: "" };
 export const determinationLabels = {
@@ -141,8 +142,8 @@ export function ConnectedApplicability({
     refreshVersion,
     manualVersion,
   ]);
-  async function save() {
-    if (!saved) return;
+  async function save(): Promise<boolean> {
+    if (!saved) return false;
     setBusy(true);
     setError("");
     setNotice("");
@@ -165,12 +166,14 @@ export function ConnectedApplicability({
       onSaved(v);
       setNotice("Determinación guardada en el servidor.");
       setFiction(false);
+      return true;
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
         setConflict(true);
         setHistoryOpen(true);
       }
       setError(e instanceof Error ? e.message : "No se pudo guardar.");
+      return false;
     } finally {
       setBusy(false);
     }
@@ -199,6 +202,19 @@ export function ConnectedApplicability({
     ? `Para guardar, completa: ${missing.join("; ")}.`
     : "Requisitos completos. Puedes guardar la determinación.";
   const saveDescriptionId = editingHelp ? editingHelpId : saveHelpId;
+  const editable = !readOnly && saved?.editable !== false && !!saved;
+  useSectionSaver(
+    "aplicabilidad",
+    editable
+      ? {
+          dirty,
+          busy,
+          canSave: !busy && !loading && valid && fiction,
+          reason: missing.length ? `Para guardar, completa: ${missing.join("; ")}.` : undefined,
+          save,
+        }
+      : null
+  );
   return (
     <div className="space-y-5">
       <h2 className="text-xl font-bold">Determinar aplicabilidad</h2>
