@@ -863,7 +863,7 @@ const currentCases: CurrentCase[] = [
       2: [{ sequence: 1, outcome: "requiere_cambios", reference: "X", created_at: "" }],
     },
     accepted: "Ninguna versión aceptada todavía.",
-    latest: "Decisión: requiere cambios",
+    latest: "Decisión de la organización: requiere cambios",
   },
   {
     name: "muchas versiones sin aceptación",
@@ -1291,6 +1291,37 @@ test("2c-2b «Ver última versión registrada» abre un panel de solo lectura de
   await expect(main(page).getByTestId("document-banner")).toHaveAttribute("data-document", "base");
   // Ver la última versión nunca escribe.
   expect(calls.filter((v) => v.method !== "GET")).toHaveLength(writes);
+  expect(errors).toEqual([]);
+});
+test("2c-2c la barra Anterior · Guardar · Siguiente queda visible al pie de la ventana", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await legalEntry(page);
+  await section(page, "Base y fundamento");
+  const bar = page.getByTestId("step-bar");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const page_height = await page.evaluate(() => document.documentElement.scrollHeight);
+  // La página es más alta que la ventana: sin sticky la barra quedaría fuera de la vista.
+  expect(page_height).toBeGreaterThan(600);
+  const box = await bar.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.y).toBeGreaterThanOrEqual(0);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(600 + 1);
+  await expect(bar.getByRole("button", { name: /^Siguiente: / })).toBeInViewport();
+  expect(errors).toEqual([]);
+});
+test("2c-2c «Ver última versión registrada» va arriba del paso de la EIPD", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legal(page);
+  await enable(page);
+  await section(page, "Tratamiento y alcance de la EIPD");
+  const panel = main(page).getByTestId("last-version");
+  const actions = main(page).getByRole("complementary", { name: /^Acciones y requisitos: / });
+  await expect(panel).toBeVisible();
+  const a = await panel.boundingBox();
+  const b = await actions.boundingBox();
+  expect(a!.y).toBeLessThan(b!.y);
   expect(errors).toEqual([]);
 });
 test("2c-2b Historial y descargas repite la identidad de cada documento", async ({ page }) => {
@@ -4255,8 +4286,10 @@ test("10A EIPD general explica guardado sin ofrecer actuaciones formales de infa
     exact: true,
   });
   await expect(panel).toContainText("Editar y guardar borrador: Disponible.");
-  await expect(panel).toContainText("Registrar revisión o decisión documental: No disponible.");
-  await expect(panel).toContainText("Confirmar o activar EIPD: No disponible.");
+  await expect(panel).toContainText("Registrar revisión o decisión documental: Disponible.");
+  await expect(panel).toContainText("en Documentos guardados");
+  await expect(panel).not.toContainText("no está integrado");
+  await expect(panel).toContainText("Confirmar o activar EIPD: Próximamente.");
   await expect(
     main(page).getByRole("button", { name: "Registrar revisión ficticia", exact: true })
   ).toHaveCount(0);

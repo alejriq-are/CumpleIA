@@ -88,81 +88,89 @@ export function SectionStepBar({
     ? `${hasChanges ? "Guardar y continuar" : "Siguiente"}: ${next.label}`
     : "";
   return (
-    <div className="mt-6 space-y-2">
+    // Fragmento: la guía y el bloque de la barra son hijos directos de <main>. Así `sticky`
+    // dispone de todo el alto de la sección para mantener la barra visible al pie de la ventana
+    // (dentro de un contenedor del tamaño de la barra no se pegaba nunca).
+    <>
       {guide && (
-        <details className="rounded border bg-white p-3" data-testid="section-guide">
+        <details className="mt-6 rounded border bg-white p-3" data-testid="section-guide">
           <summary className="cursor-pointer font-semibold">Guía de esta sección</summary>
           <p className="mt-2">{guide}</p>
         </details>
       )}
-      <nav
-        aria-label="Anterior y siguiente sección"
-        data-testid="step-bar"
-        className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 rounded border bg-white p-3"
+      <div
+        data-testid="step-bar-sticky"
+        className="mt-4 md:sticky md:bottom-0 md:z-20 space-y-2 bg-white/95 pb-2 pt-2 shadow-[0_-4px_8px_rgba(15,23,42,0.08)]"
       >
-        <button
-          type="button"
-          className={secondary}
-          disabled={!previous || busy}
-          onClick={() => previous && onGo(previous)}
+        <nav
+          aria-label="Anterior y siguiente sección"
+          data-testid="step-bar"
+          className="flex flex-wrap items-center justify-between gap-3 rounded border bg-white p-3"
         >
-          {previous ? `Anterior: ${previous.label}` : "Anterior"}
-        </button>
-        <span className="text-sm">
-          {index >= 0 ? `Sección ${index + 1} de ${items.length}` : ""}
-        </span>
-        {savers.length > 0 && (
-          <button
-            type="button"
-            className={hasChanges ? outlinePrimary : secondary}
-            data-testid="step-save"
-            aria-describedby={hasChanges ? noteId : undefined}
-            disabled={!hasChanges || !!blocked || busy}
-            onClick={() => void run()}
-          >
-            {busy ? "Guardando…" : "Guardar"}
-          </button>
-        )}
-        <button
-          type="button"
-          className={primary}
-          disabled={!next || (hasChanges && (!!blocked || busy)) || busy}
-          onClick={async () => {
-            if (!next) return;
-            if (hasChanges && !(await run())) return;
-            onGo(next);
-          }}
-        >
-          {next ? nextLabel : "Siguiente"}
-        </button>
-        {hasChanges && next && (
           <button
             type="button"
             className={secondary}
-            disabled={busy}
-            data-testid="step-continue-unsaved"
-            onClick={() => onGo(next)}
+            disabled={!previous || busy}
+            onClick={() => previous && onGo(previous)}
           >
-            Continuar sin guardar
+            {previous ? `Anterior: ${previous.label}` : "Anterior"}
           </button>
+          <span className="text-sm">
+            {index >= 0 ? `Sección ${index + 1} de ${items.length}` : ""}
+          </span>
+          {savers.length > 0 && (
+            <button
+              type="button"
+              className={hasChanges ? outlinePrimary : secondary}
+              data-testid="step-save"
+              aria-describedby={hasChanges ? noteId : undefined}
+              disabled={!hasChanges || !!blocked || busy}
+              onClick={() => void run()}
+            >
+              {busy ? "Guardando…" : "Guardar"}
+            </button>
+          )}
+          <button
+            type="button"
+            className={primary}
+            disabled={!next || (hasChanges && (!!blocked || busy)) || busy}
+            onClick={async () => {
+              if (!next) return;
+              if (hasChanges && !(await run())) return;
+              onGo(next);
+            }}
+          >
+            {next ? nextLabel : "Siguiente"}
+          </button>
+          {hasChanges && next && (
+            <button
+              type="button"
+              className={secondary}
+              disabled={busy}
+              data-testid="step-continue-unsaved"
+              onClick={() => onGo(next)}
+            >
+              Continuar sin guardar
+            </button>
+          )}
+        </nav>
+        {hasChanges && (
+          <p id={noteId} className="text-sm" data-testid="step-bar-note">
+            {blocked
+              ? `${blocked.reason ?? "Esta sección no permite guardar todavía."} Los cambios se conservan durante esta visita.`
+              : "Hay cambios sin guardar en esta sección."}
+          </p>
         )}
-      </nav>
-      {hasChanges && (
-        <p id={noteId} className="text-sm" data-testid="step-bar-note">
-          {blocked
-            ? `${blocked.reason ?? "Esta sección no permite guardar todavía."} Los cambios se conservan durante esta visita.`
-            : "Hay cambios sin guardar en esta sección."}
-        </p>
-      )}
-      {status && (
-        <p
-          role={status.ok ? "status" : "alert"}
-          data-testid="step-bar-status"
-          className={status.ok ? "text-sm text-teal-900" : "text-sm text-red-900"}
-        >
-          {status.text}
-        </p>
-      )}
-    </div>
+        {status && (
+          <p
+            role={status.ok ? "status" : "alert"}
+            data-testid="step-bar-status"
+            className={status.ok ? "text-sm text-teal-900" : "text-sm text-red-900"}
+          >
+            {status.text}
+          </p>
+        )}
+      </div>
+    </>
   );
 }

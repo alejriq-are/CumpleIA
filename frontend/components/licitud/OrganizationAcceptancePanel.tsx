@@ -280,7 +280,7 @@ export function OrganizationAcceptancePanel({
           },
           {
             action: "Confirmar o activar EIPD",
-            state: "blocked",
+            state: "soon",
             reason:
               "Acepta el documento es una decisión documental de prueba; no habilita confirmación ni activación.",
           },

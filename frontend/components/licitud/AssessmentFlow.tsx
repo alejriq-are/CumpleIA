@@ -232,6 +232,24 @@ export function AssessmentFlow({
     setTab(next);
     if (!navigation) window.history.replaceState(null, "", `#${next}`);
   }
+  // «Ver última versión registrada» va siempre arriba del paso. En Infancia y Preparar el
+  // contenido se dibuja más abajo (ChildAdolescentPage), por eso allí se coloca antes de él.
+  const lastDocument = navigation && tab === "completar" ? documentOfSection(section) : null;
+  const lastVersionPanel =
+    navigation && lastDocument ? (
+      <LastVersionPanel
+        document={lastDocument}
+        scope={baseScope}
+        reloadKey={[organizationId, treatmentId, assessmentId, refreshVersion].join("|")}
+        onOpen={() =>
+          navigation.go({
+            ...navigation.location,
+            tab: "revisar",
+            step: savedDocumentSteps[lastDocument],
+          })
+        }
+      />
+    ) : null;
   return (
     <div className="licitud-ui space-y-5 [&_button]:rounded [&_button]:border [&_button]:px-3 [&_button]:py-2 [&_button:disabled]:opacity-50">
       {!navigation && (
@@ -383,6 +401,7 @@ export function AssessmentFlow({
         hidden={tab !== "completar"}
         className="space-y-5"
       >
+        {section !== "infancia" && section !== "preparar" && lastVersionPanel}
         <nav
           hidden={!!navigation}
           aria-label="Secciones para completar"
@@ -531,20 +550,7 @@ export function AssessmentFlow({
           />
         </div>
       </section>
-      {navigation && tab === "completar" && documentOfSection(section) && (
-        <LastVersionPanel
-          document={documentOfSection(section)!}
-          scope={baseScope}
-          reloadKey={[organizationId, treatmentId, assessmentId, refreshVersion].join("|")}
-          onOpen={() =>
-            navigation.go({
-              ...navigation.location,
-              tab: "revisar",
-              step: savedDocumentSteps[documentOfSection(section)!],
-            })
-          }
-        />
-      )}
+      {lastVersionPanel && (section === "infancia" || section === "preparar") && lastVersionPanel}
       <section
         role={navigation ? "region" : "tabpanel"}
         aria-owns={!navigation && tab === "revisar" ? `${childPrefix}-history` : undefined}

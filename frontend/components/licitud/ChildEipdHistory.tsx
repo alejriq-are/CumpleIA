@@ -230,11 +230,12 @@ export function ChildEipdHistory({
       if (reviewAccess) {
         try {
           found = await reviewAccess(row);
-        } catch {
+        } catch (cause) {
+          const code = cause instanceof ApiError ? ` (código ${cause.status})` : "";
           found = {
             canReview: false,
             canFavorable: false,
-            reason: "No se pudo consultar tu facultad de revisión. Actualiza el historial.",
+            reason: `No se pudo consultar tu facultad de revisión${code}. Actualiza el historial.`,
           };
         }
       }
@@ -437,7 +438,7 @@ export function ChildEipdHistory({
             },
             {
               action: "Confirmar o activar EIPD",
-              state: "blocked",
+              state: "soon",
               reason: "El piloto no habilita estas acciones.",
             },
           ]}
@@ -502,7 +503,7 @@ export function ChildEipdHistory({
                 },
                 {
                   action: "Confirmar o activar EIPD",
-                  state: "blocked",
+                  state: "soon",
                   reason: "Registrar una versión no habilita estas acciones.",
                 },
               ]}
@@ -878,7 +879,7 @@ export function ChildEipdHistory({
                     },
                     {
                       action: "Confirmar o activar EIPD",
-                      state: "blocked",
+                      state: "soon",
                       reason:
                         "Ni una revisión ni Acepta el documento habilitan estas acciones. La consulta histórica no verifica la vigencia del material actual.",
                     },
