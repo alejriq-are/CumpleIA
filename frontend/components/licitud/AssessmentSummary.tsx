@@ -326,12 +326,12 @@ export function AssessmentSummary({
         {list("Completar", completion)}
       </div>
       {documents && (
-        <section aria-label="Esperando a otras personas" className="space-y-2">
-          <h3 className="font-semibold">Esperando a otras personas</h3>
+        <section aria-label="Estado de los documentos registrados" className="space-y-2">
+          <h3 className="font-semibold">Estado de los documentos registrados</h3>
           <p className="text-sm">
             {waiting.length
-              ? `${waiting.length} documento${waiting.length === 1 ? "" : "s"} con una versión registrada sin revisión.`
-              : "Ninguna versión registrada espera revisión."}{" "}
+              ? `${waiting.length} documento${waiting.length === 1 ? "" : "s"} con una versión registrada sin revisión, a la espera de otra persona.`
+              : "Última versión de cada documento y quién puede actuar sobre ella."}{" "}
             Registrar o revisar una versión no activa nada.
           </p>
           <ul className="divide-y rounded border">{documents.map(documentRow)}</ul>
