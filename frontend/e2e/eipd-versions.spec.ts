@@ -465,6 +465,49 @@ test("consulta abre versiones recientes primero sin formulario de registro", asy
   expect(await page.evaluate(() => (window as any).posts.length)).toBe(0);
 });
 
+test("el recorrido de la versión muestra el estado de cada paso y lleva al bloque", async ({
+  page,
+}) => {
+  await setup(page, "success", { consultationOnly: true });
+  await seedVersions(page);
+  await page.getByRole("button", { name: "Actualizar lista de versiones" }).click();
+  await page.getByRole("button", { name: "Consultar versión EIPD 2", exact: true }).click();
+  const journey = page.getByTestId("version-journey");
+  await expect(journey.getByRole("listitem")).toHaveCount(4);
+  await expect(journey.getByRole("listitem").nth(0)).toContainText("1. Registro");
+  // Sin revisión: falta; la decisión espera a la revisión; la confirmación no está disponible.
+  await expect(journey.getByRole("listitem").nth(1)).toContainText("2. Revisión");
+  await expect(journey.getByRole("listitem").nth(1)).toContainText("Falta");
+  await expect(journey.getByRole("listitem").nth(2)).toContainText("Después de la revisión");
+  await expect(journey.getByRole("listitem").nth(3)).toContainText("Próximamente");
+  await journey.getByRole("button", { name: /2\. Revisión/ }).click();
+  await expect(page.locator("#version-revision")).toBeFocused();
+  await journey.getByRole("button", { name: /3\. Decisión/ }).click();
+  await expect(page.locator("#version-decision")).toBeFocused();
+  // Con una revisión favorable y sin decisión, el paso siguiente es la decisión.
+  await page.evaluate(() => {
+    const w = window as any;
+    const original = w.fetch;
+    w.fetch = async (url: string, init: any = {}) => {
+      const res = await original(url, init);
+      if (typeof url === "string" && url.endsWith("/review-state")) {
+        const body = await res.json();
+        body.reviews = [{ id: "r1", outcome: "favorable", sequence: 1 }];
+        return new Response(JSON.stringify(body), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return res;
+    };
+  });
+  await page.getByRole("button", { name: "Volver a versiones EIPD" }).click();
+  await page.getByRole("button", { name: "Consultar versión EIPD 2", exact: true }).click();
+  await expect(journey.getByRole("listitem").nth(1)).toContainText("Favorable");
+  await expect(journey.getByRole("listitem").nth(2)).toContainText("Falta");
+  expect(await page.evaluate(() => (window as any).posts.length)).toBe(0);
+});
+
 for (const mode of ["decision-conflict", "decision-missing"]) {
   test(`decisión sobre versión exacta conserva el formulario y recupera la solicitud (${mode})`, async ({
     page,

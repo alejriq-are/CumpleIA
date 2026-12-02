@@ -306,6 +306,12 @@ test("consulta decisiones de Base y fundamento en la versión exacta", async ({ 
   await setup(page, "review");
   await page.getByRole("button", { name: "Consultar versiones de Base y fundamento" }).click();
   await page.getByRole("button", { name: "Consultar versión de Base y fundamento 1" }).click();
+  const journey = page.getByTestId("version-journey");
+  await expect(journey.getByRole("listitem")).toHaveCount(4);
+  await expect(journey.getByRole("listitem").nth(1)).toContainText("2. Revisión");
+  await expect(journey.getByRole("listitem").nth(3)).toContainText("Próximamente");
+  await journey.getByRole("button", { name: /3\. Decisión/ }).click();
+  await expect(page.locator("#version-decision")).toBeFocused();
   await page.getByText("Decisión de la organización", { exact: true }).click();
   await page.getByRole("button", { name: "Consultar decisiones y facultades" }).click();
   await expect(
