@@ -85,7 +85,7 @@ test("navegación real API/PostgreSQL: guardar, recargar y recuperar contexto y 
     .getByLabel("Fundamento sobre infancia y adolescencia", { exact: true })
     .fill("[FICTICIA] Alcance con menores");
   await main.getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.").check();
-  await main.getByRole("button", { name: "Guardar determinación", exact: true }).click();
+  await page.getByTestId("step-save").click();
   await expect(
     main.getByText("Determinación guardada en el servidor.", { exact: true })
   ).toBeVisible();
@@ -93,7 +93,7 @@ test("navegación real API/PostgreSQL: guardar, recargar y recuperar contexto y 
   await main
     .getByRole("textbox", { name: "Fundamento", exact: true })
     .fill("[FICTICIA] Navegación conectada persistente");
-  await main.getByRole("button", { name: "Guardar borrador", exact: true }).click();
+  await page.getByTestId("step-save").click();
   await expect(
     main.getByText(/Borrador guardado. Los cambios se guardaron correctamente/)
   ).toBeVisible();

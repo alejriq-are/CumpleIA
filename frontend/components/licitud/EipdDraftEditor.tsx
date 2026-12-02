@@ -1,5 +1,5 @@
 "use client";
-import { useSectionSaver } from "@/components/navigation/section-savers";
+import { useHasSaveBar, useSectionSaver } from "@/components/navigation/section-savers";
 import { useWorkState, type WorkReporter } from "@/components/navigation/work-unit-state";
 import type { RiskEvaluation, Annex } from "@/lib/api/assessment-support";
 import { eipdStepLabels } from "@/lib/licitud/eipd-steps";
@@ -202,6 +202,7 @@ export function EipdDraftEditor({
     }
   }
   const disabled = readOnly || row?.status !== "borrador" || busy || uncertain || versionLock;
+  const hasBar = useHasSaveBar();
   useSectionSaver(
     "eipd:1-borrador",
     !readOnly && row?.status === "borrador"
@@ -356,8 +357,8 @@ export function EipdDraftEditor({
                   {documentLabels.editionHelp}
                 </p>
                 <p className="text-sm">
-                  Guardar borrador EIPD actualiza este documento de la evaluación seleccionada; no
-                  registra otra versión ni una revisión documental.
+                  {hasBar ? "Guardar" : "Guardar borrador EIPD"} actualiza este documento de la
+                  evaluación seleccionada; no registra otra versión ni una revisión documental.
                 </p>
                 <EipdDocumentFields
                   value={doc}
@@ -380,8 +381,9 @@ export function EipdDraftEditor({
                   />
                 </label>
                 <p className="text-sm text-slate-700">
-                  Guardar borrador EIPD conserva los campos de los siete pasos en el servidor.
-                  Puedes guardar un análisis incompleto; consulta sus pendientes en el diagnóstico.
+                  {hasBar ? "Guardar" : "Guardar borrador EIPD"} conserva los campos de los siete
+                  pasos en el servidor. Puedes guardar un análisis incompleto; consulta sus
+                  pendientes en el diagnóstico.
                 </p>
                 <SaveFeedback
                   error={error}
@@ -399,7 +401,7 @@ export function EipdDraftEditor({
                 >
                   Ver vista previa EIPD
                 </button>
-                {!readOnly && row?.status === "borrador" && (
+                {!readOnly && row?.status === "borrador" && !hasBar && (
                   <button type="submit" className="rounded bg-blue-800 px-4 py-2 text-white">
                     {busy ? "Guardando EIPD…" : "Guardar borrador EIPD"}
                   </button>

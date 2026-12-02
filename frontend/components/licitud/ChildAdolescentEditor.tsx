@@ -1,5 +1,5 @@
 "use client";
-import { useSectionSaver } from "@/components/navigation/section-savers";
+import { useHasSaveBar, useSectionSaver } from "@/components/navigation/section-savers";
 import { useWorkState, type WorkReporter } from "@/components/navigation/work-unit-state";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api/client";
@@ -219,6 +219,7 @@ export function ChildAdolescentEditor({
       setBusy(false);
     }
   }
+  const hasBar = useHasSaveBar();
   useSectionSaver(
     "infancia",
     !readOnly && row?.status === "borrador"
@@ -494,9 +495,11 @@ export function ChildAdolescentEditor({
                 Añadir evidencia
               </button>
               <div className="flex flex-wrap gap-3">
-                <button className="rounded bg-blue-700 px-4 py-2 text-white" type="submit">
-                  Guardar documento
-                </button>
+                {!hasBar && (
+                  <button className="rounded bg-blue-700 px-4 py-2 text-white" type="submit">
+                    Guardar documento
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={!row.child_adolescent_assessment}

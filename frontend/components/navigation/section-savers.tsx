@@ -102,6 +102,12 @@ export function useSectionSavers() {
   return useContext(SectionSaverContext);
 }
 
+// Hay barra común de guardado (espacio conectado). Entonces el formulario no repite su botón
+// de guardar; sin proveedor (pantallas antiguas y pruebas aisladas) conserva el suyo.
+export function useHasSaveBar() {
+  return useContext(SectionSaverContext) !== null;
+}
+
 // Los formularios registran su guardado. `saver` null = no hay nada que guardar aquí
 // (solo consulta, evaluación no editable). Sin proveedor (pantallas antiguas) no hace nada.
 export function useSectionSaver(key: string, saver: SectionSaver | null) {
