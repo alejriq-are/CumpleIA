@@ -121,7 +121,7 @@ const cell = (p: number, i: number) =>
   }`;
 async function fillRisk(page: Page) {
   await page
-    .getByLabel("R1 — Daño potencial a las personas", { exact: true })
+    .getByLabel("R1 — Impacto en las personas", { exact: true })
     .fill("[FICTICIA] Exposición de información y pérdida de control");
   await page.getByRole("button", { name: cell(2, 3), exact: true }).click();
   await page
@@ -138,7 +138,7 @@ test("conserva valoración fundamentada y la recupera sin presumir residual veri
   expect(writes[0].analysis.risks[0].residual.probability).toBeNull();
   expect(writes[0].analysis.controls[0].status).toBe("propuesta");
   await page.evaluate(() => (window as any).show());
-  await expect(page.getByLabel("R1 — Daño potencial a las personas", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("R1 — Impacto en las personas", { exact: true })).toHaveValue(
     /pérdida de control/
   );
 });
@@ -197,9 +197,9 @@ for (const failure of ["denied", "unknown", "mismatch"]) {
     await expect(page.getByRole("alert")).toContainText(
       failure !== "denied" ? "Resultado incierto" : "sin permiso"
     );
-    await expect(
-      page.getByLabel("R1 — Daño potencial a las personas", { exact: true })
-    ).toHaveValue(/Exposición/);
+    await expect(page.getByLabel("R1 — Impacto en las personas", { exact: true })).toHaveValue(
+      /Exposición/
+    );
     expect(writes).toHaveLength(1);
     await expect(page.getByRole("status")).toHaveCount(0);
     if (failure !== "denied")

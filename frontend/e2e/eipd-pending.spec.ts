@@ -22,7 +22,7 @@ test("saved pending content identifies missing fields and provides section actio
     })
   ).toBeVisible();
   await expect(
-    page.getByText("R1: Falta describir el daño potencial a las personas.", { exact: true })
+    page.getByText("R1: Falta describir el impacto en las personas.", { exact: true })
   ).toBeVisible();
   await page.getByRole("button", { name: "Completar alcance", exact: true }).first().click();
   await expect(page.locator("#destination")).toHaveText("scope");

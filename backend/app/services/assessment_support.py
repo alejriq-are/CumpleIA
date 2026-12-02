@@ -140,7 +140,7 @@ def evaluate(analysis: RiskMethodology, document: dict, annexes=()):
                 or not rating.harm.strip()
             ):
                 conflict(
-                    "Toda valoracion exige horizonte, dano a las personas y fundamento"
+                    "Toda valoracion exige horizonte, impacto en las personas y fundamento"
                 )
         if level(rating.residual) != "sin_resolver":
             linked = [m for m in measures if risk_id in m.get("risk_ids", [])]

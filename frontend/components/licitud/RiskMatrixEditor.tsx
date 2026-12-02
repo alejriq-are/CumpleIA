@@ -240,7 +240,8 @@ export function RiskMatrixEditor(props: Props) {
       <div className="min-w-0 space-y-3">
         <h3 className="rounded bg-blue-100 p-2 font-semibold">Riesgo {risk.risk_id}</h3>
         <TextField
-          label={`${risk.risk_id} — Daño potencial a las personas`}
+          help="Describe el daño que podrían sufrir las personas si el riesgo ocurre. Es el texto que respalda el nivel de impacto que elijas en la matriz."
+          label={`${risk.risk_id} — Impacto en las personas`}
           value={risk.harm}
           onChange={(harm) => props.onRisk(index, { ...risk, harm })}
         />

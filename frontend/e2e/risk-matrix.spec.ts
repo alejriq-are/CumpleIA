@@ -171,7 +171,7 @@ test("un clic coloca el riesgo, actualiza sus chips y se guarda con la misma for
   );
   await expect(chips(page, "R1")).toContainText("1. Alto");
   await expect(page.getByTestId("chosen-level")).toHaveText("Alto");
-  await page.getByLabel("R1 — Daño potencial a las personas", { exact: true }).fill("[FICTICIA] x");
+  await page.getByLabel("R1 — Impacto en las personas", { exact: true }).fill("[FICTICIA] x");
   await page
     .getByLabel("R1 — Inherente, antes de controles — Fundamento", { exact: true })
     .fill("[FICTICIA] y");

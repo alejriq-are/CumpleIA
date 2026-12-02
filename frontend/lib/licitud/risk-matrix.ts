@@ -20,7 +20,7 @@ export const stages: {
     n: 1,
     short: "Inherente",
     label: "Inherente, antes de controles",
-    help: "Riesgo antes de controles: valora la probabilidad del suceso y el daño a las personas sin atribuir eficacia a las medidas propuestas.",
+    help: "Riesgo antes de controles: valora la probabilidad del suceso y el impacto en las personas sin atribuir eficacia a las medidas propuestas.",
   },
   {
     key: "projected",
