@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useRef, useState } from "react";
 import { PrototypeDrawer } from "./PrototypeDrawer";
+import { documentIdentity, documentOfSection } from "@/lib/licitud/document-identity";
 import { workStatusLabels, type WorkUnit } from "./work-units";
 export function ConnectedPendingSummary({
   units,
@@ -124,34 +125,49 @@ export function ConnectedPendingSummary({
           </p>
         ) : (
           <ul className="space-y-4">
-            {units.map((unit) => (
-              <li key={unit.id} className="break-words rounded border p-3">
-                <h3 className="font-bold">{unit.label}</h3>
-                <p className="whitespace-normal">{describe(unit)}</p>
-                <p>{workStatusLabels[unit.state.status]}</p>
-                <p>
-                  {unit.origin === "temporary"
-                    ? "Preparación temporal: se registra mediante una nueva versión documental."
-                    : "Formulario: utiliza su acción de guardado correspondiente."}
-                </p>
-                <p>Destino: {destinationLabel(unit)}</p>
-                <button
-                  id={`pending-link-${unit.id}`}
-                  type="button"
-                  disabled={busy}
-                  className="mt-2 rounded border border-blue-700 p-3 font-semibold text-blue-900 disabled:opacity-50"
-                  onClick={() => {
-                    returnUnit.current = unit.id;
-                    if (changesContext(unit)) {
-                      cancelOpen();
-                      setSelected(unit);
-                    } else void navigate(unit);
-                  }}
+            {units.map((unit) => {
+              const doc = documentOfSection(unit.location.section);
+              const identity = doc ? documentIdentity[doc] : null;
+              return (
+                <li
+                  key={unit.id}
+                  className={`break-words rounded border p-3 ${identity ? `border-l-8 ${identity.stripe}` : ""}`}
                 >
-                  Ir a {unit.label}
-                </button>
-              </li>
-            ))}
+                  {identity && (
+                    <p
+                      data-testid="pending-document"
+                      className={`mb-1 inline-block rounded border px-2 py-1 text-sm font-semibold ${identity.chip}`}
+                    >
+                      Documento: {identity.name}
+                    </p>
+                  )}
+                  <h3 className="font-bold">{unit.label}</h3>
+                  <p className="whitespace-normal">{describe(unit)}</p>
+                  <p>{workStatusLabels[unit.state.status]}</p>
+                  <p>
+                    {unit.origin === "temporary"
+                      ? "Preparación temporal: se registra mediante una nueva versión documental."
+                      : "Formulario: utiliza su acción de guardado correspondiente."}
+                  </p>
+                  <p>Destino: {destinationLabel(unit)}</p>
+                  <button
+                    id={`pending-link-${unit.id}`}
+                    type="button"
+                    disabled={busy}
+                    className="mt-2 rounded border border-blue-700 p-3 font-semibold text-blue-900 disabled:opacity-50"
+                    onClick={() => {
+                      returnUnit.current = unit.id;
+                      if (changesContext(unit)) {
+                        cancelOpen();
+                        setSelected(unit);
+                      } else void navigate(unit);
+                    }}
+                  >
+                    Ir a {unit.label}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         )}
       </PrototypeDrawer>

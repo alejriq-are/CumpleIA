@@ -26,7 +26,7 @@ test.beforeAll(async () => {
     const policy={policy:{policy_schema_version:1,policy_reference:"m3-t1-infancia-pruebas-negativas-v1",sources_status:"pendiente",acceptance_status:"pendiente",activation:"deshabilitada",allowed_decisions:["requiere_cambios","no_continuar"],global_policy_identity:{policy_version:1,policy_reference:"PRUEBA: politica global",policy_hash:"d".repeat(64)}},policy_hash:"e".repeat(64),authorizes_action:false,can_confirm:false};
     function resolution(version=1){return {id:"b0000000-0000-0000-0000-"+String(version).padStart(12,"0"),organization_id:id,treatment_id:id,assessment_id:id,version,resolution_binding_version:4,stored_coverage:"contexto_v4",data_kind:"ficticios",document:{schema_version:1,document_reference:"PRUEBA: resolucion "+version,document_version:"1",notes:"PRUEBA: parcial"},context_snapshot:{context_schema_version:4,organization_id:id,treatment_id:id,assessment_id:id,child_adolescent_assessment:{assessment:{schema_version:1}}},document_hash:"a".repeat(64),context_hash:"b".repeat(64),child_material_hash:"c".repeat(64),created_by:id,created_at:"2026-10-16T10:00:00Z",authorizes_action:false,can_confirm:false};}
     function review(row=resolution(),decision="requiere_cambios",n=1){return {...row,id:"c0000000-0000-0000-0000-"+String(n).padStart(12,"0"),response_schema_version:4,resolution_id:row.id,decision,rationale:"PRUEBA: faltan evidencias",review_reference:"PRUEBA: revision",policy_snapshot:policy.policy,policy_hash:policy.policy_hash,review_context_metadata:{metadata_schema_version:3,resolution_binding_version:4,context_schema_version:4,child_coverage:"contexto_v4",document_hash:row.document_hash,context_hash:row.context_hash,child_material_hash:row.child_material_hash,policy_hash:policy.policy_hash}};}
-    const demo=window.demo={calls:[],mode:"ok",release:null,status:"borrador",rows:[resolution()],events:[],policy};
+    const demo=window.demo={calls:[],mode:"ok",release:null,status:"borrador",rows:[resolution()],events:[],accepted:[],policy};
     window.fetch=async(url,options)=>{
       demo.calls.push({url,options});
       if(options.method==="POST"){
@@ -54,7 +54,7 @@ test.beforeAll(async () => {
     const load=async()=>({policy:await childEipdApi.policy(scope),resolutions:await childEipdApi.list(scope),status:demo.status});
     const create=draft=>childEipdApi.create(scope,draft),reviews=row=>childEipdApi.reviews(scope,row),saveReview=(row,decision,rationale,reference)=>childEipdApi.review(scope,row,decision,rationale,reference);
     const root=createRoot(document.getElementById("root"));
-    window.mount=(options={})=>{demo.status=options.confirmed?"confirmado":"borrador";root.render(React.createElement(ChildEipdHistory,{load,create,reviews,review:saveReview,readOnly:options.readOnly??false,view:options.view??"all"}));};
+    window.mount=(options={})=>{demo.status=options.confirmed?"confirmado":"borrador";root.render(React.createElement(ChildEipdHistory,{load,create,reviews,review:saveReview,readOnly:options.readOnly??false,view:options.view??"all",...(options.acceptances?{acceptances:async()=>demo.accepted,organizationAcceptance:()=>React.createElement("p",null,"Aceptación simulada")}:{})}));};
     window.contract=(mutation)=>{const p=structuredClone(policy),r=resolution(),v=review(r);mutation({p,r,v});try{validatePolicy(p);validateResolution(r,scope);validateReview(v,scope,r);return null;}catch(error){return error.status??error.message;}};
     window.api={scope,childEipdApi,resolution};
 
@@ -1064,4 +1064,46 @@ test("10B copia explica origen temporal y requiere nueva vista previa", async ({
     page.getByText(/Revisa nuevamente la vista previa antes de registrar otra versión/)
   ).toBeVisible();
   expect(await posts(page)).toHaveLength(0);
+});
+
+test("2c-2b franja del recorrido de la versión de infancia", async ({ page }) => {
+  await mount(page, { view: "review", acceptances: true });
+  await enable(page);
+  await select(page);
+  const journey = page.getByTestId("version-journey");
+  await expect(journey.getByRole("listitem")).toHaveCount(4);
+  await expect(journey.getByRole("listitem").nth(0)).toContainText("2026-10-16");
+  await expect(journey.getByRole("listitem").nth(1)).toContainText("Falta");
+  await expect(journey.getByRole("listitem").nth(2)).toContainText("Después de la revisión");
+  await expect(journey.getByRole("listitem").nth(3)).toContainText("Próximamente");
+  // Registrar una revisión actualiza el paso 2 sin recargar.
+  await fillReview(page);
+  await page.getByLabel("Resultado de la revisión documental").selectOption("requiere_cambios");
+  await page.getByRole("button", { name: "Registrar revisión ficticia" }).click();
+  await expect(journey.getByRole("listitem").nth(1)).toContainText("Requiere cambios");
+  await expect(journey.getByRole("listitem").nth(2)).toContainText("Falta");
+  // Los pasos de Revisión y Decisión llevan a su bloque; Registro y Confirmación son solo texto.
+  await expect(journey.getByRole("button")).toHaveCount(2);
+  await journey.getByRole("button", { name: /3\. Decisión/ }).click();
+  await expect(page.getByLabel("Tipo de actuación", { exact: true })).toHaveValue("decision");
+  await journey.getByRole("button", { name: /2\. Revisión/ }).click();
+  await expect(page.getByLabel("Tipo de actuación", { exact: true })).toHaveValue("revision");
+});
+test("2c-2b la franja de infancia muestra la decisión de la organización y sin decisiones no pide botón", async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    (window as any).demo.accepted = [{ decision: "acepta", created_at: "2026-10-17T10:00:00Z" }];
+  });
+  await mount(page, { view: "review", acceptances: true });
+  await select(page);
+  await expect(page.getByTestId("version-journey").getByRole("listitem").nth(2)).toContainText(
+    "Acepta"
+  );
+  // Sin la función de decisión de la organización, el paso 3 no es un botón.
+  await mount(page, { view: "review" });
+  await select(page);
+  await expect(
+    page.getByTestId("version-journey").getByRole("button", { name: /3\. Decisión/ })
+  ).toHaveCount(0);
 });

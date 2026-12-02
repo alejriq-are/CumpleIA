@@ -120,6 +120,16 @@ function acceptance(v: Acceptance, s: ChildScope, r: ChildResolution) {
   return v;
 }
 export const organizationAcceptanceApi = {
+  // Solo las decisiones de la organización sobre una versión (lectura para el recorrido).
+  events: async (s: ChildScope, r: ChildResolution) => {
+    const events = await apiFetch<Acceptance[]>(path(s) + `/resolutions/${r.id}/events`, {
+      ...s,
+      cache: "no-store",
+    });
+    valid(Array.isArray(events));
+    events.forEach((v) => acceptance(v, s, r));
+    return events;
+  },
   load: async (s: ChildScope, r: ChildResolution) => {
     const [state, events] = await Promise.all([
       apiFetch<AuthorityState>(path(s) + "/authority", { ...s, cache: "no-store" }),
