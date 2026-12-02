@@ -97,13 +97,13 @@ export function ExpedienteFunctions({
       {history && subjects.length > 0 && (
         <div className="overflow-x-auto">
           <table
-            className="w-full min-w-[56rem] table-fixed text-left text-sm"
+            className="w-full min-w-[64rem] table-fixed text-left text-sm"
             data-testid="functions-matrix"
           >
             <caption className="sr-only">Funciones por persona y documento</caption>
             <thead>
               <tr>
-                <th scope="col" className="w-48 pr-3">
+                <th scope="col" className="w-64 pr-3">
                   Persona
                 </th>
                 {functionDocs.flatMap((d) =>
@@ -153,6 +153,12 @@ export function ExpedienteFunctions({
             </tbody>
           </table>
         </div>
+      )}
+      {history && subjects.length > 0 && (
+        <p className="text-sm" data-testid="functions-legend">
+          «—»: sin facultad. «Vigente»: la tiene hoy. «Revocada» o «Vencida»: la tuvo y ya no. «No
+          disponible»: no se pudo consultar esa columna; no significa que falte la facultad.
+        </p>
       )}
       <p className="text-sm" data-testid="functions-child-note">
         Infancia y adolescencia tiene su propio circuito: su revisión se otorga aquí, con los demás

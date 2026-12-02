@@ -756,9 +756,7 @@ test("Documentos guardados distingue EIPD, Base y fundamento e Infancia", async 
   await expect(selector.getByText("Consultas de solo lectura")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
-test("Resumen muestra Esperando a otras personas con el estado de cada documento", async ({
-  page,
-}) => {
+test("Resumen muestra el estado de cada documento", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   const vid = "11111111-1111-4111-8111-111111111111";
   await page.route("**/eipd-versions/v1", async (route) => {
@@ -787,8 +785,10 @@ test("Resumen muestra Esperando a otras personas con el estado de cada documento
   });
   await legal(page);
   await section(page, "Resumen de la evaluación");
-  const waiting = main(page).getByRole("region", { name: "Esperando a otras personas" });
-  await expect(waiting).toContainText("1 documento con una versión registrada sin revisión.");
+  const waiting = main(page).getByRole("region", { name: "Estado de los documentos registrados" });
+  await expect(waiting).toContainText(
+    "1 documento con una versión registrada sin revisión, a la espera de otra persona."
+  );
   await expect(waiting).toContainText("EIPD");
   await expect(waiting).toContainText("Versión 2 · esperando revisión de otra persona");
   await expect(waiting.getByText("Sin versiones registradas")).toHaveCount(2);
@@ -1061,7 +1061,9 @@ for (const c of dutyCases) {
     );
     await legal(page);
     await section(page, "Resumen de la evaluación");
-    const waiting = main(page).getByRole("region", { name: "Esperando a otras personas" });
+    const waiting = main(page).getByRole("region", {
+      name: "Estado de los documentos registrados",
+    });
     await expect(waiting.getByTestId("duty-eipd")).toContainText(c.expected);
     await expect(waiting.getByTestId("duty-base")).toHaveCount(0);
   });
@@ -1105,6 +1107,9 @@ test("Funciones de este expediente: matriz vacía y otorgamiento a EIPD y Base e
       .every((c) => c.body.reason === "[FICTICIA] Designación de prueba")
   ).toBe(true);
   const matrix = region.getByTestId("functions-matrix");
+  await expect(region.getByTestId("functions-legend")).toContainText(
+    "«No disponible»: no se pudo consultar"
+  );
   const row = matrix.getByRole("row").filter({ hasText: "revisora.prueba@example.test" });
   await expect(row.getByRole("cell", { name: "Vigente" })).toHaveCount(5);
   const child = calls.filter(
@@ -2577,9 +2582,9 @@ for (const scenario of [
     };
     await legal(page);
     const group = main(page).getByTestId("availability-panel");
-    await stageTab(page, "EIPD: disponibilidad").click();
+    await stageTab(page, "Completar EIPD · Bloqueada").click();
     await expect(group).toContainText(scenario.reason);
-    await expect(group.getByRole("heading", { name: "EIPD: disponibilidad" })).toBeFocused();
+    await expect(group.getByRole("heading", { name: "Completar EIPD · Bloqueada" })).toBeFocused();
     await expect(
       main(page).getByRole("link", { name: "Tratamiento y alcance de la EIPD", exact: true })
     ).toHaveCount(0);
@@ -2612,7 +2617,7 @@ test("6B disponibilidad de cada tema depende de lo guardado y no del borrador", 
     .getByLabel("Fundamento sobre infancia y adolescencia", { exact: true })
     .fill("[FICTICIA] Sin guardar");
   const childGroup = main(page).getByTestId("availability-panel");
-  await stageTab(page, "Infancia y adolescencia: disponibilidad").click();
+  await stageTab(page, "Infancia y adolescencia · Bloqueada").click();
   await expect(childGroup).toContainText("Pendiente de analizar");
   await expect(
     childGroup.getByRole("link", { name: "Completar infancia y adolescencia", exact: true })
@@ -2644,7 +2649,7 @@ test("6B cargar y fallar la consulta no se presentan como No corresponde", async
   await querySaved(page).click();
   await expect.poll(() => !!releaseApplicability).toBe(true);
   const group = main(page).getByTestId("availability-panel");
-  await stageTab(page, "EIPD: disponibilidad").click();
+  await stageTab(page, "Completar EIPD · Bloqueada").click();
   await expect(group).toContainText("Consultando la determinación guardada");
   await expect(
     group.getByRole("link", { name: "Tratamiento y alcance de la EIPD", exact: true })
@@ -2667,14 +2672,14 @@ for (const width of [1280, 390, 320]) {
     if (width < 768) {
       await page.getByRole("button", { name: "Secciones", exact: true }).click();
       const drawer = page.getByRole("dialog", { name: "Secciones del módulo", exact: true });
-      await expect(drawer).toContainText("Infancia y adolescencia: disponibilidad");
+      await expect(drawer).toContainText("Infancia y adolescencia · Bloqueada");
       await expect(drawer).toContainText("Pendiente de analizar");
       await drawer.getByText(/La determinación guardada está/).scrollIntoViewIfNeeded();
       await expect(
         drawer.getByRole("button", { name: "Completar infancia y adolescencia", exact: true })
       ).toHaveCount(0);
     } else {
-      await stageTab(page, "Infancia y adolescencia: disponibilidad").click();
+      await stageTab(page, "Infancia y adolescencia · Bloqueada").click();
       await expect(main(page).getByTestId("availability-panel")).toContainText(
         "Pendiente de analizar"
       );
@@ -4615,12 +4620,10 @@ test("una etapa no disponible explica en el área de trabajo y no deja la pantal
   await expect(
     main(page).getByRole("heading", { name: "Resumen de la evaluación", exact: true })
   ).toBeVisible();
-  await stageTab(page, "EIPD: disponibilidad").click();
+  await stageTab(page, "Completar EIPD · Bloqueada").click();
   const panel = main(page).getByTestId("availability-panel");
-  await expect(panel.getByRole("heading", { name: "EIPD: disponibilidad" })).toBeVisible();
-  await expect(panel).toContainText(
-    "Se habilita cuando la determinación guardada dice «Corresponde»"
-  );
+  await expect(panel.getByRole("heading", { name: "Completar EIPD · Bloqueada" })).toBeVisible();
+  await expect(panel).toContainText("no hay nada que completar aquí y no se pierde ningún dato");
   await expect(
     main(page).getByRole("heading", { name: "Resumen de la evaluación", exact: true })
   ).toBeHidden();

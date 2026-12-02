@@ -534,7 +534,7 @@ export function ConnectedWorkspace({
                 ? [
                     {
                       label: "Completar EIPD",
-                      availabilityLabel: "EIPD: disponibilidad",
+                      availabilityLabel: "Completar EIPD · Bloqueada",
                       reason: eipdReason,
                       items: eipdReason
                         ? []
@@ -542,7 +542,7 @@ export function ConnectedWorkspace({
                     },
                     {
                       label: "Infancia y adolescencia",
-                      availabilityLabel: "Infancia y adolescencia: disponibilidad",
+                      availabilityLabel: "Infancia y adolescencia · Bloqueada",
                       reason: infanciaReason,
                       items: infanciaReason
                         ? []
@@ -1315,10 +1315,7 @@ function AvailabilityPanel({
       </h2>
       <p>{availabilityAbout[group.label]}</p>
       <p role="status">{group.reason}</p>
-      <p>
-        Se habilita cuando la determinación guardada dice «Corresponde» para este tema. Mientras
-        tanto no hay nada que completar aquí y no se pierde ningún dato.
-      </p>
+      <p>Mientras tanto no hay nada que completar aquí y no se pierde ningún dato.</p>
       <button type="button" onClick={onDetermine}>
         Ir a Determinar aplicabilidad
       </button>
