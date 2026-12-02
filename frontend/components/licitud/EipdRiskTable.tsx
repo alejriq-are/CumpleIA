@@ -162,7 +162,7 @@ export function EipdRiskTable({
             </h4>
             <dl className="grid gap-3 md:grid-cols-2">
               <Description title="Descripción del riesgo">{text(risk.description)}</Description>
-              <Description title="Daño potencial a las personas">
+              <Description title="Impacto en las personas">
                 {text(rating?.harm, text(risk.impact_analysis))}
               </Description>
               <Description title="Frecuencia y exposición">

@@ -100,7 +100,7 @@ export const documentFields: Fields = {
       },
       impact_analysis: {
         label: "Análisis de impacto",
-        help: "Explica el daño potencial a las personas y sus derechos. Ejemplo ficticio: la divulgación de datos de contacto podría exponer a una persona a contactos no deseados.",
+        help: "Explica el impacto en las personas y sus derechos. Ejemplo ficticio: la divulgación de datos de contacto podría exponer a una persona a contactos no deseados.",
       },
       initial_assessment_analysis: {
         label: "Análisis del riesgo inicial",

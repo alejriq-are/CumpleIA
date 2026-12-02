@@ -290,7 +290,7 @@ test("crea borrador, abre y guarda LIA y recupera el historial sin activar EIPD"
       exact: true,
     });
     await support
-      .getByLabel("R1 — Daño potencial a las personas", { exact: true })
+      .getByLabel("R1 — Impacto en las personas", { exact: true })
       .fill("[FICTICIA] Exposición y pérdida de control");
     await support
       .getByRole("button", {
@@ -830,7 +830,7 @@ test("valoración y anexo pendientes se conservan entre pasos EIPD y pestañas",
   await page.getByRole("tab", { name: "Completar datos", exact: true }).click();
   await page.getByRole("button", { name: "Documentar EIPD", exact: true }).click();
   await page.getByRole("button", { name: "4. Valorar riesgos", exact: true }).click();
-  const harm = page.getByLabel("R1 — Daño potencial a las personas", { exact: true });
+  const harm = page.getByLabel("R1 — Impacto en las personas", { exact: true });
   await harm.fill("[FICTICIA] Borrador de valoración conservado");
   await page.getByRole("button", { name: "5. Medidas de mitigación", exact: true }).click();
   await page.getByRole("button", { name: "Anexos de respaldo", exact: true }).click();

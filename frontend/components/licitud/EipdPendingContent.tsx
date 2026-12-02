@@ -70,7 +70,7 @@ export function EipdPendingContent({
                   (missing && specific[issue.field]
                     ? specific[issue.field]
                     : riskDamage && missing
-                      ? "Falta describir el daño potencial a las personas."
+                      ? "Falta describir el impacto en las personas."
                       : issue.code === "finalidad_distinta"
                         ? "La finalidad del documento difiere del alcance guardado; revisa su correspondencia."
                         : issue.code === "alcance_rat_discordante"
