@@ -1,9 +1,14 @@
 export type DocumentCapability = {
   action: string;
-  state: "available" | "blocked" | "pending";
+  state: "available" | "blocked" | "pending" | "soon";
   reason: string;
 };
-const states = { available: "Disponible", blocked: "No disponible", pending: "Por comprobar" };
+const states = {
+  available: "Disponible",
+  blocked: "No disponible",
+  pending: "Por comprobar",
+  soon: "Próximamente",
+};
 export function DocumentCapabilities({
   object,
   actions,

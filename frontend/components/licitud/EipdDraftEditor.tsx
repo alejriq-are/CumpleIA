@@ -470,15 +470,15 @@ export function EipdDraftEditor({
                 },
                 {
                   action: "Registrar revisión o decisión documental",
-                  state: "blocked",
+                  state: "available",
                   reason:
-                    "Este circuito formal no está integrado para la EIPD general. Las actuaciones de infancia corresponden a una versión de infancia seleccionada.",
+                    "Se hace sobre una versión ya registrada, en Documentos guardados. Esta pantalla solo edita el borrador.",
                 },
                 {
                   action: "Confirmar o activar EIPD",
-                  state: "blocked",
+                  state: "soon",
                   reason:
-                    "El piloto mantiene ambas acciones bloqueadas, aunque se guarde el borrador.",
+                    "Guardar el borrador o registrar una versión no confirma ni activa la EIPD.",
                 },
               ]}
             />

@@ -32,8 +32,8 @@ type Item = { id: string; version: number; created_at?: string };
 type Decision = { sequence: number; outcome: string; reference?: string; created_at?: string };
 type DecisionInfo = { decisions?: unknown; historical_acceptance_reason?: unknown };
 const decisionLabels: Record<string, string> = {
-  requiere_cambios: "Decisión: requiere cambios",
-  rechaza: "Decisión: rechazada",
+  requiere_cambios: "Decisión de la organización: requiere cambios",
+  rechaza: "Decisión de la organización: rechazada",
 };
 const reviewLabels: Record<string, string> = {
   favorable: "favorable",
@@ -89,8 +89,16 @@ async function documentVersions(
   let text = "";
   if (!acceptedIsLatest) {
     const decision = lastOf(latestInfo?.decisions);
-    if (decision) text = decisionLabels[decision.outcome] ?? "Con decisión registrada";
-    else {
+    if (decision) {
+      text = decisionLabels[decision.outcome] ?? "Con decisión registrada";
+      const review = await apiFetch<{ reviews?: { outcome?: string }[] }>(
+        `${url(latest.id)}/review-state`,
+        { ...s, cache: "no-store" }
+      ).catch(() => null);
+      const last = Array.isArray(review?.reviews) ? review.reviews.at(-1) : undefined;
+      if (last)
+        text += `. Última revisión: ${reviewLabels[String(last.outcome)] ?? "con resultado"}`;
+    } else {
       const review = await apiFetch<{ reviews?: { outcome?: string }[] }>(
         `${url(latest.id)}/review-state`,
         { ...s, cache: "no-store" }
@@ -171,9 +179,13 @@ async function childDocument(s: StatusScope): Promise<CurrentVersionState> {
   const acceptedIsLatest = accepted?.version === item.version;
   let text = "";
   if (!acceptedIsLatest) {
-    if (latestEvent?.decision)
+    if (latestEvent?.decision) {
       text = decisionLabels[latestEvent.decision] ?? "Con decisión registrada";
-    else {
+      const reviews = await childReviewV2Api.events(s, item).catch(() => []);
+      const last = reviews[reviews.length - 1];
+      if (last)
+        text += `. Última revisión: ${reviewLabels[String(last.decision)] ?? "con resultado"}`;
+    } else {
       const reviews = await childReviewV2Api.events(s, item);
       const last = reviews[reviews.length - 1];
       const raw = String(last?.decision ?? "");

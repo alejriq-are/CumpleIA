@@ -948,7 +948,7 @@ test("10A versión histórica identifica referencia y limita revisión sin edita
   await enable(page);
   await fillReview(page);
   await expect(panel).toContainText("Registrar revisión documental: Disponible.");
-  await expect(panel).toContainText("Confirmar o activar EIPD: No disponible.");
+  await expect(panel).toContainText("Confirmar o activar EIPD: Próximamente.");
   const choices = await page
     .getByLabel("Resultado de la revisión documental")
     .locator("option")

@@ -83,7 +83,11 @@ export function LastVersionPanel({
                     {state.accepted.date && ` · el ${state.accepted.date}`}.
                   </p>
                 )}
-                <p className="text-sm">Hay {state.total} versión(es) registrada(s) en total.</p>
+                <p className="text-sm">
+                  {state.total === 1
+                    ? "Hay 1 versión registrada."
+                    : `Hay ${state.total} versiones registradas.`}
+                </p>
               </>
             )}
             <button
