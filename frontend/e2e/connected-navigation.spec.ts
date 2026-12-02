@@ -1268,6 +1268,59 @@ test("barra Anterior y Siguiente recorre las secciones y la guía explica la act
   await expect(page.getByTestId("connected-destination")).toContainText("Resumen de la evaluación");
   expect(errors).toEqual([]);
 });
+test("2c-2b «Ver última versión registrada» abre un panel de solo lectura desde el formulario", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legalEntry(page);
+  await section(page, "Base y fundamento");
+  const panel = main(page).getByTestId("last-version");
+  await expect(panel).toHaveCSS("border-left-width", "8px");
+  const open = panel.getByRole("button", { name: "Ver última versión registrada", exact: true });
+  await expect(open).toHaveAttribute("aria-expanded", "false");
+  await expect(panel.getByRole("button", { name: "Abrir en Documentos guardados" })).toHaveCount(0);
+  const writes = calls.filter((v) => v.method !== "GET").length;
+  await open.click();
+  await expect(panel).toContainText("Solo lectura");
+  await expect(panel).toContainText("Base y fundamento");
+  await expect(panel.getByTestId("last-version-none")).toBeVisible();
+  await panel.getByRole("button", { name: "Ocultar última versión registrada" }).click();
+  await expect(open).toHaveAttribute("aria-expanded", "false");
+  await open.click();
+  await panel.getByRole("button", { name: "Abrir en Documentos guardados" }).click();
+  await expect(main(page).getByTestId("document-banner")).toHaveAttribute("data-document", "base");
+  // Ver la última versión nunca escribe.
+  expect(calls.filter((v) => v.method !== "GET")).toHaveLength(writes);
+  expect(errors).toEqual([]);
+});
+test("2c-2b Historial y descargas repite la identidad de cada documento", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legalEntry(page);
+  await section(page, "Historial y descargas");
+  const list = main(page).getByTestId("historial-documents");
+  for (const [key, name] of [
+    ["eipd", "EIPD"],
+    ["base", "Base y fundamento"],
+    ["infancia", "Infancia y adolescencia"],
+  ]) {
+    const item = list.getByTestId(`historial-document-${key}`);
+    await expect(item).toContainText(name);
+    await expect(item).toContainText("Sin versiones registradas");
+    await expect(item).toHaveCSS("border-left-width", "8px");
+  }
+  expect(errors).toEqual([]);
+});
+test("2c-2b los avisos de cambios pendientes identifican el documento", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legalEntry(page);
+  await section(page, "Base y fundamento");
+  await main(page).getByRole("textbox", { name: "Fundamento", exact: true }).fill("[FICTICIA] x");
+  await page.getByRole("button", { name: /^Ver pendientes/ }).click();
+  const notice = page.getByTestId("pending-document");
+  await expect(notice).toHaveCount(1);
+  await expect(notice).toContainText("Documento: Base y fundamento");
+  expect(errors).toEqual([]);
+});
 test("la barra guarda la base y fundamento y «Guardar y continuar» avanza solo si se guardó", async ({
   page,
 }) => {

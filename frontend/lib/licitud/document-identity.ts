@@ -52,3 +52,11 @@ export function documentDutyText(doc: DocumentStatus): string | null {
   }
   return null;
 }
+
+// Documento al que pertenece una sección de la evaluación; null si la sección no es de uno.
+export function documentOfSection(section: string): DocumentKey | null {
+  if (section === "eipd") return "eipd";
+  if (section === "base") return "base";
+  if (section === "infancia" || section === "preparar") return "infancia";
+  return null;
+}

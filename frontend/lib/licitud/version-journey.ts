@@ -4,7 +4,8 @@ import type { VersionScope } from "@/lib/api/eipd-versions";
 // Estado de los pasos de una versión registrada (Registro → Revisión → Decisión →
 // Confirmación y activación). Solo lee: nunca registra, habilita ni decide nada. Si una
 // lectura falla el paso queda «sin consultar»; no se infiere.
-export type JourneyKind = "eipd" | "base";
+export type RemoteJourneyKind = "eipd" | "base";
+export type JourneyKind = RemoteJourneyKind | "child";
 export type StepState = "done" | "missing" | "waiting" | "unknown" | "locked";
 export type JourneyStep = {
   key: "registro" | "revision" | "decision" | "confirmacion";
@@ -24,6 +25,11 @@ const reviewOutcomes: Record<JourneyKind, Outcomes> = {
     requiere_cambios: "Requiere cambios",
     desfavorable: "Desfavorable",
   },
+  child: {
+    favorable: "Favorable",
+    requiere_cambios: "Requiere cambios",
+    no_continuar: "No continuar",
+  },
 };
 const decisionOutcomes: Outcomes = {
   acepta: "Acepta",
@@ -34,7 +40,7 @@ export type JourneyData = {
   reviews: { outcome: string }[] | null;
   decisions: { outcome: string }[] | null;
 };
-const root = (kind: JourneyKind, s: VersionScope) =>
+const root = (kind: RemoteJourneyKind, s: VersionScope) =>
   `/licitud/treatments/${encodeURIComponent(s.treatmentId)}/assessments/${encodeURIComponent(s.assessmentId)}/${
     kind === "eipd" ? "eipd-versions" : "base-fundamento-versions"
   }/v1`;
@@ -53,7 +59,7 @@ async function list(
   }
 }
 export async function loadJourney(
-  kind: JourneyKind,
+  kind: RemoteJourneyKind,
   versionId: string,
   s: VersionScope
 ): Promise<JourneyData> {

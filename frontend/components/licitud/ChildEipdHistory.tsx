@@ -8,6 +8,8 @@ import {
 import { DocumentCapabilities } from "./DocumentCapabilities";
 import { documentLabels } from "@/lib/licitud/document-labels";
 import { type ReactNode } from "react";
+import { JourneyStrip } from "./VersionJourney";
+import { journeySteps } from "@/lib/licitud/version-journey";
 import { EipdDocumentFields, EipdDocumentView } from "./EipdDocumentFields";
 import { useEffect, useId, useRef, useState } from "react";
 import { legalBases, type Assessment } from "@/lib/api/licitud";
@@ -42,6 +44,12 @@ type Props = {
   // Quién puede revisar esta versión (facultad expresa) y si puede concluir «favorable». Sin
   // esta consulta solo se ofrecen las conclusiones negativas, como en la política anterior.
   reviewAccess?: (resolution: ChildResolution) => Promise<ReviewAccess>;
+  // Decisiones de la organización sobre una versión, solo para el recorrido de la versión.
+  // `acceptanceRefresh` cambia cuando se registra una decisión y vuelve a leerlas.
+  acceptances?: (
+    resolution: ChildResolution
+  ) => Promise<{ decision: string; created_at: string }[]>;
+  acceptanceRefresh?: number;
   readOnly: boolean;
   view?: "all" | "prepare" | "review";
   onPrepare?: () => void;
@@ -78,6 +86,8 @@ export function ChildEipdHistory({
   reviewAccess,
   readOnly,
   organizationAcceptance,
+  acceptances,
+  acceptanceRefresh = 0,
   view = "all",
   onPrepare,
   onRecorded,
@@ -108,6 +118,8 @@ export function ChildEipdHistory({
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [selected, setSelected] = useState<ChildResolution | null>(null);
   const [events, setEvents] = useState<ReviewEvent[]>([]);
+  // Decisiones de la organización de la versión consultada; null = no se pudieron leer.
+  const [accepted, setAccepted] = useState<{ decision: string; created_at: string }[] | null>(null);
   const [access, setAccess] = useState<ReviewAccess>({
     canReview: true,
     canFavorable: false,
@@ -238,6 +250,23 @@ export function ChildEipdHistory({
       if (mounted.current && request === generation.current) setBusy(false);
     }
   }
+  const selectedId = selected?.id;
+  useEffect(() => {
+    if (!selected || !acceptances) {
+      setAccepted(null);
+      return;
+    }
+    let live = true;
+    setAccepted(null);
+    acceptances(selected)
+      .then((values) => live && setAccepted(values))
+      .catch(() => live && setAccepted(null));
+    return () => {
+      live = false;
+    };
+    // `acceptances` cambia de identidad con el contexto; la versión y el refresco fijan la lectura.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId, acceptanceRefresh]);
   const editable = Boolean(snapshot && snapshot.status === "borrador" && !readOnly && !uncertain);
   const registrationReason = busy
     ? "Hay una consulta o un registro en curso; espera su resultado."
@@ -781,6 +810,30 @@ export function ChildEipdHistory({
                     </button>
                   )}
                 </nav>
+                <JourneyStrip
+                  steps={journeySteps("child", selected.created_at, {
+                    reviews: events.map((event) => ({ outcome: event.decision })),
+                    decisions: acceptances
+                      ? accepted
+                        ? [...accepted]
+                            .sort((a, b) => a.created_at.localeCompare(b.created_at))
+                            .map((value) => ({ outcome: value.decision }))
+                        : null
+                      : [],
+                  })}
+                  canStep={(key) =>
+                    key === "revision" || (key === "decision" && !!organizationAcceptance)
+                  }
+                  onStep={(key) => {
+                    if (key === "revision") {
+                      setActuation("revision");
+                      setJump("review");
+                    } else if (key === "decision") {
+                      setActuation("decision");
+                      setJump("decision");
+                    }
+                  }}
+                />
                 <DocumentCapabilities
                   object={`Versión documental de infancia ${selected.version} · ${String(selected.document.document_reference ?? "Sin referencia")}`}
                   actions={[

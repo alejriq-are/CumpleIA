@@ -25,6 +25,12 @@ import { loadDocumentStatus, type DocumentStatus } from "@/lib/licitud/document-
 import { savedDocumentSteps } from "@/components/navigation/connected-destinations";
 import { DocumentBanner, SavedDocumentSelector } from "./SavedDocumentSelector";
 import { CurrentVersionCard } from "./CurrentVersionCard";
+import { LastVersionPanel } from "./LastVersionPanel";
+import {
+  documentIdentity,
+  documentOfSection,
+  documentStatusText,
+} from "@/lib/licitud/document-identity";
 import type { Applicability } from "@/lib/api/navigation";
 export type FlowTab = "resumen" | "completar" | "revisar" | "historial";
 const tabs: [FlowTab, string][] = [
@@ -135,7 +141,8 @@ export function AssessmentFlow({
     token: await token(),
   });
   const [documentStatus, setDocumentStatus] = useState<DocumentStatus[] | null>(null);
-  const summaryVisible = !!navigation && (tab === "resumen" || tab === "revisar");
+  const summaryVisible =
+    !!navigation && (tab === "resumen" || tab === "revisar" || tab === "historial");
   useEffect(() => {
     if (!summaryVisible) return;
     let live = true;
@@ -524,6 +531,20 @@ export function AssessmentFlow({
           />
         </div>
       </section>
+      {navigation && tab === "completar" && documentOfSection(section) && (
+        <LastVersionPanel
+          document={documentOfSection(section)!}
+          scope={baseScope}
+          reloadKey={[organizationId, treatmentId, assessmentId, refreshVersion].join("|")}
+          onOpen={() =>
+            navigation.go({
+              ...navigation.location,
+              tab: "revisar",
+              step: savedDocumentSteps[documentOfSection(section)!],
+            })
+          }
+        />
+      )}
       <section
         role={navigation ? "region" : "tabpanel"}
         aria-owns={!navigation && tab === "revisar" ? `${childPrefix}-history` : undefined}
@@ -717,6 +738,28 @@ export function AssessmentFlow({
         <p>
           El expediente reúne lo guardado. Los cambios pendientes del formulario no se incluyen.
         </p>
+        {navigation && (
+          <ul className="space-y-2" data-testid="historial-documents">
+            {(["eipd", "base", "infancia"] as const).map((key) => {
+              const id = documentIdentity[key];
+              const status = documentStatus?.find((v) => v.key === key);
+              return (
+                <li
+                  key={key}
+                  data-testid={`historial-document-${key}`}
+                  className={`rounded border border-l-8 bg-white p-3 ${id.stripe}`}
+                >
+                  <span className={`rounded border px-2 py-1 text-sm font-semibold ${id.chip}`}>
+                    {id.name}
+                  </span>{" "}
+                  <span className="text-sm">
+                    {status ? documentStatusText(status) : "Consultando versiones registradas…"}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </section>
       <AssessmentSupportPanel
         panelId={supportPanelId}

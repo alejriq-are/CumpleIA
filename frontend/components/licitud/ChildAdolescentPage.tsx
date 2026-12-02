@@ -4,7 +4,7 @@ import { preparePilot, type PilotForm } from "@/lib/api/pilot-preparation";
 import type { Dossier } from "@/lib/api/mvp-dossier";
 import { MvpDossierPanel } from "./MvpDossierPanel";
 import { loadMvpDossier } from "@/lib/api/mvp-dossier";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { OrganizationAcceptancePanel } from "./OrganizationAcceptancePanel";
 import { organizationAcceptanceApi } from "@/lib/api/organization-acceptance";
 import { ChildEipdHistory } from "./ChildEipdHistory";
@@ -118,6 +118,13 @@ export function ChildAdolescentPage({
     },
     [scope]
   );
+  const [acceptanceRefresh, setAcceptanceRefresh] = useState(0);
+  const acceptanceRecorded = useCallback(() => setAcceptanceRefresh((n) => n + 1), []);
+  const loadAcceptances = useCallback(
+    async (resolution: ChildResolution) =>
+      organizationAcceptanceApi.events(await scope(), resolution),
+    [scope]
+  );
   const organizationAcceptance = useCallback(
     (resolution: ChildResolution, historyReadOnly: boolean) => (
       <AcceptanceForResolution
@@ -126,9 +133,10 @@ export function ChildAdolescentPage({
         scope={scope}
         resolution={resolution}
         guided={view !== undefined}
+        onRecorded={acceptanceRecorded}
       />
     ),
-    [readOnly, scope, view]
+    [readOnly, scope, view, acceptanceRecorded]
   );
   return (
     <div key={`${organizationId}:${treatmentId}:${assessmentId}`} className="space-y-6">
@@ -168,6 +176,8 @@ export function ChildAdolescentPage({
           reviewAccess={reviewAccess}
           readOnly={readOnly}
           organizationAcceptance={organizationAcceptance}
+          acceptances={loadAcceptances}
+          acceptanceRefresh={acceptanceRefresh}
           view={view === "completar" ? "prepare" : view ? "review" : "all"}
           onPrepare={() => {
             if (!preparationBlocked) onView?.("completar");
@@ -190,11 +200,13 @@ function AcceptanceForResolution({
   resolution,
   readOnly,
   guided,
+  onRecorded,
 }: {
   scope: () => Promise<import("@/lib/api/child-adolescent").ChildScope>;
   resolution: ChildResolution;
   readOnly: boolean;
   guided?: boolean;
+  onRecorded?: () => void;
 }) {
   const load = useCallback(
     async () => organizationAcceptanceApi.load(await scope(), resolution),
@@ -214,8 +226,12 @@ function AcceptanceForResolution({
         rationale: string;
         evidence_reference: string;
       }
-    ) => organizationAcceptanceApi.record(await scope(), resolution, actor, p),
-    [scope, resolution]
+    ) => {
+      const saved = await organizationAcceptanceApi.record(await scope(), resolution, actor, p);
+      onRecorded?.();
+      return saved;
+    },
+    [scope, resolution, onRecorded]
   );
   return (
     <OrganizationAcceptancePanel
