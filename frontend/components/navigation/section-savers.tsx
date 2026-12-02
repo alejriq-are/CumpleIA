@@ -38,7 +38,11 @@ type Registry = {
   find: (key: string) => Entry | undefined;
 };
 
+// El registro es estable (los formularios dependen de él en sus efectos); la versión va en
+// otro contexto para que solo la barra se vuelva a dibujar cuando cambia algo que muestra.
+// Si el registro cambiara con cada versión, cada registro provocaría otro registro: bucle.
 const SectionSaverContext = createContext<Registry | null>(null);
+const SectionSaverVersionContext = createContext(0);
 // Un mismo formulario puede aparecer más de una vez en la página (vistas ocultas): solo
 // cuenta la sección donde está montado. La clave es `sección` o `sección:orden-nombre`.
 function sectionOf(key: string) {
@@ -81,14 +85,20 @@ export function SectionSaverProvider({
         return saver ? { ...saver, key } : undefined;
       },
     }),
-    // `version` fuerza que los consumidores vuelvan a leer la lista.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [register, version]
+    [register]
   );
-  return <SectionSaverContext.Provider value={registry}>{children}</SectionSaverContext.Provider>;
+  return (
+    <SectionSaverContext.Provider value={registry}>
+      <SectionSaverVersionContext.Provider value={version}>
+        {children}
+      </SectionSaverVersionContext.Provider>
+    </SectionSaverContext.Provider>
+  );
 }
 
 export function useSectionSavers() {
+  // Se suscribe a la versión: la barra se redibuja cuando cambia el estado de un guardado.
+  useContext(SectionSaverVersionContext);
   return useContext(SectionSaverContext);
 }
 
