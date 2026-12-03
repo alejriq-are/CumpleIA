@@ -1,5 +1,6 @@
-"use client";
-import { formatRegistered } from "@/lib/licitud/format-date";
+import { PersonName } from "@/components/organizacion/PersonName";
+("use client");
+import { formatDateTime, formatRegistered } from "@/lib/licitud/format-date";
 import { useWorkState, type WorkReporter } from "@/components/navigation/work-unit-state";
 import {
   documentDisclosureClass,
@@ -776,7 +777,7 @@ export function ChildEipdHistory({
                 <p className="break-words text-sm">
                   Documento consultado: versión de infancia {selected.version} ·{" "}
                   {String(selected.document.document_reference ?? "Sin referencia")}. Fecha de
-                  registro (UTC): {selected.created_at}.
+                  registro (hora de Chile): {formatDateTime(selected.created_at)}.
                 </p>
                 <nav
                   aria-label="Accesos al documento de infancia consultado"
@@ -1121,8 +1122,12 @@ export function ChildEipdHistory({
                         Referencia de la revisión: <span>{event.review_reference}</span>
                       </p>
                       <p>Fecha de registro (hora de Chile): {formatRegistered(event.created_at)}</p>
-                      <p className="break-all">
-                        Registrada por (identificador): {event.created_by}
+                      <p>
+                        Registrada por:{" "}
+                        <PersonName
+                          organizationId={selected.organization_id}
+                          id={event.created_by}
+                        />
                       </p>
                       <p>
                         Política registrada:{" "}

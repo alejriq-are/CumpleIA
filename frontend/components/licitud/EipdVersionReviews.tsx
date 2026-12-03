@@ -1,4 +1,6 @@
-"use client";
+import { PersonName } from "@/components/organizacion/PersonName";
+import { formatDateTime } from "@/lib/licitud/format-date";
+("use client");
 import {
   RecipientField,
   personLabel,
@@ -293,8 +295,11 @@ export function EipdVersionReviews({
                 </p>
                 <p className="whitespace-pre-wrap">{r.reason}</p>
                 <p>Referencia: {r.reference}</p>
-                <p className="break-all">Persona revisora: {r.created_by}</p>
-                <p>Fecha (UTC): {r.created_at}</p>
+                <p>
+                  Persona revisora:{" "}
+                  <PersonName organizationId={version.organization_id} id={r.created_by} />
+                </p>
+                <p>Fecha: {formatDateTime(r.created_at)}</p>
               </li>
             ))}
           </ol>
@@ -408,8 +413,9 @@ export function EipdVersionReviews({
                 <li key={f.id} className="my-2 break-words">
                   {personLabel(members, f.subject_id)}:{" "}
                   {f.action === "grant" ? "Otorgamiento" : "Revocación"} ({f.sequence}). {f.reason}.
-                  Referencia: {f.reference}. Por: {f.created_by}. Fecha (UTC): {f.created_at}.
-                  Vencimiento: {f.expires_at ?? "Sin vencimiento"}.
+                  Referencia: {f.reference}. Por:{" "}
+                  <PersonName organizationId={version.organization_id} id={f.created_by} />. Fecha:{" "}
+                  {formatDateTime(f.created_at)}. Vencimiento: {f.expires_at ?? "Sin vencimiento"}.
                 </li>
               ))}
             </ul>

@@ -1029,7 +1029,7 @@ test("10B accesos internos conservan identidad y revisiones por versión sin esc
   await expect(
     page.getByText("Resultado de la revisión documental: Requiere cambios", { exact: true })
   ).toBeVisible();
-  await expect(page.getByText("Registrada por (identificador):", { exact: false })).toBeVisible();
+  await expect(page.getByText("Registrada por:", { exact: false })).toBeVisible();
   await expect(
     page.getByText("Versión revisada: infancia 1 · PRUEBA: resolucion 1", { exact: true })
   ).toBeVisible();

@@ -1,4 +1,6 @@
-"use client";
+import { PersonName } from "@/components/organizacion/PersonName";
+import { formatDateTime } from "@/lib/licitud/format-date";
+("use client");
 
 import {
   RecipientField,
@@ -345,7 +347,9 @@ export function EipdVersionDecisions({
                   <p>{d.reason}</p>
                   <p>Referencia del acta: {d.reference}</p>
                   <p>
-                    Persona decisora: {d.created_by} · Fecha (UTC): {d.created_at}
+                    Persona decisora:{" "}
+                    <PersonName organizationId={version.organization_id} id={d.created_by} /> ·
+                    Fecha: {formatDateTime(d.created_at)}
                   </p>
                   <p>
                     Revisión vinculada: {d.review_id ?? "Sin revisión"} · Facultad utilizada:{" "}
@@ -481,7 +485,8 @@ export function EipdVersionDecisions({
                     {a.reason} · Respaldo: {a.reference}
                   </p>
                   <p>
-                    Por: {a.created_by} · Fecha (UTC): {a.created_at} · Vencimiento (UTC):{" "}
+                    Por: <PersonName organizationId={version.organization_id} id={a.created_by} /> ·
+                    Fecha: {formatDateTime(a.created_at)} · Vencimiento:{" "}
                     {a.expires_at ?? "Sin vencimiento"}
                   </p>
                   {a.compatibility_reason && (

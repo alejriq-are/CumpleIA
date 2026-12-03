@@ -1,3 +1,4 @@
+import { formatDay } from "./format-date";
 import { apiFetch } from "@/lib/api/client";
 import { childEipdApi } from "@/lib/api/child-eipd";
 import { childReviewV2Api } from "@/lib/api/child-review-v2";
@@ -42,7 +43,7 @@ const reviewLabels: Record<string, string> = {
 };
 const base = (s: StatusScope) =>
   `/licitud/treatments/${encodeURIComponent(s.treatmentId)}/assessments/${encodeURIComponent(s.assessmentId)}`;
-const day = (value?: string) => (value ? value.slice(0, 10) : "");
+const day = (value?: string) => (value ? formatDay(value) : "");
 const lastOf = (value: unknown): Decision | undefined => {
   if (!Array.isArray(value)) return undefined;
   return (value as Decision[]).reduce<Decision | undefined>(

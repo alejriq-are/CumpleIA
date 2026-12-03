@@ -1,4 +1,5 @@
-"use client";
+import { PersonName } from "@/components/organizacion/PersonName";
+("use client");
 import { formatRegistered } from "@/lib/licitud/format-date";
 import { useWorkState, type WorkReporter } from "@/components/navigation/work-unit-state";
 import { useEffect, useId, useRef, useState } from "react";
@@ -254,12 +255,9 @@ export function ConnectedApplicability({
                   ? registrationDate(registration.created_at)
                   : "Fecha no disponible"}{" "}
               </p>
-              <p className="break-all">
-                Registrada por (identificador): {registration?.created_by || "No disponible"}
-              </p>
               <p>
-                El servidor informa el identificador de la persona; no entrega su nombre en esta
-                consulta.
+                Registrada por:{" "}
+                <PersonName organizationId={organizationId} id={registration?.created_by} />
               </p>
             </div>
           ) : (
@@ -559,8 +557,8 @@ export function ConnectedApplicability({
                 <p className="font-semibold">
                   Revisión de aplicabilidad {v.revision} · {registrationDate(v.created_at)}
                 </p>
-                <p className="break-all">
-                  Registrada por (identificador): {v.created_by || "No disponible"}
+                <p>
+                  Registrada por: <PersonName organizationId={organizationId} id={v.created_by} />
                 </p>
                 <p>EIPD: {determinationLabels[v.eipd.state]}</p>
                 <p className="whitespace-pre-wrap">
