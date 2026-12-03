@@ -82,7 +82,7 @@ export function MvpDossierPanel({
         con datos ficticios. Consultar o descargar no aprueba documentos ni libera el MVP.
       </p>
       <button type="button" disabled={busy} onClick={() => void consult()}>
-        Consultar expediente documental
+        Ver expediente documental
       </button>
       {error && <p role="alert">{error}</p>}
       {packet && (

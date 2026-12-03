@@ -1,4 +1,5 @@
 "use client";
+import { formatRegistered } from "@/lib/licitud/format-date";
 import { useWorkState, type WorkReporter } from "@/components/navigation/work-unit-state";
 import { useEffect, useId, useRef, useState } from "react";
 import { navigationApi, type Applicability, type Determination } from "@/lib/api/navigation";
@@ -17,16 +18,7 @@ export const determinationLabels = {
   no_corresponde: "No corresponde",
   informacion_insuficiente: "Información insuficiente",
 };
-function registrationDate(value: string) {
-  const date = new Date(value);
-  if (!value || Number.isNaN(date.getTime())) return "Fecha no disponible";
-  return new Intl.DateTimeFormat("es-CL", {
-    dateStyle: "long",
-    hourCycle: "h23",
-    ...(value.includes("T") ? { timeStyle: "short" as const } : {}),
-    timeZone: value.includes("T") ? "America/Santiago" : "UTC",
-  }).format(date);
-}
+const registrationDate = formatRegistered;
 export function ConnectedApplicability({
   organizationId,
   treatmentId,

@@ -1,4 +1,5 @@
 "use client";
+import { formatRegistered } from "@/lib/licitud/format-date";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/api/client";
 import { editableEipd, type EipdValue } from "@/lib/api/eipd-draft";
@@ -441,8 +442,8 @@ function VersionsPanel({
           <dl>
             <dt className="font-semibold">Motivo del registro</dt>
             <dd>{detail.reason}</dd>
-            <dt className="font-semibold">Fecha registrada (UTC)</dt>
-            <dd>{detail.created_at}</dd>
+            <dt className="font-semibold">Fecha de registro (hora de Chile)</dt>
+            <dd>{formatRegistered(detail.created_at)}</dd>
             <dt className="font-semibold">Registrada por (identificador)</dt>
             <dd className="break-all">{detail.created_by}</dd>
           </dl>

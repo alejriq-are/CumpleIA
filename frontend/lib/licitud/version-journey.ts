@@ -1,3 +1,4 @@
+import { formatRegistered } from "./format-date";
 import { apiFetch } from "@/lib/api/client";
 import type { VersionScope } from "@/lib/api/eipd-versions";
 
@@ -86,7 +87,7 @@ export function journeySteps(
     key: "registro",
     label: "Registro",
     state: "done",
-    text: registeredAt,
+    text: formatRegistered(registeredAt),
   };
   let revision: JourneyStep = unknown("revision", "Revisión");
   if (data?.reviews) {

@@ -73,7 +73,7 @@ async function setup(page: any, value: any) {
 }
 test("consulta y descarga tres documentos sin acciones ni aceptacion real", async ({ page }) => {
   await setup(page, packet());
-  await page.getByRole("button", { name: "Consultar expediente documental" }).click();
+  await page.getByRole("button", { name: "Ver expediente documental" }).click();
   await expect(page.getByText(/Procedencia de los datos/)).toBeVisible();
   const sources = page.getByRole("list", { name: "Fuentes oficiales", exact: true });
   await expect(sources.getByRole("listitem")).toHaveCount(2);
@@ -110,14 +110,14 @@ for (const mode of ["tenant", "positive", "real-data", "source", "gate", "docume
     if (mode === "gate") v.release_gates[1].status = "aceptado";
     if (mode === "documents") v.documents.pop();
     await setup(page, v);
-    await page.getByRole("button", { name: "Consultar expediente documental" }).click();
+    await page.getByRole("button", { name: "Ver expediente documental" }).click();
     await expect(page.getByRole("alert")).toBeVisible();
     await expect(page.getByRole("button", { name: "Descargar expediente JSON" })).toHaveCount(0);
   });
 }
 test("fallo al actualizar retira paquete y descarga anteriores", async ({ page }) => {
   await setup(page, packet());
-  await page.getByRole("button", { name: "Consultar expediente documental" }).click();
+  await page.getByRole("button", { name: "Ver expediente documental" }).click();
   await expect(page.getByRole("button", { name: "Descargar expediente JSON" })).toBeVisible();
   await page.unroute("http://test.invalid/**");
   await page.route("http://test.invalid/**", (route) =>
@@ -127,7 +127,7 @@ test("fallo al actualizar retira paquete y descarga anteriores", async ({ page }
       headers: { "Access-Control-Allow-Origin": "*" },
     })
   );
-  await page.getByRole("button", { name: "Consultar expediente documental" }).click();
+  await page.getByRole("button", { name: "Ver expediente documental" }).click();
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(page.getByRole("button", { name: "Descargar expediente JSON" })).toHaveCount(0);
 });
@@ -174,7 +174,7 @@ for (const successor of [false, true]) {
       coverage: "no se promueve a cobertura infancia ni hereda aceptacion.",
     };
     await setup(page, v);
-    await page.getByRole("button", { name: "Consultar expediente documental" }).click();
+    await page.getByRole("button", { name: "Ver expediente documental" }).click();
     await page.getByText("RAT asociado — disponible", { exact: true }).click();
     await expect(page.getByText("[FICTICIA] Formulario simulado", { exact: true })).toBeVisible();
     await page
@@ -227,7 +227,7 @@ for (const basis of [null, "consentimiento_art12", "interes_legitimo_art13d"]) {
       lia_assessment: { necessity: { necessity_analysis: "[FICTICIA] Necesidad conservada" } },
     };
     await setup(page, v);
-    await page.getByRole("button", { name: "Consultar expediente documental" }).click();
+    await page.getByRole("button", { name: "Ver expediente documental" }).click();
     const active = basis === "interes_legitimo_art13d";
     await page
       .getByText(`Base de licitud y fundamento${active ? " · LIA" : ""} — disponible`, {

@@ -201,7 +201,7 @@ test("crea borrador, abre y guarda LIA y recupera el historial sin activar EIPD"
   );
   await page.getByRole("tab", { name: "Historial y descargas", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Consultar expediente documental", exact: true })
+    page.getByRole("button", { name: "Ver expediente documental", exact: true })
   ).toBeVisible();
   await page.getByRole("tab", { name: "Completar datos", exact: true }).click();
   await page.getByRole("button", { name: "Documentar EIPD", exact: true }).click();

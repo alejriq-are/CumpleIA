@@ -196,7 +196,7 @@ export function EipdVersionReviews({
         setPending(null);
         setState((current) => (current ? { ...current, refreshRequired: true } : current));
         throw new Error(
-          `${e.message}. No se registró una nueva reconsideración. Tus campos se conservan: pulsa Consultar revisiones y facultades antes de reintentar.`
+          `${e.message}. No se registró una nueva reconsideración. Tus campos se conservan: pulsa Ver revisiones y facultades antes de reintentar.`
         );
       }
       if (e instanceof ApiError && [403, 404, 422].includes(e.status)) {
@@ -217,7 +217,7 @@ export function EipdVersionReviews({
         }, false)
       }
     >
-      Consultar revisiones y facultades
+      Ver revisiones y facultades
     </button>
   );
   return (

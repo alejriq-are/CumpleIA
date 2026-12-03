@@ -1072,7 +1072,9 @@ test("2c-2b franja del recorrido de la versión de infancia", async ({ page }) =
   await select(page);
   const journey = page.getByTestId("version-journey");
   await expect(journey.getByRole("listitem")).toHaveCount(4);
-  await expect(journey.getByRole("listitem").nth(0)).toContainText("2026-10-16");
+  await expect(journey.getByRole("listitem").nth(0)).toContainText("16 de octubre de 2026");
+  // La fecha es legible: no se muestra el texto crudo del servidor.
+  await expect(journey.getByRole("listitem").nth(0)).not.toContainText("2026-10-16T");
   await expect(journey.getByRole("listitem").nth(1)).toContainText("Falta");
   await expect(journey.getByRole("listitem").nth(2)).toContainText("Después de la revisión");
   await expect(journey.getByRole("listitem").nth(3)).toContainText("Próximamente");
