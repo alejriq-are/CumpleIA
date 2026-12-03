@@ -1004,7 +1004,10 @@ test("10B accesos internos conservan identidad y revisiones por versión sin esc
   });
   await mount(page, { view: "review" });
   await select(page);
-  await page.getByRole("button", { name: "Ir a Revisión del documento", exact: true }).click();
+  await page
+    .getByTestId("version-journey")
+    .getByRole("button", { name: /^2\. Revisión/ })
+    .click();
   await expect(
     page.getByRole("heading", {
       name: "Revisión del documento · versión de infancia 1",
