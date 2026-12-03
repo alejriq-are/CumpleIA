@@ -1,4 +1,6 @@
-"use client";
+import { PersonName } from "@/components/organizacion/PersonName";
+import { formatDateTime } from "@/lib/licitud/format-date";
+("use client");
 
 import {
   RecipientField,
@@ -225,7 +227,9 @@ export function BaseFundamentoReviews({
                   {r.reason} · Respaldo: {r.reference}
                 </p>
                 <p>
-                  Persona revisora: {r.created_by} · Fecha (UTC): {r.created_at}
+                  Persona revisora:{" "}
+                  <PersonName organizationId={version.organization_id} id={r.created_by} /> · Fecha:{" "}
+                  {formatDateTime(r.created_at)}
                 </p>
                 <p>Facultad utilizada: {r.authority_id}</p>
                 {r.resolutions.length > 0 && (
@@ -443,7 +447,9 @@ export function BaseFundamentoReviews({
                   {personLabel(members, a.subject_id)} ·{" "}
                   {a.action === "grant" ? "Otorgamiento" : "Revocación"} {a.sequence} · {a.reason}
                   <p>
-                    Respaldo: {a.reference} · Por: {a.created_by} · Fecha (UTC): {a.created_at}
+                    Respaldo: {a.reference} · Por:{" "}
+                    <PersonName organizationId={version.organization_id} id={a.created_by} /> ·
+                    Fecha: {formatDateTime(a.created_at)}
                   </p>
                   <p>Vencimiento (UTC): {a.expires_at ?? "Sin vencimiento"}</p>
                 </li>

@@ -1,5 +1,6 @@
-"use client";
-import { formatRegistered } from "@/lib/licitud/format-date";
+import { PersonName } from "@/components/organizacion/PersonName";
+("use client");
+import { formatDateTime, formatRegistered } from "@/lib/licitud/format-date";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/api/client";
 import { editableEipd, type EipdValue } from "@/lib/api/eipd-draft";
@@ -385,7 +386,7 @@ function VersionsPanel({
             .map((v) => (
               <div key={v.id} className="rounded border bg-white p-3">
                 <p>
-                  Versión EIPD {v.version} · {v.created_at} · {v.reason}
+                  Versión EIPD {v.version} · {formatDateTime(v.created_at)} · {v.reason}
                 </p>
                 <button
                   type="button"
@@ -444,8 +445,10 @@ function VersionsPanel({
             <dd>{detail.reason}</dd>
             <dt className="font-semibold">Fecha de registro (hora de Chile)</dt>
             <dd>{formatRegistered(detail.created_at)}</dd>
-            <dt className="font-semibold">Registrada por (identificador)</dt>
-            <dd className="break-all">{detail.created_by}</dd>
+            <dt className="font-semibold">Registrada por</dt>
+            <dd>
+              <PersonName organizationId={organizationId} id={detail.created_by} />
+            </dd>
           </dl>
           {consultationOnly && (
             <VersionJourney

@@ -1,4 +1,6 @@
-"use client";
+import { formatDateTime } from "@/lib/licitud/format-date";
+import { PersonName } from "@/components/organizacion/PersonName";
+("use client");
 
 import { VersionJourney } from "./VersionJourney";
 import { useRef, useState, type ReactNode } from "react";
@@ -400,7 +402,7 @@ export function BaseFundamentoHistory({
           {items.map((item) => (
             <li key={item.id} className="space-y-2 rounded border bg-white p-2">
               <p>
-                Versión {item.version} · {item.created_at} · {item.reason}
+                Versión {item.version} · {formatDateTime(item.created_at)} · {item.reason}
               </p>
               <button
                 type="button"
@@ -431,9 +433,12 @@ export function BaseFundamentoHistory({
             Versión de Base y fundamento {detail.version} consultada
           </h4>
           <p>
-            {detail.reason} · Fecha (UTC): {detail.created_at}
+            {detail.reason} · Fecha de registro (hora de Chile): {formatDateTime(detail.created_at)}
           </p>
-          <p className="break-words">Registrada por: {detail.created_by}</p>
+          <p className="break-words">
+            Registrada por:{" "}
+            <PersonName organizationId={detail.organization_id} id={detail.created_by} />
+          </p>
           <VersionJourney
             kind="base"
             versionId={detail.id}

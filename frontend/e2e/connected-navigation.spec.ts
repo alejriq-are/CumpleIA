@@ -839,14 +839,14 @@ const currentCases: CurrentCase[] = [
     name: "la última versión no aceptada y una anterior sí",
     versions: 3,
     decisions: { 2: [acepta(2)] },
-    accepted: "Versión 2 · aceptada el 2026-11-20 · acta SIMULADA-ACTA-2",
-    latest: "Versión 3 · registrada el 2026-11-03 · Sin revisión",
+    accepted: "Versión 2 · aceptada el 20-11-2026 · acta SIMULADA-ACTA-2",
+    latest: "Versión 3 · registrada el 03-11-2026 · Sin revisión",
   },
   {
     name: "la última versión es la aceptada",
     versions: 2,
     decisions: { 2: [acepta(2)] },
-    accepted: "Versión 2 · aceptada el 2026-11-20",
+    accepted: "Versión 2 · aceptada el 20-11-2026",
     latest: "es la versión aceptada",
   },
   {
@@ -2377,15 +2377,34 @@ test("lote 5: presenta revisión fecha y autor real disponible sin inventar nomb
   await expect(storedDraft(page)).toContainText("a0000000-0000-0000-0000-000000000099");
   await expect(storedDraft(page)).toContainText(/25.*oct.*2026/);
   await expect(storedDraft(page)).toContainText("16:45");
-  await expect(storedDraft(page)).toContainText("no entrega su nombre");
+  // Sin lista de personas disponible se muestra el identificador, sin inventar un nombre.
+  await expect(storedDraft(page)).not.toContainText("no entrega su nombre");
   await expect(storedDraft(page)).toContainText("El formulario coincide");
   await main(page).getByText("Historial de determinaciones (1)", { exact: true }).click();
   const history = main(page)
     .locator("details")
     .filter({ has: page.locator("summary", { hasText: "Historial de determinaciones" }) });
   await expect(history).toContainText("Revisión de aplicabilidad 1");
-  await expect(history).toContainText("Registrada por (identificador)");
+  await expect(history).toContainText("Registrada por");
   await expect(history).not.toContainText("Versión 1");
+  expect(errors).toEqual([]);
+});
+test("2c-2e «Registrada por» muestra el nombre de la persona y oculta su identificador", async ({
+  page,
+}) => {
+  const known = "10000000-0000-0000-0000-000000000099";
+  const value: any = serverDetermination(1);
+  value.history = value.history.map((v: any) => ({ ...v, created_by: known }));
+  determinations[aid] = value;
+  await legal(page);
+  await expect(storedDraft(page)).toContainText("Registrada por: Persona de prueba");
+  await expect(storedDraft(page)).not.toContainText(known);
+  expect(errors).toEqual([]);
+});
+test("2c-2e las fechas de «Estado actual» van en dd-mm-aaaa", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legalEntry(page);
+  await expect(page.locator("body")).not.toContainText(/aceptada el \d{4}-\d{2}-\d{2}/);
   expect(errors).toEqual([]);
 });
 test("lote 5: consulta limpia carga lo guardado y retira éxito de escritura anterior", async ({
@@ -2506,7 +2525,7 @@ test("lote 5: metadatos ausentes o fecha inválida no inventan fecha ni autor", 
   determinations[aid] = { ...serverDetermination(1), history: [] };
   await legal(page);
   await expect(storedDraft(page)).toContainText("Fecha no disponible");
-  await expect(storedDraft(page)).toContainText("Registrada por (identificador): No disponible");
+  await expect(storedDraft(page)).toContainText("Registrada por: No disponible");
   determinations[aid] = serverDetermination(2);
   determinations[aid].history[0].created_at = "fecha inválida";
   await querySaved(page).click();
