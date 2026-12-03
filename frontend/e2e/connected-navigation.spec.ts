@@ -3938,6 +3938,25 @@ test("9A preparación temporal e infancia se cuentan separadas sin registrar ver
   expect(errors).toEqual([]);
 });
 
+test("D4 el aviso verde de guardado de Base y fundamento no sobrevive al cambio de sección", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legalEntry(page);
+  await section(page, "Base y fundamento");
+  await main(page)
+    .getByRole("textbox", { name: "Fundamento", exact: true })
+    .fill("[FICTICIA] Aviso temporal D4");
+  await page.getByTestId("step-save").click();
+  const notice = main(page).getByText("Borrador guardado. Los cambios se guardaron correctamente", {
+    exact: false,
+  });
+  await expect(notice).toBeVisible();
+  await section(page, "Anexos de respaldo");
+  await section(page, "Base y fundamento");
+  await expect(notice).toHaveCount(0);
+});
+
 test("D3 cada pendiente dice qué hacer y se pueden descartar con confirmación", async ({
   page,
 }) => {
@@ -3965,7 +3984,7 @@ test("D3 cada pendiente dice qué hacer y se pueden descartar con confirmación"
     "pulsa «Guardar» en la barra de Completar infancia y adolescencia"
   );
   await dialog.getByRole("button", { name: "Descartar todos los pendientes", exact: true }).click();
-  await expect(dialog).toContainText("Se perderán los 1 pendientes de esta visita");
+  await expect(dialog).toContainText("Se perderá 1 pendiente de esta visita");
   await dialog.getByRole("button", { name: "Mantener pendientes", exact: true }).click();
   await expect(
     dialog.getByRole("button", { name: "Sí, descartar y recargar", exact: true })

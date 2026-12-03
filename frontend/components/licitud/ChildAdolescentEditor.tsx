@@ -2,6 +2,7 @@
 import { useHasSaveBar, useSectionSaver } from "@/components/navigation/section-savers";
 import { useWorkState, type WorkReporter } from "@/components/navigation/work-unit-state";
 import { useEffect, useRef, useState } from "react";
+import { useClearWhenHidden } from "@/components/navigation/useClearWhenHidden";
 import { ApiError } from "@/lib/api/client";
 import type { ChildAssessment, ChildDocument, ChildReadiness } from "@/lib/api/child-adolescent";
 type Props = {
@@ -255,8 +256,9 @@ export function ChildAdolescentEditor({
       [field]: on ? [...(d[field] ?? []), value] : (d[field] ?? []).filter((x) => x !== value),
     }));
   }
+  const rootRef = useClearWhenHidden<HTMLElement>(() => setMessage(""));
   return (
-    <section className="space-y-5">
+    <section ref={rootRef} className="space-y-5">
       <p className="rounded border border-blue-200 bg-blue-50 p-4">
         Pruebas de desarrollo: utiliza únicamente datos ficticios. Guardar este documento no
         confirma el expediente ni activa EIPD.

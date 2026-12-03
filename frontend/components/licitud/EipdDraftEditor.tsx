@@ -20,6 +20,7 @@ import { DocumentCapabilities } from "./DocumentCapabilities";
 import { SaveFeedback } from "./SaveFeedback";
 import { EipdDocumentFields, EipdDocumentView, EipdSteps, eipdGroups } from "./EipdDocumentFields";
 import { sessionToken } from "./LicitudWorkspace";
+import { useClearWhenHidden } from "@/components/navigation/useClearWhenHidden";
 export function EipdDraftEditor({
   externalNavigation = false,
   supportPanelId,
@@ -232,8 +233,10 @@ export function EipdDraftEditor({
           : uncertain
             ? "El resultado del guardado es incierto. Conservamos tus campos; consulta el estado antes de volver a guardar."
             : "";
+  const rootRef = useClearWhenHidden<HTMLElement>(() => setMessage(""));
   return (
     <section
+      ref={rootRef}
       aria-label="Documento EIPD en borrador"
       aria-owns={ratingStep ? supportPanelId : undefined}
       className="space-y-4 rounded border p-4"

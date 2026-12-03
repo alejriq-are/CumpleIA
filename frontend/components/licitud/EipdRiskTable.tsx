@@ -39,7 +39,7 @@ function Description({ title, children }: { title: string; children: React.React
     </div>
   );
 }
-function Level({ level }: { level?: string }) {
+function Level({ level, stale }: { level?: string; stale?: boolean }) {
   const style: Record<string, string> = {
     bajo: "bg-green-50 text-green-950 border-green-600",
     medio: "bg-amber-50 text-amber-950 border-amber-600",
@@ -50,7 +50,7 @@ function Level({ level }: { level?: string }) {
     <strong
       className={`inline-block rounded border px-3 py-1 ${style[level ?? ""] ?? "border-slate-400 bg-slate-100 text-slate-900"}`}
     >
-      {level && level !== "sin_resolver" ? levelLabels[level] : "Pendiente"}
+      {level && level !== "sin_resolver" ? levelLabels[level] : stale ? "No vigente" : "Pendiente"}
     </strong>
   );
 }
@@ -221,7 +221,7 @@ export function EipdRiskTable({
                               : "No vigente"}
                         </td>
                         <td className={cell}>
-                          <Level level={result?.[key]} />
+                          <Level level={result?.[key]} stale={!current} />
                         </td>
                         <td className={cell}>
                           {evaluated
