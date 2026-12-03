@@ -1,6 +1,6 @@
+"use client";
 import { PersonName } from "@/components/organizacion/PersonName";
 import { formatDateTime } from "@/lib/licitud/format-date";
-("use client");
 import {
   RecipientField,
   personLabel,
