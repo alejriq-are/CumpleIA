@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { rm, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { buildConnectedHarness } from "./helpers/connected-harness";
@@ -3508,13 +3508,24 @@ test("8A distingue evaluación activa de versión documental histórica", async 
   // 10B: internal targets retain the exact historical object and clear the sticky header.
   for (const width of [1280, 390, 320]) {
     await page.setViewportSize({ width, height: 844 });
-    const targets = [
-      ["Ir a Revisión del documento", "Revisión del documento · versión de infancia 1"],
-      ["Ver revisiones registradas", "Revisiones de esta versión documental"],
-      ["Ir a Decisión de la organización", "Decisión de la organización · versión de infancia 1"],
+    // La franja del recorrido lleva a Revisión y a Decisión; «Ver revisiones registradas» sigue aparte.
+    const strip = main(page).getByTestId("version-journey");
+    const targets: [() => Locator, string][] = [
+      [
+        () => strip.getByRole("button", { name: /^2\. Revisión/ }),
+        "Revisión del documento · versión de infancia 1",
+      ],
+      [
+        () => main(page).getByRole("button", { name: "Ver revisiones registradas", exact: true }),
+        "Revisiones de esta versión documental",
+      ],
+      [
+        () => strip.getByRole("button", { name: /^3\. Decisión/ }),
+        "Decisión de la organización · versión de infancia 1",
+      ],
     ];
     for (const [button, title] of targets) {
-      await main(page).getByRole("button", { name: button, exact: true }).click();
+      await button().click();
       const heading = main(page).getByRole("heading", { name: title, exact: true });
       await expect(heading).toBeFocused();
       const layout = await heading.evaluate((node) => ({

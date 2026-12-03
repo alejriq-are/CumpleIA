@@ -526,7 +526,7 @@ export function ChildEipdHistory({
                 disabled={!editable || busy || !fictitious || preparationBlocked}
                 className="space-y-3"
               >
-                <legend>{documentLabels.prepareChild}</legend>
+                <legend>Datos de la nueva versión</legend>
                 {copyOrigin && (
                   <p className="rounded border border-blue-200 bg-blue-50 p-3">
                     Origen de la copia temporal: versión documental de infancia {copyOrigin.version}{" "}
@@ -786,32 +786,10 @@ export function ChildEipdHistory({
                   <button
                     type="button"
                     className={documentNavigationButtonClass}
-                    onClick={() => {
-                      setActuation("revision");
-                      setJump("review");
-                    }}
-                  >
-                    Ir a Revisión del documento
-                  </button>
-                  <button
-                    type="button"
-                    className={documentNavigationButtonClass}
                     onClick={() => setJump("history")}
                   >
                     Ver revisiones registradas
                   </button>
-                  {organizationAcceptance && (
-                    <button
-                      type="button"
-                      className={documentNavigationButtonClass}
-                      onClick={() => {
-                        setActuation("decision");
-                        setJump("decision");
-                      }}
-                    >
-                      Ir a Decisión de la organización
-                    </button>
-                  )}
                 </nav>
                 <JourneyStrip
                   steps={journeySteps("child", selected.created_at, {
