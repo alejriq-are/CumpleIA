@@ -1,5 +1,5 @@
+"use client";
 import { PersonName } from "@/components/organizacion/PersonName";
-("use client");
 import { formatDateTime, formatRegistered } from "@/lib/licitud/format-date";
 import { useWorkState, type WorkReporter } from "@/components/navigation/work-unit-state";
 import {

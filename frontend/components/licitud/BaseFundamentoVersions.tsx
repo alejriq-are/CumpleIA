@@ -1,6 +1,6 @@
+"use client";
 import { formatDateTime } from "@/lib/licitud/format-date";
 import { PersonName } from "@/components/organizacion/PersonName";
-("use client");
 
 import { VersionJourney } from "./VersionJourney";
 import { useRef, useState, type ReactNode } from "react";

@@ -1,5 +1,5 @@
+"use client";
 import { PersonName } from "@/components/organizacion/PersonName";
-("use client");
 import { formatDateTime, formatRegistered } from "@/lib/licitud/format-date";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/api/client";
