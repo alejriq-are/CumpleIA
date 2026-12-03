@@ -195,6 +195,13 @@ for (const current of [true, false])
     } else {
       await expect(first).toContainText("No vigente");
       await expect(first).not.toContainText("Media");
+      // Con valoración histórica, los controles tampoco se presentan como «Sin declarar».
+      const staleControls = page.getByRole("table", {
+        name: "Controles asociados a R1",
+        exact: true,
+      });
+      await expect(staleControls).toContainText("No vigente");
+      await expect(staleControls).not.toContainText("Sin declarar");
       await expect(page.getByText(/Sus niveles no se presentan como actuales/)).toBeVisible();
     }
     if (current && process.env.CUMPLEIA_PREVIEW_CSS) {

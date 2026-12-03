@@ -48,7 +48,7 @@ function Level({ level, stale }: { level?: string; stale?: boolean }) {
   };
   return (
     <strong
-      className={`inline-block rounded border px-3 py-1 ${style[level ?? ""] ?? "border-slate-400 bg-slate-100 text-slate-900"}`}
+      className={`inline-block whitespace-nowrap rounded border px-3 py-1 ${style[level ?? ""] ?? "border-slate-400 bg-slate-100 text-slate-900"}`}
     >
       {level && level !== "sin_resolver" ? levelLabels[level] : stale ? "No vigente" : "Pendiente"}
     </strong>
@@ -280,10 +280,12 @@ export function EipdRiskTable({
                           </th>
                           <td className={cell}>{text(measure.description)}</td>
                           <td className={cell}>
-                            {labels[control?.dimension ?? ""] ?? "Sin declarar"}
+                            {labels[control?.dimension ?? ""] ??
+                              (current ? "Sin declarar" : "No vigente")}
                           </td>
                           <td className={cell}>
-                            {labels[control?.effectiveness ?? ""] ?? "No evaluada"}
+                            {labels[control?.effectiveness ?? ""] ??
+                              (current ? "No evaluada" : "No vigente")}
                           </td>
                           <td className={cell}>
                             {answers[String(implemented.answer)] ?? "Sin declarar"}
