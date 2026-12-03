@@ -169,7 +169,9 @@ def evaluate(analysis: RiskMethodology, document: dict, annexes=()):
                     for m in linked
                 ):
                     conflict(
-                        "La reduccion residual exige un control eficaz sobre la dimension reducida"
+                        "La reducción residual exige un control eficaz sobre la dimensión reducida "
+                        f"({dimension}): declara en el control la dimensión «{dimension}» o «ambos» "
+                        "con eficacia parcial o suficiente"
                     )
         results.append(
             dict(

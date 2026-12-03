@@ -314,8 +314,8 @@ export function AssessmentFlow({
       </div>
       {hasUnsaved && tab !== "completar" && (
         <p role="status" className="rounded border border-amber-400 bg-amber-50 p-3">
-          Hay cambios pendientes en Completar datos. Se conservan al navegar; los documentos y
-          descargas usan lo guardado en servidor.
+          Hay cambios pendientes de guardar en esta evaluación. Se conservan al navegar; los
+          documentos y descargas usan lo guardado en servidor.
         </p>
       )}
       <section

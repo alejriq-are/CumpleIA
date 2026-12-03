@@ -209,18 +209,28 @@ export function EipdRiskTable({
                         <td className={cell}>
                           {point?.probability
                             ? ["Baja", "Media", "Alta", "Muy alta"][point.probability - 1]
-                            : "Sin evaluar"}
+                            : current
+                              ? "Sin evaluar"
+                              : "No vigente"}
                         </td>
                         <td className={cell}>
                           {point?.impact
                             ? ["Bajo", "Moderado", "Grave", "Muy grave"][point.impact - 1]
-                            : "Sin evaluar"}
+                            : current
+                              ? "Sin evaluar"
+                              : "No vigente"}
                         </td>
                         <td className={cell}>
                           <Level level={result?.[key]} />
                         </td>
                         <td className={cell}>
-                          {evaluated ? status : "Pendiente de evaluación o verificación"}
+                          {evaluated
+                            ? status
+                            : current
+                              ? "Pendiente de evaluación o verificación"
+                              : valuation
+                                ? "Valoración histórica: guarda una nueva en Valorar riesgos"
+                                : "Esta versión no conserva valoración estructurada"}
                         </td>
                       </tr>
                     );

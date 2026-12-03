@@ -2,7 +2,7 @@
 import { useCallback, useRef, useState } from "react";
 import { PrototypeDrawer } from "./PrototypeDrawer";
 import { documentIdentity, documentOfSection } from "@/lib/licitud/document-identity";
-import { workStatusLabels, type WorkUnit } from "./work-units";
+import { pendingActionText, workStatusLabels, type WorkUnit } from "./work-units";
 export function ConnectedPendingSummary({
   units,
   describe,
@@ -28,12 +28,14 @@ export function ConnectedPendingSummary({
 }) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<WorkUnit | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const returnUnit = useRef<string | null>(null);
   const close = useCallback(() => {
     cancelOpen();
     setOpen(false);
     setSelected(null);
+    setConfirmDiscard(false);
     requestAnimationFrame(() => trigger.current?.focus());
   }, [cancelOpen]);
   async function navigate(unit: WorkUnit) {
@@ -82,6 +84,43 @@ export function ConnectedPendingSummary({
           Los siete pasos del borrador EIPD cuentan como una unidad. Abrir un pendiente no guarda
           sus cambios. Se conservan solo durante esta visita en esta pestaña.
         </p>
+        {units.length > 0 && !selected && (
+          <div className="mb-4">
+            {confirmDiscard ? (
+              <section
+                aria-label="Confirmar descarte de pendientes"
+                className="space-y-3 rounded border border-red-300 bg-red-50 p-3"
+              >
+                <p>
+                  Se perderán los {units.length} pendientes de esta visita y la página se recargará.
+                  Lo ya guardado en el servidor no cambia.
+                </p>
+                <button
+                  type="button"
+                  className="rounded bg-red-800 p-3 text-white"
+                  onClick={() => window.location.reload()}
+                >
+                  Sí, descartar y recargar
+                </button>
+                <button
+                  type="button"
+                  className="ml-2 rounded border p-3"
+                  onClick={() => setConfirmDiscard(false)}
+                >
+                  Mantener pendientes
+                </button>
+              </section>
+            ) : (
+              <button
+                type="button"
+                className="rounded border border-red-700 p-3 font-semibold text-red-900"
+                onClick={() => setConfirmDiscard(true)}
+              >
+                Descartar todos los pendientes
+              </button>
+            )}
+          </div>
+        )}
         {busy && (
           <p role="status" className="my-3 rounded bg-blue-50 p-3">
             Validando el destino y su contexto…
@@ -144,11 +183,7 @@ export function ConnectedPendingSummary({
                   <h3 className="font-bold">{unit.label}</h3>
                   <p className="whitespace-normal">{describe(unit)}</p>
                   <p>{workStatusLabels[unit.state.status]}</p>
-                  <p>
-                    {unit.origin === "temporary"
-                      ? "Preparación temporal: se registra mediante una nueva versión documental."
-                      : "Formulario: utiliza su acción de guardado correspondiente."}
-                  </p>
+                  <p data-testid="pending-action">{pendingActionText(unit)}</p>
                   <p>Destino: {destinationLabel(unit)}</p>
                   <button
                     id={`pending-link-${unit.id}`}
