@@ -40,7 +40,9 @@ export function documentDutyText(doc: DocumentStatus): string | null {
     if (holders === 0)
       return "Falta una revisión y nadie tiene la facultad de revisar: hay que otorgarla desde las versiones del documento.";
     if (mine) return "Falta una revisión. Tú puedes hacerla.";
-    return `Falta una revisión. La pueden hacer ${holders} persona${holders === 1 ? "" : "s"} con facultad, no tú.`;
+    return holders === 1
+      ? "Falta una revisión. La puede hacer 1 persona con facultad, no tú."
+      : `Falta una revisión. La pueden hacer ${holders} personas con facultad, no tú.`;
   }
   if (doc.state === "reviewed" && doc.decision) {
     const { holders, mine, decided } = doc.decision;

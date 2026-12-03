@@ -186,7 +186,7 @@ test("crea borrador, abre y guarda LIA y recupera el historial sin activar EIPD"
     .fill("[FICTICIA] Cambio conservado entre pestañas");
   await page.getByRole("tab", { name: "Revisar documentos", exact: true }).click();
   await expect(
-    page.getByText("Hay cambios pendientes en Completar datos.", { exact: false })
+    page.getByText("Hay cambios pendientes de guardar en esta evaluación.", { exact: false })
   ).toBeVisible();
   await expect(page.getByLabel("Fundamento", { exact: true })).toBeHidden();
   await page.getByRole("tab", { name: "Completar datos", exact: true }).click();

@@ -3938,6 +3938,49 @@ test("9A preparación temporal e infancia se cuentan separadas sin registrar ver
   expect(errors).toEqual([]);
 });
 
+test("D3 cada pendiente dice qué hacer y se pueden descartar con confirmación", async ({
+  page,
+}) => {
+  mode = "9a-child";
+  await legal(page);
+  await main(page)
+    .getByLabel("¿Corresponde documentar infancia y adolescencia?", { exact: true })
+    .selectOption("corresponde");
+  await main(page)
+    .getByLabel("Fundamento sobre infancia y adolescencia", { exact: true })
+    .fill("[FICTICIA] Alcance mixto D3");
+  await main(page)
+    .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
+    .check();
+  await page.getByTestId("step-save").click();
+  await expect(pendingButton(page, 0)).toBeVisible();
+  await section(page, "Completar infancia y adolescencia");
+  await main(page)
+    .getByLabel("Análisis de edad y alcance", { exact: true })
+    .fill("[FICTICIA] Edad por revisar D3");
+  await expect(pendingButton(page, 1)).toBeVisible();
+  await pendingButton(page, 1).click();
+  const dialog = pendingDialog(page);
+  await expect(dialog.getByTestId("pending-action")).toContainText(
+    "pulsa «Guardar» en la barra de Completar infancia y adolescencia"
+  );
+  await dialog.getByRole("button", { name: "Descartar todos los pendientes", exact: true }).click();
+  await expect(dialog).toContainText("Se perderán los 1 pendientes de esta visita");
+  await dialog.getByRole("button", { name: "Mantener pendientes", exact: true }).click();
+  await expect(
+    dialog.getByRole("button", { name: "Sí, descartar y recargar", exact: true })
+  ).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Descartar todos los pendientes", exact: true }).click();
+  await page.evaluate(() => {
+    (window as unknown as { __d3?: boolean }).__d3 = true;
+  });
+  await dialog.getByRole("button", { name: "Sí, descartar y recargar", exact: true }).click();
+  await page.waitForLoadState("load");
+  // La marca de window desaparece solo si la página se recargó de verdad.
+  expect(await page.evaluate(() => (window as unknown as { __d3?: boolean }).__d3)).toBeUndefined();
+  expect(calls.filter((v) => v.method !== "GET")).toHaveLength(1);
+});
+
 test("9A RAT y autodiagnóstico mantienen unidades y ámbito al cambiar de módulo", async ({
   page,
 }) => {
