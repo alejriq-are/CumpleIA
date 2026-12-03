@@ -102,6 +102,22 @@ export function SectionStepBar({
         data-testid="step-bar-sticky"
         className="mt-4 md:sticky md:bottom-0 md:z-20 space-y-2 bg-white/95 pb-2 pt-2 shadow-[0_-4px_8px_rgba(15,23,42,0.08)]"
       >
+        {hasChanges && (
+          <p id={noteId} className="text-sm" data-testid="step-bar-note">
+            {blocked
+              ? `${blocked.reason ?? "Esta sección no permite guardar todavía."} Los cambios se conservan durante esta visita.`
+              : "Hay cambios sin guardar en esta sección."}
+          </p>
+        )}
+        {status && (
+          <p
+            role={status.ok ? "status" : "alert"}
+            data-testid="step-bar-status"
+            className={status.ok ? "text-sm text-teal-900" : "text-sm text-red-900"}
+          >
+            {status.text}
+          </p>
+        )}
         <nav
           aria-label="Anterior y siguiente sección"
           data-testid="step-bar"
@@ -154,22 +170,6 @@ export function SectionStepBar({
             </button>
           )}
         </nav>
-        {hasChanges && (
-          <p id={noteId} className="text-sm" data-testid="step-bar-note">
-            {blocked
-              ? `${blocked.reason ?? "Esta sección no permite guardar todavía."} Los cambios se conservan durante esta visita.`
-              : "Hay cambios sin guardar en esta sección."}
-          </p>
-        )}
-        {status && (
-          <p
-            role={status.ok ? "status" : "alert"}
-            data-testid="step-bar-status"
-            className={status.ok ? "text-sm text-teal-900" : "text-sm text-red-900"}
-          >
-            {status.text}
-          </p>
-        )}
       </div>
     </>
   );

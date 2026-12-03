@@ -3957,6 +3957,27 @@ test("D4 el aviso verde de guardado de Base y fundamento no sobrevive al cambio 
   await expect(notice).toHaveCount(0);
 });
 
+test("D5 el aviso «Cambios guardados.» de la barra no desaparece solo tras guardar el borrador EIPD", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legal(page);
+  await enable(page);
+  await section(page, "Tratamiento y alcance de la EIPD");
+  await main(page)
+    .getByLabel("Nombre de la edición (texto libre)", { exact: true })
+    .fill("[FICTICIA] Edición D5");
+  await page.getByTestId("step-save").click();
+  await expect(page.getByTestId("step-bar-status")).toContainText("Cambios guardados");
+  await page.waitForTimeout(2000);
+  await expect(page.getByTestId("step-bar-status")).toContainText("Cambios guardados");
+  // El aviso va sobre la barra, dentro de la ventana, no cortado bajo ella.
+  const noteBox = await page.getByTestId("step-bar-status").boundingBox();
+  const barBox = await page.getByTestId("step-bar").boundingBox();
+  expect(noteBox!.y + noteBox!.height).toBeLessThanOrEqual(barBox!.y + 1);
+  expect(barBox!.y + barBox!.height).toBeLessThanOrEqual(900);
+});
+
 test("D3 cada pendiente dice qué hacer y se pueden descartar con confirmación", async ({
   page,
 }) => {
