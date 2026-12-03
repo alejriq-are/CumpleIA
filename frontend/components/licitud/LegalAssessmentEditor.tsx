@@ -12,6 +12,7 @@ import {
 import { SavedBasisDocumentView } from "./DossierDocumentView";
 import { SaveFeedback } from "./SaveFeedback";
 import { sessionToken } from "./LicitudWorkspace";
+import { useClearWhenHidden } from "@/components/navigation/useClearWhenHidden";
 import { liaFields } from "@/lib/licitud/lia-fields";
 import { ConsentForm, LiaForm, consentQuestions, type LegalDocument } from "./LegalBasisForms";
 export function LegalAssessmentEditor({
@@ -177,8 +178,9 @@ export function LegalAssessmentEditor({
       ? { dirty, busy, canSave: !disabled, save: saveNow }
       : null
   );
+  const rootRef = useClearWhenHidden<HTMLElement>(() => setMessage(""));
   return (
-    <section className="space-y-4 rounded border p-4">
+    <section ref={rootRef} className="space-y-4 rounded border p-4">
       <h2 className="text-xl font-semibold">Evaluación y fundamento</h2>
       {!row && error && <SaveFeedback error={error} />}
       {row ? (

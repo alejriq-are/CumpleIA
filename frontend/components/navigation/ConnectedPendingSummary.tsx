@@ -92,8 +92,10 @@ export function ConnectedPendingSummary({
                 className="space-y-3 rounded border border-red-300 bg-red-50 p-3"
               >
                 <p>
-                  Se perderán los {units.length} pendientes de esta visita y la página se recargará.
-                  Lo ya guardado en el servidor no cambia.
+                  {units.length === 1
+                    ? "Se perderá 1 pendiente de esta visita"
+                    : `Se perderán los ${units.length} pendientes de esta visita`}{" "}
+                  y la página se recargará. Lo ya guardado en el servidor no cambia.
                 </p>
                 <button
                   type="button"

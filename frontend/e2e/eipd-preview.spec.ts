@@ -193,7 +193,7 @@ for (const current of [true, false])
         .click();
       await expect(detail).toContainText("[FICTICIA] Pendiente verificar");
     } else {
-      await expect(first).toContainText("Pendiente");
+      await expect(first).toContainText("No vigente");
       await expect(first).not.toContainText("Media");
       await expect(page.getByText(/Sus niveles no se presentan como actuales/)).toBeVisible();
     }

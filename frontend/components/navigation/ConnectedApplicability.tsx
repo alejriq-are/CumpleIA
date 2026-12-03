@@ -11,6 +11,7 @@ import { SessionRecovery } from "./SessionRecovery";
 import { navigationReadError } from "./connected-navigation";
 import { connectedDestinations } from "./connected-destinations";
 import { useHasSaveBar, useSectionSaver } from "./section-savers";
+import { useClearWhenHidden } from "./useClearWhenHidden";
 export type ApplicabilityLoadState = { loading: boolean; error: string; authRequired?: boolean };
 const pending: Determination = { state: "pendiente", reason: "" };
 export const determinationLabels = {
@@ -211,8 +212,9 @@ export function ConnectedApplicability({
         }
       : null
   );
+  const rootRef = useClearWhenHidden<HTMLDivElement>(() => setNotice(""));
   return (
-    <div className="space-y-5">
+    <div ref={rootRef} className="space-y-5">
       <h2 className="text-xl font-bold">Determinar aplicabilidad</h2>
       <p>
         Registra por separado si corresponde EIPD e infancia y adolescencia. Los accesos se
