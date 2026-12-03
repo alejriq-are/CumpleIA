@@ -34,6 +34,39 @@ function Icon({ index }: { index: number }) {
   );
 }
 
+function initials(name: string) {
+  const words = name
+    .replace(/@.*/, "")
+    .split(/[\s._-]+/)
+    .filter(Boolean);
+  // Primera letra del primer y del último término («Persona de prueba» → PP).
+  const letters = (
+    words.length > 1 ? [words[0][0], words[words.length - 1][0]] : [words[0]?.[0] ?? "?"]
+  )
+    .join("")
+    .toUpperCase();
+  return letters || "?";
+}
+function RailAccount({ name, role }: { name: string; role?: string }) {
+  return (
+    <div
+      className="prototype-account"
+      role="group"
+      aria-label="Persona de esta sesión"
+      title={role ? `${name} · ${role}` : name}
+      data-testid="rail-account"
+    >
+      <span aria-hidden="true" className="prototype-avatar">
+        {initials(name)}
+      </span>
+      <span className="prototype-rail-label prototype-account-text">
+        <strong>{name}</strong>
+        {role && <small>{role}</small>}
+      </span>
+    </div>
+  );
+}
+
 export function MainModules({
   module,
   go,
@@ -41,7 +74,10 @@ export function MainModules({
   setExpanded,
   navigationLabel = "Módulos de la maqueta",
   drawerId,
+  account,
 }: {
+  /** Persona y rol de la sesión, al pie del menú. Solo informativo: no concede permisos. */
+  account?: { name: string; role?: string };
   navigationLabel?: string;
   drawerId?: string;
   module: ModuleId;
@@ -131,6 +167,7 @@ export function MainModules({
           </div>
         ))}
       </nav>
+      {account && <RailAccount {...account} />}
     </>
   );
   return mobile ? (
