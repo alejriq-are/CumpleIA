@@ -68,6 +68,45 @@
   background: #0f2744;
   color: #cfd9e6;
   padding: 0 8px 20px;
+  display: flex;
+  flex-direction: column;
+}
+.prototype-account {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  padding: 10px;
+  border-radius: 10px;
+  background: #17375f;
+  box-shadow: 0 12px 0 #0f2744;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.prototype-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  background: #7ea8f0;
+  color: #0f2744;
+  font-size: 14px;
+  font-weight: 700;
+}
+.prototype-account-text {
+  min-width: 0;
+}
+.prototype-account-text strong {
+  display: block;
+  color: white;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.prototype-account-text small {
+  margin-top: 2px;
 }
 .prototype-brand {
   padding: 20px 12px 14px;
@@ -364,6 +403,18 @@
   }
   .prototype-rail nav > div {
     margin-bottom: 20px;
+  }
+  .prototype-account {
+    justify-content: center;
+    padding: 8px 2px;
+  }
+  .prototype-account-text strong,
+  .prototype-account-text small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
   }
   .prototype-context-row {
     padding: 8px 16px 4px;

@@ -4779,6 +4779,37 @@ test("alcance mixto: conflicto conserva propuesta y motivo sin guardar", async (
   expect(errors).toEqual([]);
 });
 
+test("2c-3 el menú lateral muestra la persona y su rol al pie", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await legalEntry(page);
+  const account = page.getByTestId("rail-account");
+  await expect(account).toBeVisible();
+  await expect(account).toContainText("PP");
+  await expect(account).toContainText("Persona de prueba");
+  await expect(account).toContainText("Propietario");
+  // Queda al pie de la ventana, no al final del contenido.
+  const box = await account.boundingBox();
+  expect(box!.y + box!.height).toBeGreaterThan(800 - 40);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(800);
+  // Solo informativo: no es un control ni muestra el identificador interno.
+  await expect(account.getByRole("button")).toHaveCount(0);
+  await expect(account).not.toContainText("10000000-0000");
+  expect(errors).toEqual([]);
+});
+test("2c-3 con menú estrecho queda el círculo con iniciales y el menú móvil muestra el rol", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 900, height: 800 });
+  await legalEntry(page);
+  const narrow = page.getByTestId("rail-account");
+  await expect(narrow.getByText("PP", { exact: true })).toBeVisible();
+  await expect(narrow).toHaveAttribute("title", "Persona de prueba · Propietario");
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.getByRole("button", { name: "Abrir menú", exact: true }).click();
+  const drawer = page.getByRole("dialog", { name: "Menú principal" });
+  await expect(drawer.getByTestId("rail-account")).toContainText("Propietario");
+  expect(errors).toEqual([]);
+});
 for (const width of [1280, 320]) {
   test(`usuario de sesión visible en organización y contexto sin perder pendientes a ${width}px`, async ({
     page,

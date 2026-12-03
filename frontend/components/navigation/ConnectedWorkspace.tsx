@@ -18,7 +18,7 @@ import { ConnectedPendingSummary } from "./ConnectedPendingSummary";
 import type { WorkUnit } from "./work-units";
 import { PrototypeDrawer } from "./PrototypeDrawer";
 import { OrganizationMembers } from "@/components/organizacion/OrganizationMembers";
-import { SessionIdentity, type SessionPerson } from "./SessionIdentity";
+import { SessionIdentity, roleNames, type SessionPerson } from "./SessionIdentity";
 import { ConnectedContextSummary, type SelectedEvaluation } from "./ConnectedContextSummary";
 import { ConnectedAssessment } from "./ConnectedAssessment";
 import { SectionStepBar } from "./SectionStepBar";
@@ -781,6 +781,19 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
           expanded={menu}
           setExpanded={setMenu}
           notify={setNotice}
+          account={
+            currentUser
+              ? {
+                  name: currentUser.full_name?.trim() || currentUser.email,
+                  role: (() => {
+                    const role = organizations.find(
+                      (item) => item.id === location.organizationId
+                    )?.role;
+                    return role ? (roleNames[role] ?? "Rol no identificado") : undefined;
+                  })(),
+                }
+              : undefined
+          }
         />
         <div className="min-w-0">
           <header className="prototype-top">
