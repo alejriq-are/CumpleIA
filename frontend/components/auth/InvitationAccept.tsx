@@ -54,6 +54,19 @@ export function InvitationAccept() {
     void load();
   }, [load]);
 
+  // Un enlace pegado en una pestaña que ya muestra esta página solo cambia el hash:
+  // se vuelve a consultar y el código sale de la barra de direcciones.
+  useEffect(() => {
+    const onHash = () => {
+      if (!codeFromHash(window.location.hash)) return;
+      setError(null);
+      setView({ kind: "loading" });
+      void load();
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [load]);
+
   async function accept(code: string, name: string) {
     setBusy(true);
     setError(null);

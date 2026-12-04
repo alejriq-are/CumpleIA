@@ -226,6 +226,7 @@ test.beforeEach(async ({ page }) => {
       const inv = invitations.find((i) => i.id === pathname.split("/").pop());
       if (!inv) return result({ detail: { code: "invitacion_no_encontrada" } }, 404);
       inv.state = "cancelled";
+      inv.resolved_at = "2026-01-04T09:00:00Z";
       return route.fulfill({ status: 204, headers });
     }
     if (pathname === "/organizations/members/events") return result(memberEvents);
@@ -1394,6 +1395,8 @@ test("Mi organización: invitar muestra el enlace una sola vez y lo deja pendien
   await form.getByRole("button", { name: "Crear invitación" }).click();
   const created = people.getByTestId("invitation-created");
   await expect(created).toContainText("Este enlace se muestra una sola vez");
+  // El aviso no termina en doble punto por la fecha («p. m.» + punto final).
+  await expect(created).not.toContainText("..");
   await expect(created).toContainText("nueva.persona@example.test como Lector");
   const link =
     "http://localhost:3999/invitacion#codigo=CodigoDePrueba_abcdefghijklmnopqrstuvwxyz012345";
@@ -1430,7 +1433,14 @@ test("Mi organización: cancelar una invitación la pasa a anteriores", async ({
   await expect(people.getByTestId("invitations-past")).toContainText(
     "otra@example.test · Editor · Cancelada"
   );
+  // Cada invitación anterior indica cuándo se resolvió (o venció).
+  await expect(people.getByTestId("invitations-past")).toContainText(/Cancelada · .*2026/);
   expect(calls.filter((c) => c.method === "DELETE")).toHaveLength(1);
+  // El aviso de la acción anterior no se arrastra a la siguiente.
+  await form.getByLabel("Correo de la persona").fill("otra2@example.test");
+  await form.getByRole("button", { name: "Crear invitación" }).click();
+  await expect(people.getByTestId("invitation-created")).toBeVisible();
+  await expect(people.getByTestId("invite-ok")).toHaveCount(0);
 });
 test("Mi organización muestra en español por qué no se pudo invitar", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });

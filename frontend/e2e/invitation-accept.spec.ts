@@ -149,3 +149,35 @@ test("sin código en el enlace se explica qué falta", async ({ page }) => {
   );
   expect(calls).toHaveLength(0);
 });
+
+test("un enlace pegado en la misma pestaña se consulta y el código sale de la barra", async ({
+  page,
+}) => {
+  preview = {
+    status: 404,
+    body: { detail: { code: "invitacion_no_valida", message: "PRUEBA invitación no válida." } },
+  };
+  await open(page, `#codigo=${code}`);
+  await expect(page.getByTestId("invitation").getByRole("alert")).toHaveText(
+    "PRUEBA invitación no válida."
+  );
+  preview = {
+    status: 200,
+    body: {
+      organization_name: "Organización de prueba",
+      role: "viewer",
+      invited_email_hint: "i***@example.test",
+      email_matches: true,
+    },
+  };
+  // Solo cambia el hash: la página no se recarga.
+  await page.evaluate(() => {
+    window.location.hash = "#codigo=OtroCodigo_abcdefghijklmnopqrstuvwxyz0123456";
+  });
+  await expect(page.getByTestId("invitation")).toContainText(
+    "Te invitaron a Organización de prueba con el rol Lector."
+  );
+  expect(page.url()).not.toContain("OtroCodigo");
+  expect(calls.filter((c) => c.path === "/invitations/preview")).toHaveLength(2);
+  expect(calls[1].body).toEqual({ code: "OtroCodigo_abcdefghijklmnopqrstuvwxyz0123456" });
+});
