@@ -39,7 +39,7 @@ function Description({ title, children }: { title: string; children: React.React
     </div>
   );
 }
-function Level({ level, stale }: { level?: string; stale?: boolean }) {
+function Level({ level, stale, none }: { level?: string; stale?: boolean; none?: boolean }) {
   const style: Record<string, string> = {
     bajo: "bg-green-50 text-green-950 border-green-600",
     medio: "bg-amber-50 text-amber-950 border-amber-600",
@@ -50,7 +50,13 @@ function Level({ level, stale }: { level?: string; stale?: boolean }) {
     <strong
       className={`inline-block whitespace-nowrap rounded border px-3 py-1 ${style[level ?? ""] ?? "border-slate-400 bg-slate-100 text-slate-900"}`}
     >
-      {level && level !== "sin_resolver" ? levelLabels[level] : stale ? "No vigente" : "Pendiente"}
+      {level && level !== "sin_resolver"
+        ? levelLabels[level]
+        : none
+          ? "Sin valoración"
+          : stale
+            ? "No vigente"
+            : "Pendiente"}
     </strong>
   );
 }
@@ -211,17 +217,25 @@ export function EipdRiskTable({
                             ? ["Baja", "Media", "Alta", "Muy alta"][point.probability - 1]
                             : current
                               ? "Sin evaluar"
-                              : "No vigente"}
+                              : valuation
+                                ? "No vigente"
+                                : "Sin valoración"}
                         </td>
                         <td className={cell}>
                           {point?.impact
                             ? ["Bajo", "Moderado", "Grave", "Muy grave"][point.impact - 1]
                             : current
                               ? "Sin evaluar"
-                              : "No vigente"}
+                              : valuation
+                                ? "No vigente"
+                                : "Sin valoración"}
                         </td>
                         <td className={cell}>
-                          <Level level={result?.[key]} stale={!current} />
+                          <Level
+                            level={result?.[key]}
+                            stale={!current}
+                            none={!current && !valuation}
+                          />
                         </td>
                         <td className={cell}>
                           {evaluated
@@ -281,11 +295,19 @@ export function EipdRiskTable({
                           <td className={cell}>{text(measure.description)}</td>
                           <td className={cell}>
                             {labels[control?.dimension ?? ""] ??
-                              (current ? "Sin declarar" : "No vigente")}
+                              (current
+                                ? "Sin declarar"
+                                : valuation
+                                  ? "No vigente"
+                                  : "Sin valoración")}
                           </td>
                           <td className={cell}>
                             {labels[control?.effectiveness ?? ""] ??
-                              (current ? "No evaluada" : "No vigente")}
+                              (current
+                                ? "No evaluada"
+                                : valuation
+                                  ? "No vigente"
+                                  : "Sin valoración")}
                           </td>
                           <td className={cell}>
                             {answers[String(implemented.answer)] ?? "Sin declarar"}

@@ -61,6 +61,19 @@ type Props = {
   onWorkState?: WorkReporter;
 };
 const empty = { reference: "", version: "", notes: "" };
+// Aviso de resultado con recuadro de color: rojo si falló, verde si se guardó.
+function Feedback({ error, message }: { error: string; message: string }) {
+  if (!error && !message) return null;
+  return error ? (
+    <p role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-red-950">
+      {error}
+    </p>
+  ) : (
+    <p role="status" className="rounded border border-green-300 bg-green-50 p-3 text-green-950">
+      {message}
+    </p>
+  );
+}
 function problem(error: unknown) {
   if (error instanceof ApiError && error.status === 400) return error.message;
   if (error instanceof ApiError && error.status === 422)
@@ -162,8 +175,9 @@ export function ChildEipdHistory({
     [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState(""),
     [message, setMessage] = useState(""),
-    [feedbackAt, setFeedbackAt] = useState<"top" | "review">("top");
+    [feedbackAt, setFeedbackAt] = useState<"top" | "review" | "register">("top");
   const reviewFeedback = useRef<HTMLDivElement>(null);
+  const registerFeedback = useRef<HTMLDivElement>(null);
   useWorkState(onWorkState, {
     loaded: !!snapshot,
     loading: !snapshot && busy,
@@ -296,8 +310,11 @@ export function ChildEipdHistory({
             ? "El resultado anterior es incierto; no repitas el registro. Consulta lo guardado."
             : "";
   useEffect(() => {
-    if (feedbackAt === "review" && (error || message))
-      reviewFeedback.current?.scrollIntoView?.({ block: "center" });
+    if (error || message) {
+      if (feedbackAt === "review") reviewFeedback.current?.scrollIntoView?.({ block: "center" });
+      if (feedbackAt === "register")
+        registerFeedback.current?.scrollIntoView?.({ block: "center" });
+    }
   }, [feedbackAt, error, message]);
   async function write(kind: "resolution" | "review") {
     if (running.current || busy || !editable || !fictitious) return;
@@ -310,7 +327,7 @@ export function ChildEipdHistory({
       (kind === "resolution" && !draft.reference.trim()) ||
       (kind === "review" && (!selected || !rationale.trim() || !reference.trim()))
     ) {
-      setFeedbackAt(kind === "review" ? "review" : "top");
+      setFeedbackAt(kind === "review" ? "review" : "register");
       setError("Completa las referencias y el fundamento requeridos.");
       return;
     }
@@ -318,7 +335,7 @@ export function ChildEipdHistory({
     setBusy(true);
     setError("");
     setMessage("");
-    setFeedbackAt(kind === "review" ? "review" : "top");
+    setFeedbackAt(kind === "review" ? "review" : "register");
     const request = ++generation.current;
     try {
       if (kind === "resolution") {
@@ -436,8 +453,7 @@ export function ChildEipdHistory({
           revisar lo guardado antes de recargar la página.
         </p>
       )}
-      {feedbackAt === "top" && error && <p role="alert">{error}</p>}
-      {feedbackAt === "top" && message && <p role="status">{message}</p>}
+      {feedbackAt === "top" && <Feedback error={error} message={message} />}
       <button
         type="button"
         className={documentNavigationButtonClass}
@@ -766,6 +782,9 @@ export function ChildEipdHistory({
                   </>
                 )}
               </fieldset>
+              <div ref={registerFeedback}>
+                {feedbackAt === "register" && <Feedback error={error} message={message} />}
+              </div>
             </form>
           </div>
           <div hidden={view === "prepare"}>
@@ -1085,8 +1104,7 @@ export function ChildEipdHistory({
                       </p>
                     )}
                     <div ref={reviewFeedback}>
-                      {feedbackAt === "review" && error && <p role="alert">{error}</p>}
-                      {feedbackAt === "review" && message && <p role="status">{message}</p>}
+                      {feedbackAt === "review" && <Feedback error={error} message={message} />}
                     </div>
                   </form>
                 </div>
