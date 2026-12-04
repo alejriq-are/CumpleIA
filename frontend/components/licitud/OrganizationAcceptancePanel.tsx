@@ -4,7 +4,7 @@ import {
   documentNavigationButtonClass,
   focusDocumentSection,
 } from "./document-focus";
-import { DocumentCapabilities } from "./DocumentCapabilities";
+import { DocumentCapabilities, type DocumentCapability } from "./DocumentCapabilities";
 import { documentLabels } from "@/lib/licitud/document-labels";
 import { useState, useEffect, useId, useRef } from "react";
 import { ApiError } from "@/lib/api/client";
@@ -19,6 +19,8 @@ type Props = {
   documentIdentity?: string;
   readOnly: boolean;
   guided?: boolean;
+  // Si se informa (recorrido guiado), las funciones se administran en el Resumen del expediente.
+  onManageFunctions?: () => void;
   load: () => Promise<Snapshot>;
   designate: (actor: string, p: Designation) => Promise<Authority>;
   record: (
@@ -43,6 +45,7 @@ export function OrganizationAcceptancePanel({
   designate,
   record,
   guided = false,
+  onManageFunctions,
 }: Props) {
   const historyHeading = useRef<HTMLHeadingElement>(null);
   const decisionHeading = useRef<HTMLHeadingElement>(null);
@@ -246,38 +249,42 @@ export function OrganizationAcceptancePanel({
                 : "blocked",
             reason: decisionReason,
           },
-          {
-            action: "Registrar facultad",
-            state: !snapshot
-              ? "pending"
-              : readOnly ||
-                  busy ||
-                  uncertain ||
-                  !fictitious ||
-                  !snapshot.state.may_designate ||
-                  !target.trim() ||
-                  !faculty.trim() ||
-                  !evidence.trim() ||
-                  (role === "encargado" && !party.trim())
-                ? "blocked"
-                : "available",
-            reason: !snapshot
-              ? "La capacidad de designar todavía no está comprobada."
-              : readOnly
-                ? "El rol o el estado de la evaluación permite solo consulta."
-                : busy || uncertain
-                  ? "Espera un resultado confirmado antes de registrar."
-                  : !snapshot.state.may_designate
-                    ? "El servidor no informa permiso de administración de facultades para esta sesión."
-                    : !fictitious
-                      ? "Falta declarar datos ficticios."
-                      : !target.trim() ||
-                          !faculty.trim() ||
-                          !evidence.trim() ||
-                          (role === "encargado" && !party.trim())
-                        ? "Completa la persona, las referencias de facultad y evidencia y, si actúa como encargado, el responsable mandante."
-                        : "Permite registrar una designación explícita con sus referencias; no equivale a decidir ni autorizar el tratamiento.",
-          },
+          ...(onManageFunctions
+            ? []
+            : ([
+                {
+                  action: "Registrar facultad",
+                  state: !snapshot
+                    ? "pending"
+                    : readOnly ||
+                        busy ||
+                        uncertain ||
+                        !fictitious ||
+                        !snapshot.state.may_designate ||
+                        !target.trim() ||
+                        !faculty.trim() ||
+                        !evidence.trim() ||
+                        (role === "encargado" && !party.trim())
+                      ? "blocked"
+                      : "available",
+                  reason: !snapshot
+                    ? "La capacidad de designar todavía no está comprobada."
+                    : readOnly
+                      ? "El rol o el estado de la evaluación permite solo consulta."
+                      : busy || uncertain
+                        ? "Espera un resultado confirmado antes de registrar."
+                        : !snapshot.state.may_designate
+                          ? "El servidor no informa permiso de administración de facultades para esta sesión."
+                          : !fictitious
+                            ? "Falta declarar datos ficticios."
+                            : !target.trim() ||
+                                !faculty.trim() ||
+                                !evidence.trim() ||
+                                (role === "encargado" && !party.trim())
+                              ? "Completa la persona, las referencias de facultad y evidencia y, si actúa como encargado, el responsable mandante."
+                              : "Permite registrar una designación explícita con sus referencias; no equivale a decidir ni autorizar el tratamiento.",
+                },
+              ] as DocumentCapability[])),
           {
             action: "Confirmar o activar EIPD",
             state: "soon",
@@ -288,7 +295,9 @@ export function OrganizationAcceptancePanel({
       />
       {snapshot && (
         <>
-          <p className="break-all">Persona de esta sesión de prueba: {snapshot.state.actor_id}</p>
+          {!onManageFunctions && (
+            <p className="break-all">Persona de esta sesión de prueba: {snapshot.state.actor_id}</p>
+          )}
           <label>
             <input
               type="checkbox"
@@ -298,7 +307,23 @@ export function OrganizationAcceptancePanel({
             />{" "}
             Declaro datos ficticios para la aceptación
           </label>
-          {guided && (
+          {guided && onManageFunctions && (
+            <div className="space-y-2">
+              <p>
+                Quién puede decidir en nombre de la organización se administra en el Resumen del
+                expediente, junto con las demás funciones. Allí se elige a la persona por correo y
+                se indica la calidad con que decide (Responsable o Encargado).
+              </p>
+              <button
+                type="button"
+                className={documentNavigationButtonClass}
+                onClick={onManageFunctions}
+              >
+                Gestionar funciones de este expediente
+              </button>
+            </div>
+          )}
+          {guided && !onManageFunctions && (
             <button
               type="button"
               className={documentNavigationButtonClass}
@@ -308,7 +333,7 @@ export function OrganizationAcceptancePanel({
               Gestionar facultades de la organización
             </button>
           )}
-          <div hidden={guided && !facultyOpen}>
+          <div hidden={(guided && !facultyOpen) || !!onManageFunctions}>
             <form
               onSubmit={(e) => {
                 e.preventDefault();

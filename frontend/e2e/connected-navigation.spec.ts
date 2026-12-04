@@ -471,6 +471,23 @@ test.beforeEach(async ({ page }) => {
       childAuthorities
     )
       return result({ authorities: childAuthorities });
+    if (
+      /\/organization-acceptance\/v1\/authority$/.test(pathname) &&
+      method === "POST" &&
+      childAuthorities
+    ) {
+      const revision = childAuthorities.filter((a) => a.actor_id === body.actor_id).length + 1;
+      if (body.expected_revision !== revision - 1)
+        return result({ detail: { code: "facultad_revision_obsoleta" } }, 409);
+      childAuthorities.push({
+        id: `30000000-0000-0000-0000-${String(childAuthorities.length + 1).padStart(12, "0")}`,
+        actor_id: body.actor_id,
+        revision,
+        action: body.action,
+        created_at: "2026-12-01T12:00:00Z",
+      });
+      return result(childAuthorities.at(-1), 201);
+    }
     if (/\/eipd-child\/v4\/review-authorities$/.test(pathname) && childReview) {
       if (method === "GET")
         return result({
@@ -1158,6 +1175,7 @@ test("Funciones de este expediente: matriz vacía y otorgamiento a EIPD y Base e
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
+  childAuthorities = [];
   await legal(page);
   await section(page, "Resumen de la evaluación");
   const region = main(page).getByRole("region", { name: "Funciones de este expediente" });
@@ -1176,28 +1194,45 @@ test("Funciones de este expediente: matriz vacía y otorgamiento a EIPD y Base e
     .fill("[FICTICIA] Compatibilidad documentada de prueba");
   await region.getByRole("button", { name: "Registrar en los documentos" }).click();
   const outcomes = region.getByTestId("functions-outcomes");
-  await expect(outcomes.getByRole("listitem")).toHaveCount(5);
+  await expect(outcomes.getByRole("listitem")).toHaveCount(6);
   await expect(outcomes).not.toContainText("no se registró");
   await expect(outcomes).toContainText("Infancia y adolescencia · Revisión: registrada");
-  const posts = calls.filter((c) => c.method === "POST" && /-authorities$/.test(c.path));
+  await expect(outcomes).toContainText("Infancia y adolescencia · Decisión: registrada");
+  const posts = calls.filter(
+    (c) => c.method === "POST" && /-authorities$|\/authority$/.test(c.path)
+  );
   expect(posts.map((c) => c.path.split("/").slice(-3).join("/")).sort()).toEqual([
     "base-fundamento-versions/v1/decision-authorities",
     "base-fundamento-versions/v1/review-authorities",
     "eipd-child/v4/review-authorities",
     "eipd-versions/v1/decision-authorities",
     "eipd-versions/v1/review-authorities",
+    "organization-acceptance/v1/authority",
   ]);
   expect(
     posts
-      .filter((c) => !c.path.includes("eipd-child"))
+      .filter((c) => !c.path.includes("eipd-child") && !c.path.includes("organization-acceptance"))
       .every((c) => c.body.reason === "[FICTICIA] Designación de prueba")
   ).toBe(true);
+  // La decisión de Infancia lleva la calidad con que se decide (Responsable por defecto).
+  const acceptance = posts.filter((c) => c.path.includes("organization-acceptance"));
+  expect(acceptance).toHaveLength(1);
+  expect(acceptance[0].body).toMatchObject({
+    data_kind: "ficticios",
+    actor_id: person,
+    expected_revision: 0,
+    action: "otorgar",
+    organization_role: "responsable",
+    responsible_party_reference: null,
+    faculty_reference: "[FICTICIA] Designación de prueba",
+    evidence_reference: "[FICTICIA] Acta de prueba",
+  });
   const matrix = region.getByTestId("functions-matrix");
   await expect(region.getByTestId("functions-legend")).toContainText(
     "«No disponible»: no se pudo consultar"
   );
   const row = matrix.getByRole("row").filter({ hasText: "revisora.prueba@example.test" });
-  await expect(row.getByRole("cell", { name: "Vigente" })).toHaveCount(5);
+  await expect(row.getByRole("cell", { name: "Vigente" })).toHaveCount(6);
   const child = calls.filter(
     (c) => c.method === "POST" && /eipd-child\/v4\/review-authorities$/.test(c.path)
   );
@@ -1253,6 +1288,110 @@ const grantOf = (
   created_at: "2026-12-01T12:00:00Z",
   expires_at,
 });
+test("Funciones de este expediente: el Encargado exige el responsable por cuya cuenta actúa", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  childAuthorities = [];
+  await legal(page);
+  await section(page, "Resumen de la evaluación");
+  const region = main(page).getByRole("region", { name: "Funciones de este expediente" });
+  await region.getByText("Otorgar o revocar funciones").click();
+  const person = "10000000-0000-0000-0000-000000000042";
+  await region.getByLabel("Elegir una persona de la organización").selectOption(person);
+  // La calidad solo se pide cuando se otorga la decisión.
+  await expect(region.getByLabel("Calidad con que decide")).toHaveCount(0);
+  await region.getByRole("checkbox", { name: "Revisión" }).uncheck();
+  await region.getByRole("checkbox", { name: "Decisión" }).check();
+  await region.getByLabel("Motivo", { exact: true }).fill("[FICTICIA] Designación de prueba");
+  await region
+    .getByLabel("Referencia de respaldo", { exact: true })
+    .fill("[FICTICIA] Acta de prueba");
+  await region.getByLabel(/Razón de compatibilidad/).fill("[FICTICIA] Compatibilidad de prueba");
+  await expect(region.getByText("No es el rol de acceso de la persona:")).toBeVisible();
+  const send = region.getByRole("button", { name: "Registrar en los documentos" });
+  await region.getByLabel("Calidad con que decide").selectOption("encargado");
+  await expect(send).toBeDisabled();
+  await region.getByLabel("Responsable por cuya cuenta actúa").fill("[FICTICIA] Responsable SpA");
+  await expect(send).toBeEnabled();
+  await send.click();
+  const outcomes = region.getByTestId("functions-outcomes");
+  await expect(outcomes).toContainText("Infancia y adolescencia · Decisión: registrada");
+  await expect(outcomes).not.toContainText("Infancia y adolescencia · Revisión");
+  const acceptance = calls.filter(
+    (c) => c.method === "POST" && c.path.includes("organization-acceptance")
+  );
+  expect(acceptance).toHaveLength(1);
+  expect(acceptance[0].body).toMatchObject({
+    organization_role: "encargado",
+    responsible_party_reference: "[FICTICIA] Responsable SpA",
+  });
+  expect(errors).toEqual([]);
+});
+test("Funciones de este expediente: revocar la decisión de Infancia usa la revisión conocida", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  childAuthorities = [
+    {
+      id: "30000000-0000-0000-0000-000000000001",
+      actor_id: "10000000-0000-0000-0000-000000000042",
+      revision: 1,
+      action: "otorgar",
+      created_at: "2026-12-01T12:00:00Z",
+    },
+  ];
+  await legal(page);
+  await section(page, "Resumen de la evaluación");
+  const region = main(page).getByRole("region", { name: "Funciones de este expediente" });
+  await region.getByText("Otorgar o revocar funciones").click();
+  await region
+    .getByLabel("Elegir una persona de la organización")
+    .selectOption("10000000-0000-0000-0000-000000000042");
+  await region.getByLabel("Actuación").selectOption("revoke");
+  await region.getByRole("checkbox", { name: "Revisión" }).uncheck();
+  await region.getByRole("checkbox", { name: "Decisión" }).check();
+  await expect(region.getByText("indica la misma calidad con que se otorgó")).toBeVisible();
+  await region.getByLabel("Motivo", { exact: true }).fill("[FICTICIA] Revocación de prueba");
+  await region
+    .getByLabel("Referencia de respaldo", { exact: true })
+    .fill("[FICTICIA] Acta de revocación");
+  await region.getByRole("button", { name: "Registrar en los documentos" }).click();
+  await expect(region.getByTestId("functions-outcomes")).toContainText(
+    "Infancia y adolescencia · Decisión: registrada"
+  );
+  const acceptance = calls.filter(
+    (c) => c.method === "POST" && c.path.includes("organization-acceptance")
+  );
+  expect(acceptance[0].body).toMatchObject({ action: "revocar", expected_revision: 1 });
+  expect(errors).toEqual([]);
+});
+test("Funciones de este expediente: si no se puede consultar Infancia, la decisión no se inventa", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legal(page);
+  await section(page, "Resumen de la evaluación");
+  const region = main(page).getByRole("region", { name: "Funciones de este expediente" });
+  await region.getByText("Otorgar o revocar funciones").click();
+  await region
+    .getByLabel("Elegir una persona de la organización")
+    .selectOption("10000000-0000-0000-0000-000000000042");
+  await region.getByRole("checkbox", { name: "Revisión" }).uncheck();
+  await region.getByRole("checkbox", { name: "Decisión" }).check();
+  await region.getByLabel("Motivo", { exact: true }).fill("[FICTICIA] Designación de prueba");
+  await region
+    .getByLabel("Referencia de respaldo", { exact: true })
+    .fill("[FICTICIA] Acta de prueba");
+  await region.getByLabel(/Razón de compatibilidad/).fill("[FICTICIA] Compatibilidad de prueba");
+  await region.getByRole("button", { name: "Registrar en los documentos" }).click();
+  await expect(region.getByTestId("functions-outcomes")).toContainText(
+    "Infancia y adolescencia · Decisión: no se registró (no se pudo consultar la función de Infancia)"
+  );
+  expect(calls.some((c) => c.method === "POST" && c.path.includes("organization-acceptance"))).toBe(
+    false
+  );
+});
 test("Funciones de este expediente: la facultad de un Lector figura Inactiva y se conserva", async ({
   page,
 }) => {
@@ -1275,7 +1414,7 @@ test("Funciones de este expediente: la facultad de un Lector figura Inactiva y s
   await expect(row.getByRole("cell", { name: "Vigente" })).toHaveCount(0);
   await expect(row.getByRole("cell", { name: "Revocada" })).toHaveCount(1);
   await expect(region.getByTestId("functions-legend")).toContainText(
-    "«Inactiva»: la facultad se conserva"
+    "«Inactiva»: la función se conserva"
   );
   // No se escribe nada: la facultad se conserva sin registro nuevo.
   expect(calls.some((c) => c.method === "POST")).toBe(false);
@@ -1389,7 +1528,7 @@ test("Funciones de este expediente muestra la decisión de Infancia con su propi
   ).toBeVisible();
   const row = matrix.getByRole("row").filter({ hasText: "revisora.prueba@example.test" });
   await expect(row.getByRole("cell", { name: "Vigente" })).toHaveCount(1);
-  await expect(region.getByTestId("functions-child-note")).toContainText("propio circuito");
+  await expect(region.getByTestId("functions-child-note")).toContainText("módulo de aceptación");
   expect(errors).toEqual([]);
 });
 test("Funciones de este expediente no inventa Infancia cuando no se puede consultar", async ({
