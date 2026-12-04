@@ -223,6 +223,27 @@ test("requiere declaración ficticia y referencia, conserva borrador al actualiz
     page.getByLabel("Referencia del documento de infancia *", { exact: true })
   ).toHaveValue("PRUEBA: conservar");
 });
+test("un rechazo al registrar una versión se avisa junto al botón, con recuadro rojo", async ({
+  page,
+}) => {
+  await mount(page);
+  await enable(page);
+  await page
+    .getByLabel("Referencia del documento de infancia *", { exact: true })
+    .fill("PRUEBA: aviso junto al botón");
+  await page.evaluate(() => ((window as any).demo.mode = "conflict"));
+  await page
+    .getByRole("button", { name: "Registrar nueva versión documental ficticia", exact: true })
+    .click();
+  const alert = page.getByRole("alert");
+  await expect(alert).toHaveCount(1);
+  await expect(alert).toContainText("El material o el expediente cambió");
+  await expect(alert).toHaveClass(/bg-red-50/);
+  await expect(page.locator("form").filter({ has: alert })).toBeVisible();
+  await expect(
+    page.getByLabel("Referencia del documento de infancia *", { exact: true })
+  ).toHaveValue("PRUEBA: aviso junto al botón");
+});
 for (const mode of ["denied", "conflict", "disabled"])
   test(`rechazo ${mode} conserva revisión y no reintenta`, async ({ page }) => {
     await mount(page);
