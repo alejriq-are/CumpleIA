@@ -109,6 +109,7 @@ export function OrganizationMembers({
   async function act(person: OrganizationMemberOut, run: (token: string) => Promise<string>) {
     setBusy(person.profile_id);
     setFeedback(null);
+    setInviteFeedback(null);
     try {
       const token = await sessionToken();
       const text = await run(token);
@@ -127,6 +128,7 @@ export function OrganizationMembers({
   async function invite(e: React.FormEvent) {
     e.preventDefault();
     setInviteBusy(true);
+    setFeedback(null);
     setInviteFeedback(null);
     setCreated(null);
     setCopied(false);
@@ -158,6 +160,7 @@ export function OrganizationMembers({
   }
   async function cancelInvitation(inv: InvitationOut) {
     setInviteBusy(true);
+    setFeedback(null);
     setInviteFeedback(null);
     try {
       const token = await sessionToken();
@@ -379,8 +382,8 @@ export function OrganizationMembers({
               >
                 <p>
                   Invitación creada para {created.email} como{" "}
-                  {roleNames[created.role] ?? created.role}. Este enlace se muestra una sola vez;
-                  cópialo ahora y envíaselo. Vence el {when(created.expires_at)}.
+                  {roleNames[created.role] ?? created.role}. Vence el {when(created.expires_at)}{" "}
+                  Este enlace se muestra una sola vez; cópialo ahora y envíaselo.
                 </p>
                 <p className="break-all font-mono" data-testid="invitation-link">
                   {invitationLink(window.location.origin, created.code)}
@@ -440,7 +443,8 @@ export function OrganizationMembers({
                   {past.map((inv) => (
                     <li key={inv.id}>
                       {inv.email} · {roleNames[inv.role] ?? inv.role} ·{" "}
-                      {stateNames[inv.state] ?? inv.state}
+                      {stateNames[inv.state] ?? inv.state} ·{" "}
+                      {when(inv.resolved_at ?? inv.expires_at)}
                     </li>
                   ))}
                 </ul>
