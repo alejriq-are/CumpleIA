@@ -135,6 +135,43 @@ class Profile(Base):
     memberships: Mapped[list["Membership"]] = relationship(back_populates="profile")
 
 
+class MembershipEvent(Base):
+    """Historial de solo agregado de cambios de rol y bajas de miembros (R1)."""
+
+    __tablename__ = "membership_events"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid()
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    actor_profile_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("profiles.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    target_profile_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("profiles.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    action: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    role_before: Mapped[UserRole] = mapped_column(
+        sa.Enum(UserRole, name="user_role", create_type=False), nullable=False
+    )
+    role_after: Mapped[UserRole | None] = mapped_column(
+        sa.Enum(UserRole, name="user_role", create_type=False), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        sa.TIMESTAMP(timezone=True),
+        nullable=False,
+        server_default=func.clock_timestamp(),
+    )
+
+
 class Membership(Base):
     __tablename__ = "memberships"
     __table_args__ = (

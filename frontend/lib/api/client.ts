@@ -51,6 +51,18 @@ export type OrganizationMemberOut = {
   created_at: string;
 };
 
+export type MembershipEventOut = {
+  id: string;
+  action: "role_changed" | "removed";
+  actor_profile_id: string;
+  actor_email: string;
+  target_profile_id: string;
+  target_email: string;
+  role_before: string;
+  role_after: string | null;
+  created_at: string;
+};
+
 export type OrganizationDetailOut = {
   id: string;
   name: string;
@@ -405,6 +417,32 @@ export const api = {
     // Personas de la organización (solo lectura) — requiere Permission.manage_members.
     members: (token: string, organizationId: string): Promise<OrganizationMemberOut[]> =>
       apiFetch<OrganizationMemberOut[]>("/organizations/members", { token, organizationId }),
+
+    // Cambia el rol de otra persona (R1). El Administrador solo gestiona Editor y Lector.
+    changeMemberRole: (
+      token: string,
+      organizationId: string,
+      profileId: string,
+      role: string
+    ): Promise<OrganizationMemberOut> =>
+      apiFetch<OrganizationMemberOut>(`/organizations/members/${profileId}`, {
+        token,
+        organizationId,
+        method: "PATCH",
+        body: { role },
+      }),
+
+    // Quita a otra persona de la organización (no borra su cuenta).
+    removeMember: (token: string, organizationId: string, profileId: string): Promise<void> =>
+      apiFetch<void>(`/organizations/members/${profileId}`, {
+        token,
+        organizationId,
+        method: "DELETE",
+      }),
+
+    // Historial de cambios de rol y bajas.
+    memberEvents: (token: string, organizationId: string): Promise<MembershipEventOut[]> =>
+      apiFetch<MembershipEventOut[]>("/organizations/members/events", { token, organizationId }),
 
     // Edita nombre/RUT/rubro/tamaño — requiere Permission.manage_organization.
     update: (

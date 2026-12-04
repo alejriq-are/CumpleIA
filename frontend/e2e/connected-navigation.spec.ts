@@ -24,6 +24,24 @@ let childAuthorities: any[] | null = null;
 let childReview: any[] | null = [];
 let childEventsById: Record<string, any[]> = {};
 let childVersions: any[] = [];
+const initialMembers = () => [
+  {
+    profile_id: "10000000-0000-0000-0000-000000000099",
+    email: "persona.prueba@example.test",
+    full_name: "Persona de prueba",
+    role: "owner",
+    created_at: "2026-01-01T00:00:00Z",
+  },
+  {
+    profile_id: "10000000-0000-0000-0000-000000000042",
+    email: "revisora.prueba@example.test",
+    full_name: null as string | null,
+    role: "editor",
+    created_at: "2026-01-02T00:00:00Z",
+  },
+];
+let members = initialMembers();
+let memberEvents: any[] = [];
 let releaseValidation: (() => void) | undefined;
 let releaseApplicability: (() => void) | undefined;
 let records: Record<string, any>,
@@ -151,6 +169,8 @@ test.beforeEach(async ({ page }) => {
   childReview = [];
   childEventsById = {};
   childVersions = [];
+  members = initialMembers();
+  memberEvents = [];
   calls = [];
   errors = [];
   mode = "ok";
@@ -167,7 +187,7 @@ test.beforeEach(async ({ page }) => {
     const headers = {
       "access-control-allow-origin": "*",
       "access-control-allow-headers": "*",
-      "access-control-allow-methods": "GET,POST,PATCH,OPTIONS",
+      "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS",
     };
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
     const pathname = url.pathname,
@@ -183,25 +203,46 @@ test.beforeEach(async ({ page }) => {
       });
     if (mode === "deny" && pathname.startsWith("/rat"))
       return result({ detail: "PRUEBA sin acceso" }, 403);
+    if (pathname === "/organizations/members/events") return result(memberEvents);
+    if (pathname.startsWith("/organizations/members/") && method !== "GET") {
+      const target = members.find((m) => m.profile_id === pathname.split("/").pop());
+      if (mode === "member-hierarchy")
+        return result({ detail: { code: "jerarquia_roles", message: "PRUEBA jerarquía" } }, 403);
+      if (!target) return result({ detail: { code: "miembro_no_encontrado" } }, 404);
+      const actor = members[0].email;
+      if (method === "PATCH") {
+        memberEvents.unshift({
+          id: `30000000-0000-0000-0000-${String(memberEvents.length + 1).padStart(12, "0")}`,
+          action: "role_changed",
+          actor_profile_id: members[0].profile_id,
+          actor_email: actor,
+          target_profile_id: target.profile_id,
+          target_email: target.email,
+          role_before: target.role,
+          role_after: body.role,
+          created_at: "2026-01-03T10:00:00Z",
+        });
+        target.role = body.role;
+        return result(target);
+      }
+      memberEvents.unshift({
+        id: `30000000-0000-0000-0000-${String(memberEvents.length + 1).padStart(12, "0")}`,
+        action: "removed",
+        actor_profile_id: members[0].profile_id,
+        actor_email: actor,
+        target_profile_id: target.profile_id,
+        target_email: target.email,
+        role_before: target.role,
+        role_after: null,
+        created_at: "2026-01-03T11:00:00Z",
+      });
+      members = members.filter((m) => m !== target);
+      return route.fulfill({ status: 204, headers });
+    }
     if (pathname === "/organizations/members")
       return mode === "members-fail"
         ? result({ detail: "PRUEBA personas no disponibles" }, 503)
-        : result([
-            {
-              profile_id: "10000000-0000-0000-0000-000000000099",
-              email: "persona.prueba@example.test",
-              full_name: "Persona de prueba",
-              role: "owner",
-              created_at: "2026-01-01T00:00:00Z",
-            },
-            {
-              profile_id: "10000000-0000-0000-0000-000000000042",
-              email: "revisora.prueba@example.test",
-              full_name: null,
-              role: "editor",
-              created_at: "2026-01-02T00:00:00Z",
-            },
-          ]);
+        : result(members);
     if (pathname === "/rat/treatments") return result([detail]);
     if (pathname === `/rat/treatments/${tid}`) {
       if (mode === "hold")
@@ -1235,6 +1276,79 @@ test("Mi organización lista las personas con su rol y marca a quien consulta", 
   await expect(people).toContainText("el rol por sí solo no las incluye");
   expect(calls.filter((v) => v.path === "/organizations/members")[0].org).toBeTruthy();
   expect(calls.some((v) => v.method !== "GET")).toBe(false);
+});
+test("Mi organización: el Propietario cambia el rol de otra persona y queda en el historial", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await mod(page, "Mi organización");
+  const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
+  const list = people.getByTestId("members-list");
+  // A sí mismo no se ofrece cambiar ni quitar.
+  await expect(list.getByRole("listitem").first().getByRole("combobox")).toHaveCount(0);
+  await expect(list.getByRole("listitem").first().getByRole("button")).toHaveCount(0);
+  const row = list.getByRole("listitem").nth(1);
+  const select = row.getByRole("combobox", { name: "Rol de revisora.prueba@example.test" });
+  await expect(select.getByRole("option")).toHaveText(["Administrador", "Editor", "Lector"]);
+  await select.selectOption({ label: "Lector" });
+  await expect(row.getByTestId("member-ok")).toContainText(
+    "revisora.prueba@example.test ahora es Lector."
+  );
+  await expect(row).toContainText("Lector · Solo consulta.");
+  const patch = calls.find((c) => c.method === "PATCH");
+  expect(patch?.path).toBe("/organizations/members/10000000-0000-0000-0000-000000000042");
+  expect(patch?.body).toEqual({ role: "viewer" });
+  const history = people.getByTestId("member-history");
+  await history.locator("summary").click();
+  await expect(history).toContainText(
+    "persona.prueba@example.test cambió a revisora.prueba@example.test de Editor a Lector."
+  );
+  expect(errors).toEqual([]);
+});
+test("Mi organización: quitar a una persona pide confirmación y se puede cancelar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await mod(page, "Mi organización");
+  const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
+  const list = people.getByTestId("members-list");
+  const row = list.getByRole("listitem").nth(1);
+  await row.getByRole("button", { name: "Quitar a revisora.prueba@example.test" }).click();
+  await expect(row).toContainText("le retira el acceso a la organización");
+  await row.getByRole("button", { name: "Cancelar" }).click();
+  expect(calls.some((c) => c.method === "DELETE")).toBe(false);
+  await expect(list.getByRole("listitem")).toHaveCount(2);
+  await row.getByRole("button", { name: "Quitar a revisora.prueba@example.test" }).click();
+  await row
+    .getByRole("button", { name: "Confirmar: quitar a revisora.prueba@example.test" })
+    .click();
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await expect(people.getByTestId("member-ok")).toContainText(
+    "revisora.prueba@example.test ya no pertenece a la organización."
+  );
+  expect(calls.filter((c) => c.method === "DELETE")).toHaveLength(1);
+  const history = people.getByTestId("member-history");
+  await history.locator("summary").click();
+  await expect(history).toContainText("quitó a revisora.prueba@example.test (era Editor).");
+  expect(errors).toEqual([]);
+});
+test("Mi organización muestra en español el motivo cuando no se permite el cambio", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  mode = "member-hierarchy";
+  await mod(page, "Mi organización");
+  const list = main(page)
+    .getByRole("region", { name: "Personas y funciones", exact: true })
+    .getByTestId("members-list");
+  const row = list.getByRole("listitem").nth(1);
+  await row
+    .getByRole("combobox", { name: "Rol de revisora.prueba@example.test" })
+    .selectOption({ label: "Administrador" });
+  await expect(row.getByTestId("member-error")).toHaveText(
+    "Un Administrador solo gestiona Editores y Lectores."
+  );
+  await expect(row).toContainText("Editor");
 });
 test("Mi organización informa si no se puede consultar la lista de personas", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
