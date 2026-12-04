@@ -1,7 +1,7 @@
-# Administración de personas (R1)
+# Administración de personas (R1 y R2)
 
 Alcance de la primera entrega: cambiar el rol de una persona y quitarla de la organización, con historial.
-La invitación por enlace (R2) y la visualización de facultades inactivas (R3) quedan para entregas siguientes.
+R2 añade invitaciones por enlace. La visualización de facultades inactivas (R3) queda para una entrega siguiente.
 
 ## Reglas
 - El Propietario gestiona a todas las personas, salvo a sí mismo. El Administrador gestiona solo Editores y Lectores.
@@ -15,3 +15,14 @@ La invitación por enlace (R2) y la visualización de facultades inactivas (R3) 
 - Base de datos (migración `a7c3e91f5b20`): políticas RLS de UPDATE/DELETE solo para owner/admin (reemplazan `tenant_isolation_modify`), disparador `membership_guard` que repite las reglas, y tabla de solo agregado `membership_events`. El superusuario de mantenimiento queda exento; la aplicación corre como `app_user`.
 - Interfaz: Mi organización → «Personas y funciones» (selector de rol, «Quitar a…» con confirmación, «Historial de cambios de personas»).
 - Pruebas: `backend/tests/test_api_member_admin.py` y tres pruebas en `frontend/e2e/connected-navigation.spec.ts`.
+
+## Invitaciones por enlace (R2)
+- El Propietario invita como Administrador, Editor o Lector; el Administrador, solo como Editor o Lector. Nunca se invita como Propietario.
+- Se crea un enlace de un solo uso (`/invitacion#codigo=…`) que vence a los 7 días. La aplicación **no envía correos**: quien invita copia el enlace y lo envía. El código se muestra una sola vez; en la base solo se guarda su huella sha256.
+- Quien recibe el enlace ingresa o se registra con **el mismo correo** invitado y pulsa «Aceptar invitación». Si no tiene cuenta, el enlace lo lleva al ingreso/registro y vuelve a la invitación al iniciar sesión (el código queda en `localStorage` hasta aceptarla o hasta que el servidor la rechace; el panel avisa si sigue pendiente).
+- Una nueva invitación al mismo correo reemplaza a la pendiente anterior. No se invita a quien ya es miembro. La invitación cancelada, usada o caducada responde siempre «no válida».
+- Supuesto de seguridad: la coincidencia se hace con el correo del token de Supabase; requiere que el proyecto Supabase tenga activada la confirmación de correo, para que nadie ingrese con un correo ajeno sin verificarlo.
+- Base de datos (migración `b3d5f7a91c46`): tabla `organization_invitations` con RLS (solo owner/admin leen, crean y cancelan; el admin solo gestiona Editor/Lector; sin DELETE), disparador `invitation_guard` y funciones `SECURITY DEFINER` `invitation_preview` y `accept_organization_invitation` (la aceptación es atómica y no se repite).
+- API: `POST`/`GET /organizations/invitations`, `DELETE /organizations/invitations/{id}`, `POST /invitations/preview` y `POST /invitations/accept`. Errores con `detail.code`: `invitacion_no_valida`, `correo_no_coincide`, `ya_es_miembro`, `rol_no_invitable`, `jerarquia_roles`, `correo_invalido`, `invitacion_no_encontrada`.
+- Pruebas: `backend/tests/test_api_invitations.py`, `frontend/e2e/invitation-accept.spec.ts` y tres pruebas más en `connected-navigation.spec.ts`.
+- Recordatorio de mantenimiento: al agregar una migración hay que actualizar `EXPECTED_HEAD` en `backend/scripts/run_eipd_tests.py` y la lista de cabezas en `backend/scripts/run_assessment_support_tests.py`.

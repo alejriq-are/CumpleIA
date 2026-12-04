@@ -135,6 +135,50 @@ class Profile(Base):
     memberships: Mapped[list["Membership"]] = relationship(back_populates="profile")
 
 
+class OrganizationInvitation(Base):
+    """Invitación de un solo uso; solo se guarda la huella (sha256) del código (R2)."""
+
+    __tablename__ = "organization_invitations"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid()
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    email: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    role: Mapped[UserRole] = mapped_column(
+        sa.Enum(UserRole, name="user_role", create_type=False), nullable=False
+    )
+    token_hash: Mapped[str] = mapped_column(sa.Text, nullable=False, unique=True)
+    created_by_profile_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("profiles.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        sa.TIMESTAMP(timezone=True),
+        nullable=False,
+        server_default=func.clock_timestamp(),
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        sa.TIMESTAMP(timezone=True), nullable=False
+    )
+    status: Mapped[str] = mapped_column(
+        sa.Text, nullable=False, server_default="pending"
+    )
+    resolved_at: Mapped[datetime | None] = mapped_column(
+        sa.TIMESTAMP(timezone=True), nullable=True
+    )
+    resolved_by_profile_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("profiles.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+
+
 class MembershipEvent(Base):
     """Historial de solo agregado de cambios de rol y bajas de miembros (R1)."""
 
