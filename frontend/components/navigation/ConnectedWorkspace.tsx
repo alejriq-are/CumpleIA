@@ -1236,6 +1236,7 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                         organizationId={organization.id}
                         canView={!organizationReadOnly}
                         currentProfileId={currentUser?.id}
+                        currentRole={organization.role}
                       />
                     </>
                   )}

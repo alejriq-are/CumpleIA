@@ -19,12 +19,14 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel, Field
-from sqlalchemy import insert, select
+from sqlalchemy import delete, insert, select, update
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import CurrentProfile, require_permission
 from app.db.models import (
     Membership,
+    MembershipEvent,
     Organization,
     Profile,
     Subscription,
@@ -215,4 +217,245 @@ async def list_members(
             created_at=r.created_at,
         )
         for r in rows.all()
+    ]
+
+
+# --- Administración de miembros (R1) -------------------------------------
+# Reglas: el Propietario gestiona a todos salvo a sí mismo; el Administrador solo
+# gestiona Editor y Lector; nadie cambia ni quita su propia membresía; la
+# organización conserva siempre un Propietario. La base repite estas reglas
+# (disparador `membership_guard`) como segunda barrera.
+
+_MEMBER_ERRORS: dict[str, tuple[int, str]] = {
+    "autogestion_no_permitida": (403, "No puedes cambiar ni quitar tu propio rol."),
+    "jerarquia_roles": (
+        403,
+        "Un Administrador solo gestiona Editores y Lectores.",
+    ),
+    "ultimo_propietario": (
+        409,
+        "La organización debe conservar al menos un Propietario.",
+    ),
+    "propiedad_no_transferible": (
+        409,
+        "El rol de Propietario no se asigna desde aquí.",
+    ),
+    "sin_facultad_miembros": (403, "Permiso insuficiente en esta organización"),
+    "miembro_no_encontrado": (404, "La persona no pertenece a esta organización."),
+}
+
+
+def _member_error(code: str) -> HTTPException:
+    status_code, message = _MEMBER_ERRORS[code]
+    return HTTPException(
+        status_code=status_code, detail={"code": code, "message": message}
+    )
+
+
+def _guard_code(exc: DBAPIError) -> str | None:
+    text = str(exc.orig)
+    return next((code for code in _MEMBER_ERRORS if code in text), None)
+
+
+class MemberRoleUpdate(BaseModel):
+    role: UserRole
+
+
+class MembershipEventOut(BaseModel):
+    id: uuid.UUID
+    action: str
+    actor_profile_id: uuid.UUID
+    actor_email: str
+    target_profile_id: uuid.UUID
+    target_email: str
+    role_before: UserRole
+    role_after: UserRole | None
+    created_at: datetime
+
+
+async def _manageable_target(
+    db: AsyncSession,
+    organization_id: uuid.UUID,
+    actor: Profile,
+    target_profile_id: uuid.UUID,
+) -> tuple[Membership, UserRole]:
+    """Valida jerarquía y devuelve (membresía objetivo, rol del actor)."""
+    actor_row = (
+        await db.execute(
+            select(Membership).where(
+                Membership.organization_id == organization_id,
+                Membership.profile_id == actor.id,
+            )
+        )
+    ).scalar_one_or_none()
+    target = (
+        await db.execute(
+            select(Membership)
+            .where(
+                Membership.organization_id == organization_id,
+                Membership.profile_id == target_profile_id,
+            )
+            .with_for_update()
+        )
+    ).scalar_one_or_none()
+    if actor_row is None:
+        raise _member_error("sin_facultad_miembros")
+    if target is None:
+        raise _member_error("miembro_no_encontrado")
+    if target.profile_id == actor.id:
+        raise _member_error("autogestion_no_permitida")
+    if actor_row.role == UserRole.admin and target.role not in (
+        UserRole.editor,
+        UserRole.viewer,
+    ):
+        raise _member_error("jerarquia_roles")
+    return target, actor_row.role
+
+
+@router.patch("/members/{profile_id}", response_model=OrganizationMemberOut)
+async def change_member_role(
+    profile_id: uuid.UUID,
+    body: MemberRoleUpdate,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    current_profile: Profile = Depends(require_permission(Permission.manage_members)),
+    db: AsyncSession = Depends(get_db),
+) -> OrganizationMemberOut:
+    """Cambia el rol de otra persona. No transfiere ni asigna `owner` (R1)."""
+    target, actor_role = await _manageable_target(
+        db, x_organization_id, current_profile, profile_id
+    )
+    if body.role == UserRole.owner:
+        raise _member_error("propiedad_no_transferible")
+    if actor_role == UserRole.admin and body.role not in (
+        UserRole.editor,
+        UserRole.viewer,
+    ):
+        raise _member_error("jerarquia_roles")
+    before = target.role
+    member_created_at = target.created_at
+    profile = await db.get(Profile, profile_id)
+    email, full_name = profile.email, profile.full_name
+    if body.role != before:
+        if before == UserRole.owner:
+            owners = (
+                await db.execute(
+                    select(Membership.id).where(
+                        Membership.organization_id == x_organization_id,
+                        Membership.role == UserRole.owner,
+                        Membership.id != target.id,
+                    )
+                )
+            ).first()
+            if owners is None:
+                raise _member_error("ultimo_propietario")
+        try:
+            await db.execute(
+                update(Membership)
+                .where(Membership.id == target.id)
+                .values(role=body.role)
+            )
+            await db.execute(
+                insert(MembershipEvent).values(
+                    organization_id=x_organization_id,
+                    actor_profile_id=current_profile.id,
+                    target_profile_id=profile_id,
+                    action="role_changed",
+                    role_before=before,
+                    role_after=body.role,
+                )
+            )
+            await db.commit()
+        except DBAPIError as exc:
+            await db.rollback()
+            code = _guard_code(exc)
+            if code is None:
+                raise
+            raise _member_error(code) from exc
+    return OrganizationMemberOut(
+        profile_id=profile_id,
+        email=email,
+        full_name=full_name,
+        role=body.role,
+        created_at=member_created_at,
+    )
+
+
+@router.delete("/members/{profile_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_member(
+    profile_id: uuid.UUID,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    current_profile: Profile = Depends(require_permission(Permission.manage_members)),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    """Quita a otra persona de la organización (no borra su cuenta ni sus aportes)."""
+    target, _ = await _manageable_target(
+        db, x_organization_id, current_profile, profile_id
+    )
+    if target.role == UserRole.owner:
+        others = (
+            await db.execute(
+                select(Membership.id).where(
+                    Membership.organization_id == x_organization_id,
+                    Membership.role == UserRole.owner,
+                    Membership.id != target.id,
+                )
+            )
+        ).first()
+        if others is None:
+            raise _member_error("ultimo_propietario")
+    try:
+        await db.execute(
+            insert(MembershipEvent).values(
+                organization_id=x_organization_id,
+                actor_profile_id=current_profile.id,
+                target_profile_id=profile_id,
+                action="removed",
+                role_before=target.role,
+                role_after=None,
+            )
+        )
+        await db.execute(delete(Membership).where(Membership.id == target.id))
+        await db.commit()
+    except DBAPIError as exc:
+        await db.rollback()
+        code = _guard_code(exc)
+        if code is None:
+            raise
+        raise _member_error(code) from exc
+
+
+@router.get("/members/events", response_model=list[MembershipEventOut])
+async def list_member_events(
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    current_profile: Profile = Depends(require_permission(Permission.manage_members)),
+    db: AsyncSession = Depends(get_db),
+) -> list[MembershipEventOut]:
+    """Historial de cambios de rol y bajas (más reciente primero, máximo 100)."""
+    actor = Profile.__table__.alias("actor")
+    target = Profile.__table__.alias("target")
+    rows = await db.execute(
+        select(
+            MembershipEvent,
+            actor.c.email.label("actor_email"),
+            target.c.email.label("target_email"),
+        )
+        .join(actor, actor.c.id == MembershipEvent.actor_profile_id)
+        .join(target, target.c.id == MembershipEvent.target_profile_id)
+        .where(MembershipEvent.organization_id == x_organization_id)
+        .order_by(MembershipEvent.created_at.desc(), MembershipEvent.id.desc())
+        .limit(100)
+    )
+    return [
+        MembershipEventOut(
+            id=e.id,
+            action=e.action,
+            actor_profile_id=e.actor_profile_id,
+            actor_email=actor_email,
+            target_profile_id=e.target_profile_id,
+            target_email=target_email,
+            role_before=e.role_before,
+            role_after=e.role_after,
+            created_at=e.created_at,
+        )
+        for e, actor_email, target_email in rows.all()
     ]

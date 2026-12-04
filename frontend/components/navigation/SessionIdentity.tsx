@@ -6,7 +6,7 @@ export const roleNames: Record<string, string> = {
   owner: "Propietario",
   admin: "Administrador",
   editor: "Editor",
-  viewer: "Solo consulta",
+  viewer: "Lector",
 };
 /** Display only: permissions and review faculty continue to be checked by the server. */
 export function SessionIdentity({
