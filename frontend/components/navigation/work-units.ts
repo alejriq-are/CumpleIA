@@ -41,8 +41,11 @@ export function pendingActionText(unit: WorkUnit): string {
   if (id.startsWith("create:"))
     return "Para resolverlo: pulsa «Crear borrador» en Evaluaciones y creación de borrador. Si no quieres crearla, usa «Descartar todos los pendientes»: «Cancelar creación» no borra los campos.";
   const kind = id.slice(id.lastIndexOf(":") + 1);
+  const failed = unit.state.status === "error";
   const bar = (where: string) =>
-    `Para resolverlo: pulsa «Guardar» en la barra de ${where}. Si no quieres conservar los cambios, usa «Descartar todos los pendientes».`;
+    failed
+      ? `Para resolverlo: corrige el aviso del formulario en ${where} y vuelve a pulsar «Guardar» en su barra. Si no quieres conservar los cambios, usa «Descartar todos los pendientes».`
+      : `Para resolverlo: pulsa «Guardar» en la barra de ${where}. Si no quieres conservar los cambios, usa «Descartar todos los pendientes».`;
   switch (kind) {
     case "aplicabilidad":
       return bar("Determinar aplicabilidad");

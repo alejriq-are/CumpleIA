@@ -152,6 +152,8 @@ function childProblem(e: unknown) {
       code === "infancia_escritura_solo_desarrollo"
     )
       return "el registro de Infancia está deshabilitado en este entorno";
+    if (code === "aceptacion_solo_pruebas_ficticias")
+      return "las escrituras de prueba de Infancia no están habilitadas en este entorno";
     if (code === "facultad_revision_obsoleta")
       return "la facultad cambió; actualiza e intenta de nuevo";
   }
