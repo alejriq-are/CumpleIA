@@ -15,11 +15,12 @@ test.beforeAll(async () => {
     const policy={policy:{policy_schema_version:1,policy_reference:"m3-t1-infancia-pruebas-negativas-v1",sources_status:"pendiente",acceptance_status:"pendiente",activation:"deshabilitada",allowed_decisions:["requiere_cambios","no_continuar"],global_policy_identity:{policy_version:1,policy_reference:"PRUEBA",policy_hash:"d".repeat(64)}},policy_hash:"e".repeat(64),authorizes_action:false,can_confirm:false};
     const row={id:"b0000000-0000-0000-0000-000000000001",organization_id:id,treatment_id:id,assessment_id:id,version:1,resolution_binding_version:4,stored_coverage:"contexto_v4",data_kind:"ficticios",document:{schema_version:1,document_reference:"PRUEBA: resolucion 1",document_version:"1",notes:null},context_snapshot:{context_schema_version:4,organization_id:id,treatment_id:id,assessment_id:id,child_adolescent_assessment:{assessment:{schema_version:1}}},document_hash:"a".repeat(64),context_hash:"b".repeat(64),child_material_hash:"c".repeat(64),created_by:author,created_at:"2026-10-16T10:00:00Z",authorizes_action:false,can_confirm:false};
     const v1={...row,id:"c0000000-0000-0000-0000-000000000001",response_schema_version:4,resolution_id:row.id,decision:"requiere_cambios",rationale:"PRUEBA: observacion anterior",review_reference:"PRUEBA: V1",created_at:"2026-10-17T10:00:00Z",policy_snapshot:policy.policy,policy_hash:policy.policy_hash,review_context_metadata:{metadata_schema_version:3,resolution_binding_version:4,context_schema_version:4,child_coverage:"contexto_v4",document_hash:row.document_hash,context_hash:row.context_hash,child_material_hash:row.child_material_hash,policy_hash:policy.policy_hash}};
-    const demo=window.demo={calls:[],canReview:true,canFavorable:false,blocked:null,reviews:[]};
+    const demo=window.demo={calls:[],canReview:true,canFavorable:false,blocked:null,conflict:null,reviews:[]};
     const json=(v,status=200)=>new Response(JSON.stringify(v),{status});
     window.fetch=async(url,options)=>{
       demo.calls.push({url,options});
       if(options.method==="POST"&&url.endsWith("/reviews-v2")){
+        if(demo.conflict)return json({detail:{code:demo.conflict}},409);
         const b=JSON.parse(options.body);
         const saved={id:"e0000000-0000-0000-0000-00000000000"+(demo.reviews.length+1),organization_id:id,treatment_id:id,assessment_id:id,resolution_id:row.id,authority_id:b.authority_id,actor_id:me,created_by:me,created_at:"2026-12-01T12:0"+demo.reviews.length+":00Z",data_kind:"ficticios",outcome:b.outcome,rationale:b.rationale,review_reference:b.review_reference,policy_reference:"m3-t1-infancia-revision-v2",document_hash:row.document_hash,context_hash:row.context_hash,child_material_hash:row.child_material_hash,authorizes_action:false,can_confirm:false};
         demo.reviews.push(saved);return json(saved,201);
@@ -111,4 +112,36 @@ test("con el documento completo se puede concluir favorable sin confirmar ni act
   await expect(
     page.getByRole("listitem").filter({ hasText: "Resultado de la revisión documental: Favorable" })
   ).toHaveCount(1);
+});
+
+test("un 409 por material obsoleto se explica junto al botón y conserva el formulario", async ({
+  page,
+}) => {
+  await open(page, { conflict: "revision_material_obsoleto" });
+  await page.getByLabel("Resultado de la revisión documental").selectOption("requiere_cambios");
+  await page.getByLabel("Fundamento de la revisión *", { exact: true }).fill("PRUEBA: material");
+  await page.getByLabel("Referencia de la revisión *", { exact: true }).fill("PRUEBA-V2-3");
+  await page.getByRole("button", { name: "Registrar revisión ficticia", exact: true }).click();
+  const alert = page.getByRole("alert");
+  await expect(alert).toHaveCount(1);
+  await expect(alert).toContainText("ya no coincide con el material guardado");
+  await expect(page.locator("form").filter({ has: alert })).toBeVisible();
+  await expect(page.getByLabel("Referencia de la revisión *", { exact: true })).toHaveValue(
+    "PRUEBA-V2-3"
+  );
+});
+
+test("sin la declaración de datos ficticios se explica por qué no se puede registrar", async ({
+  page,
+}) => {
+  await open(page);
+  await page
+    .getByRole("checkbox", { name: "Declaro que este registro usa datos ficticios" })
+    .uncheck();
+  await expect(page.getByTestId("review-needs-fictitious")).toContainText(
+    "Declaro que este registro usa datos ficticios"
+  );
+  await expect(
+    page.getByRole("button", { name: "Registrar revisión ficticia", exact: true })
+  ).toBeDisabled();
 });

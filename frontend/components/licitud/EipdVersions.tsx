@@ -378,7 +378,7 @@ function VersionsPanel({
           : "Consultando versiones registradas…"}
       </p>
       {historyError && <p role="alert">{historyError}</p>}
-      {history && historyOpen && (!consultationOnly || !detail) && (
+      {history && history.length > 0 && historyOpen && (!consultationOnly || !detail) && (
         <div className="space-y-2">
           <h4 className="font-semibold">Versiones EIPD registradas</h4>
           {[...history]

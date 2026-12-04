@@ -72,6 +72,12 @@ function problem(error: unknown) {
       code === "infancia_escritura_solo_desarrollo"
     )
       return "El servidor mantiene deshabilitado el registro de pruebas. Puedes consultar el historial.";
+    if (code === "aceptacion_solo_pruebas_ficticias")
+      return "Las escrituras de prueba de Infancia no están habilitadas en este entorno. Puedes consultar el historial.";
+    if (code === "revision_material_obsoleto")
+      return "No se registró la revisión: esta versión ya no coincide con el material guardado. Registra una versión nueva de infancia y revísala.";
+    if (code === "solicitud_revision_ya_utilizada")
+      return "No se registró la revisión: esa solicitud ya se usó con otro contenido. Recarga el historial e inténtalo de nuevo.";
     return "El material o el expediente cambió. Actualiza el historial y revisa el documento de infancia; puede requerir una nueva resolución.";
   }
   if (error instanceof ApiError && error.status === 401)
@@ -155,7 +161,9 @@ export function ChildEipdHistory({
   const [busy, setBusy] = useState(false),
     [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState(""),
-    [message, setMessage] = useState("");
+    [message, setMessage] = useState(""),
+    [feedbackAt, setFeedbackAt] = useState<"top" | "review">("top");
+  const reviewFeedback = useRef<HTMLDivElement>(null);
   useWorkState(onWorkState, {
     loaded: !!snapshot,
     loading: !snapshot && busy,
@@ -176,6 +184,7 @@ export function ChildEipdHistory({
     setSelected(null);
     setEvents([]);
     setError("");
+    setFeedbackAt("top");
     load()
       .then((value) => {
         if (mounted.current && request === generation.current) setSnapshot(value);
@@ -196,6 +205,7 @@ export function ChildEipdHistory({
     const request = ++generation.current;
     setBusy(true);
     setError("");
+    setFeedbackAt("top");
     setMessage("");
     setSelected(null);
     setEvents([]);
@@ -220,6 +230,7 @@ export function ChildEipdHistory({
     setSelected(null);
     setEvents([]);
     setError("");
+    setFeedbackAt("top");
     setMessage("");
     if (selected) reviewDrafts.current[selected.id] = { decision, rationale, reference };
     const remembered = reviewDrafts.current[row.id];
@@ -284,6 +295,10 @@ export function ChildEipdHistory({
           : uncertain
             ? "El resultado anterior es incierto; no repitas el registro. Consulta lo guardado."
             : "";
+  useEffect(() => {
+    if (feedbackAt === "review" && (error || message))
+      reviewFeedback.current?.scrollIntoView?.({ block: "center" });
+  }, [feedbackAt, error, message]);
   async function write(kind: "resolution" | "review") {
     if (running.current || busy || !editable || !fictitious) return;
     if (
@@ -295,6 +310,7 @@ export function ChildEipdHistory({
       (kind === "resolution" && !draft.reference.trim()) ||
       (kind === "review" && (!selected || !rationale.trim() || !reference.trim()))
     ) {
+      setFeedbackAt(kind === "review" ? "review" : "top");
       setError("Completa las referencias y el fundamento requeridos.");
       return;
     }
@@ -302,6 +318,7 @@ export function ChildEipdHistory({
     setBusy(true);
     setError("");
     setMessage("");
+    setFeedbackAt(kind === "review" ? "review" : "top");
     const request = ++generation.current;
     try {
       if (kind === "resolution") {
@@ -383,6 +400,7 @@ export function ChildEipdHistory({
     setPreparing(false);
     setReviewed("");
     onPrepare?.();
+    setFeedbackAt("top");
     setMessage(
       "Copia temporal preparada. Todavía no está registrada en el servidor; Registrar nueva versión documental crea el nuevo registro y conserva el original."
     );
@@ -418,8 +436,8 @@ export function ChildEipdHistory({
           revisar lo guardado antes de recargar la página.
         </p>
       )}
-      {error && <p role="alert">{error}</p>}
-      {message && <p role="status">{message}</p>}
+      {feedbackAt === "top" && error && <p role="alert">{error}</p>}
+      {feedbackAt === "top" && message && <p role="status">{message}</p>}
       <button
         type="button"
         className={documentNavigationButtonClass}
@@ -952,7 +970,9 @@ export function ChildEipdHistory({
                   </dd>
                 </dl>
                 <details>
-                  <summary className={documentDisclosureClass}>Identidad del registro</summary>
+                  <summary className={documentDisclosureClass}>
+                    Identificación técnica (para auditoría)
+                  </summary>
                   <dl className="break-all">
                     <dt className="rounded-t border border-blue-200 bg-blue-100 px-3 py-2 font-semibold text-blue-950">
                       Resolución
@@ -1058,6 +1078,16 @@ export function ChildEipdHistory({
                       </label>
                       <button type="submit">Registrar revisión ficticia</button>
                     </fieldset>
+                    {!fictitious && (
+                      <p data-testid="review-needs-fictitious" className="text-sm">
+                        Para registrar la revisión, marca «Declaro que este registro usa datos
+                        ficticios» al inicio de esta sección.
+                      </p>
+                    )}
+                    <div ref={reviewFeedback}>
+                      {feedbackAt === "review" && error && <p role="alert">{error}</p>}
+                      {feedbackAt === "review" && message && <p role="status">{message}</p>}
+                    </div>
                   </form>
                 </div>
                 <h3 ref={reviewHistoryHeading} tabIndex={-1} className="scroll-mt-80 font-semibold">

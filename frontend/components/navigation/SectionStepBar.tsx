@@ -100,7 +100,7 @@ export function SectionStepBar({
       )}
       <div
         data-testid="step-bar-sticky"
-        className="mt-4 md:sticky md:bottom-0 md:z-20 space-y-2 bg-white/95 pb-2 pt-2 shadow-[0_-4px_8px_rgba(15,23,42,0.08)]"
+        className="mt-4 md:sticky md:bottom-0 md:z-20 space-y-2 bg-white pb-2 pt-2 shadow-[0_-4px_8px_rgba(15,23,42,0.08)]"
       >
         {hasChanges && (
           <p id={noteId} className="text-sm" data-testid="step-bar-note">
