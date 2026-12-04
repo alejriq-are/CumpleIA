@@ -3,9 +3,12 @@ import { useCallback, useEffect, useState } from "react";
 import {
   api,
   ApiError,
+  type InvitationCreated,
+  type InvitationOut,
   type MembershipEventOut,
   type OrganizationMemberOut,
 } from "@/lib/api/client";
+import { invitationLink } from "@/lib/invitations/pending";
 import { sessionToken } from "@/lib/auth/session";
 import { roleNames } from "@/components/navigation/SessionIdentity";
 
@@ -29,8 +32,9 @@ const errorMessages: Record<string, string> = {
 
 function problem(e: unknown) {
   if (e instanceof ApiError) {
-    const code = (e.detail as { code?: string } | undefined)?.code;
-    if (code && errorMessages[code]) return errorMessages[code];
+    const detail = e.detail as { code?: string; message?: string } | undefined;
+    if (detail?.code && errorMessages[detail.code]) return errorMessages[detail.code];
+    if (detail?.message) return detail.message;
     if (e.status === 403) return errorMessages.sin_facultad_miembros;
   }
   return "No se pudo completar el cambio. Intenta de nuevo.";
@@ -65,6 +69,13 @@ export function OrganizationMembers({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [invitations, setInvitations] = useState<InvitationOut[] | null>(null);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState("editor");
+  const [created, setCreated] = useState<InvitationCreated | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [inviteBusy, setInviteBusy] = useState(false);
+  const [inviteFeedback, setInviteFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [feedback, setFeedback] = useState<{
     id: string;
     ok: boolean;
@@ -73,12 +84,14 @@ export function OrganizationMembers({
 
   const load = useCallback(async () => {
     const token = await sessionToken();
-    const [list, history] = await Promise.all([
+    const [list, history, invites] = await Promise.all([
       api.organizations.members(token, organizationId),
       api.organizations.memberEvents(token, organizationId).catch(() => []),
+      api.organizations.invitations(token, organizationId).catch(() => []),
     ]);
     setPeople(Array.isArray(list) ? list : []);
     setEvents(Array.isArray(history) ? history : []);
+    setInvitations(Array.isArray(invites) ? invites : []);
   }, [organizationId]);
 
   useEffect(() => {
@@ -110,6 +123,63 @@ export function OrganizationMembers({
   }
 
   const nameOf = (p: OrganizationMemberOut) => p.full_name || p.email;
+
+  async function invite(e: React.FormEvent) {
+    e.preventDefault();
+    setInviteBusy(true);
+    setInviteFeedback(null);
+    setCreated(null);
+    setCopied(false);
+    try {
+      const token = await sessionToken();
+      const made = await api.organizations.invite(token, organizationId, {
+        email: inviteEmail,
+        role: inviteRole,
+      });
+      await load();
+      setCreated(made);
+      setInviteEmail("");
+    } catch (err) {
+      setInviteFeedback({ ok: false, text: problem(err) });
+    } finally {
+      setInviteBusy(false);
+    }
+  }
+  async function copyLink(code: string) {
+    try {
+      await navigator.clipboard.writeText(invitationLink(window.location.origin, code));
+      setCopied(true);
+    } catch {
+      setInviteFeedback({
+        ok: false,
+        text: "No se pudo copiar. Selecciona el enlace y cópialo a mano.",
+      });
+    }
+  }
+  async function cancelInvitation(inv: InvitationOut) {
+    setInviteBusy(true);
+    setInviteFeedback(null);
+    try {
+      const token = await sessionToken();
+      await api.organizations.cancelInvitation(token, organizationId, inv.id);
+      await load();
+      if (created?.id === inv.id) setCreated(null);
+      setInviteFeedback({ ok: true, text: `Invitación a ${inv.email} cancelada.` });
+    } catch (err) {
+      setInviteFeedback({ ok: false, text: problem(err) });
+    } finally {
+      setInviteBusy(false);
+    }
+  }
+  const pending = (invitations ?? []).filter((i) => i.state === "pending");
+  const past = (invitations ?? []).filter((i) => i.state !== "pending");
+  const invitableRoles =
+    currentRole === "owner" ? ["admin", "editor", "viewer"] : ["editor", "viewer"];
+  const stateNames: Record<string, string> = {
+    expired: "Caducada",
+    accepted: "Aceptada",
+    cancelled: "Cancelada",
+  };
 
   return (
     <section aria-label="Personas y funciones" className="mt-8 space-y-3">
@@ -261,6 +331,122 @@ export function OrganizationMembers({
               {feedback.text}
             </p>
           )}
+          <section aria-label="Invitar persona" className="space-y-2 rounded border p-3">
+            <h4 className="font-semibold">Invitar persona</h4>
+            <p className="text-sm">
+              Escribe el correo y elige el rol. Se crea un enlace de un solo uso que vence en 7
+              días; envíaselo tú a la persona, porque la aplicación no envía correos. Debe ingresar
+              con ese mismo correo.
+            </p>
+            <form onSubmit={(e) => void invite(e)} className="flex flex-wrap items-end gap-2">
+              <label className="text-sm">
+                <span className="block">Correo de la persona</span>
+                <input
+                  type="email"
+                  required
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                  className="rounded border p-1"
+                />
+              </label>
+              <label className="text-sm">
+                <span className="block">Rol</span>
+                <select
+                  value={inviteRole}
+                  onChange={(e) => setInviteRole(e.target.value)}
+                  className="rounded border p-1"
+                >
+                  {invitableRoles.map((r) => (
+                    <option key={r} value={r}>
+                      {roleNames[r] ?? r}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="submit"
+                disabled={inviteBusy}
+                className="rounded border px-3 py-1 text-sm font-medium"
+              >
+                Crear invitación
+              </button>
+            </form>
+            {created && (
+              <div
+                className="space-y-1 rounded bg-green-50 p-2 text-sm text-green-900"
+                role="status"
+                data-testid="invitation-created"
+              >
+                <p>
+                  Invitación creada para {created.email} como{" "}
+                  {roleNames[created.role] ?? created.role}. Este enlace se muestra una sola vez;
+                  cópialo ahora y envíaselo. Vence el {when(created.expires_at)}.
+                </p>
+                <p className="break-all font-mono" data-testid="invitation-link">
+                  {invitationLink(window.location.origin, created.code)}
+                </p>
+                <button
+                  type="button"
+                  className="rounded border border-green-800 px-3 py-1 font-medium"
+                  onClick={() => void copyLink(created.code)}
+                >
+                  Copiar enlace
+                </button>
+                {copied && <span className="ml-2">Enlace copiado.</span>}
+              </div>
+            )}
+            {inviteFeedback && (
+              <p
+                role={inviteFeedback.ok ? "status" : "alert"}
+                data-testid={inviteFeedback.ok ? "invite-ok" : "invite-error"}
+                className={`rounded p-2 text-sm ${
+                  inviteFeedback.ok ? "bg-green-50 text-green-900" : "bg-red-50 text-red-900"
+                }`}
+              >
+                {inviteFeedback.text}
+              </p>
+            )}
+            <h4 className="pt-2 font-semibold">Invitaciones pendientes</h4>
+            {pending.length === 0 ? (
+              <p className="text-sm">No hay invitaciones pendientes.</p>
+            ) : (
+              <ul className="divide-y text-sm" data-testid="invitations-pending">
+                {pending.map((inv) => (
+                  <li key={inv.id} className="flex flex-wrap items-center gap-2 py-2">
+                    <span>
+                      {inv.email} · {roleNames[inv.role] ?? inv.role} · invitó{" "}
+                      {inv.created_by_email} · vence el {when(inv.expires_at)}
+                    </span>
+                    {(currentRole === "owner" || inv.role !== "admin") && (
+                      <button
+                        type="button"
+                        disabled={inviteBusy}
+                        className="rounded border px-2 py-1"
+                        onClick={() => void cancelInvitation(inv)}
+                      >
+                        Cancelar invitación a {inv.email}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {past.length > 0 && (
+              <details data-testid="invitations-past">
+                <summary className="cursor-pointer text-sm font-medium">
+                  Invitaciones anteriores
+                </summary>
+                <ul className="mt-2 space-y-1 text-sm">
+                  {past.map((inv) => (
+                    <li key={inv.id}>
+                      {inv.email} · {roleNames[inv.role] ?? inv.role} ·{" "}
+                      {stateNames[inv.state] ?? inv.state}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </section>
           <details className="rounded border p-3" data-testid="member-history">
             <summary className="cursor-pointer text-sm font-medium">
               Historial de cambios de personas

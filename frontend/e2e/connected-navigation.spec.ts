@@ -42,6 +42,7 @@ const initialMembers = () => [
 ];
 let members = initialMembers();
 let memberEvents: any[] = [];
+let invitations: any[] = [];
 let releaseValidation: (() => void) | undefined;
 let releaseApplicability: (() => void) | undefined;
 let records: Record<string, any>,
@@ -171,6 +172,7 @@ test.beforeEach(async ({ page }) => {
   childVersions = [];
   members = initialMembers();
   memberEvents = [];
+  invitations = [];
   calls = [];
   errors = [];
   mode = "ok";
@@ -203,6 +205,29 @@ test.beforeEach(async ({ page }) => {
       });
     if (mode === "deny" && pathname.startsWith("/rat"))
       return result({ detail: "PRUEBA sin acceso" }, 403);
+    if (pathname === "/organizations/invitations" && method === "GET") return result(invitations);
+    if (pathname === "/organizations/invitations" && method === "POST") {
+      if (mode === "invite-fail")
+        return result({ detail: { code: "ya_es_miembro", message: "PRUEBA ya pertenece." } }, 409);
+      const made = {
+        id: `40000000-0000-0000-0000-${String(invitations.length + 1).padStart(12, "0")}`,
+        email: String(body.email).trim().toLowerCase(),
+        role: body.role,
+        state: "pending",
+        created_by_email: "persona.prueba@example.test",
+        created_at: "2026-01-03T10:00:00Z",
+        expires_at: "2026-01-10T10:00:00Z",
+        resolved_at: null,
+      };
+      invitations.unshift(made);
+      return result({ ...made, code: "CodigoDePrueba_abcdefghijklmnopqrstuvwxyz012345" }, 201);
+    }
+    if (pathname.startsWith("/organizations/invitations/") && method === "DELETE") {
+      const inv = invitations.find((i) => i.id === pathname.split("/").pop());
+      if (!inv) return result({ detail: { code: "invitacion_no_encontrada" } }, 404);
+      inv.state = "cancelled";
+      return route.fulfill({ status: 204, headers });
+    }
     if (pathname === "/organizations/members/events") return result(memberEvents);
     if (pathname.startsWith("/organizations/members/") && method !== "GET") {
       const target = members.find((m) => m.profile_id === pathname.split("/").pop());
@@ -1349,6 +1374,74 @@ test("Mi organización muestra en español el motivo cuando no se permite el cam
     "Un Administrador solo gestiona Editores y Lectores."
   );
   await expect(row).toContainText("Editor");
+});
+test("Mi organización: invitar muestra el enlace una sola vez y lo deja pendiente", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await mod(page, "Mi organización");
+  const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
+  const form = people.getByRole("region", { name: "Invitar persona" });
+  await expect(people).toContainText("No hay invitaciones pendientes.");
+  await expect(form.getByLabel("Rol").getByRole("option")).toHaveText([
+    "Administrador",
+    "Editor",
+    "Lector",
+  ]);
+  await form.getByLabel("Correo de la persona").fill("  Nueva.Persona@Example.test ");
+  await form.getByLabel("Rol").selectOption({ label: "Lector" });
+  await form.getByRole("button", { name: "Crear invitación" }).click();
+  const created = people.getByTestId("invitation-created");
+  await expect(created).toContainText("Este enlace se muestra una sola vez");
+  await expect(created).toContainText("nueva.persona@example.test como Lector");
+  const link =
+    "http://localhost:3999/invitacion#codigo=CodigoDePrueba_abcdefghijklmnopqrstuvwxyz012345";
+  await expect(people.getByTestId("invitation-link")).toHaveText(link);
+  await created.getByRole("button", { name: "Copiar enlace" }).click();
+  await expect(created).toContainText("Enlace copiado.");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
+  const post = calls.find((c) => c.method === "POST" && c.path === "/organizations/invitations");
+  expect(post?.body).toEqual({ email: "Nueva.Persona@Example.test", role: "viewer" });
+  const pending = people.getByTestId("invitations-pending");
+  await expect(pending).toContainText("nueva.persona@example.test · Lector");
+  await expect(pending).toContainText("invitó persona.prueba@example.test");
+  // La lista de pendientes no contiene el código: solo se ve al crear.
+  await expect(pending).not.toContainText("CodigoDePrueba");
+  const listCalls = calls.filter(
+    (c) => c.method === "GET" && c.path === "/organizations/invitations"
+  );
+  expect(listCalls.length).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});
+test("Mi organización: cancelar una invitación la pasa a anteriores", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await mod(page, "Mi organización");
+  const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
+  const form = people.getByRole("region", { name: "Invitar persona" });
+  await form.getByLabel("Correo de la persona").fill("otra@example.test");
+  await form.getByRole("button", { name: "Crear invitación" }).click();
+  await people.getByRole("button", { name: "Cancelar invitación a otra@example.test" }).click();
+  await expect(people.getByTestId("invite-ok")).toHaveText(
+    "Invitación a otra@example.test cancelada."
+  );
+  await expect(people).toContainText("No hay invitaciones pendientes.");
+  await people.getByTestId("invitations-past").locator("summary").click();
+  await expect(people.getByTestId("invitations-past")).toContainText(
+    "otra@example.test · Editor · Cancelada"
+  );
+  expect(calls.filter((c) => c.method === "DELETE")).toHaveLength(1);
+});
+test("Mi organización muestra en español por qué no se pudo invitar", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  mode = "invite-fail";
+  await mod(page, "Mi organización");
+  const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
+  const form = people.getByRole("region", { name: "Invitar persona" });
+  await form.getByLabel("Correo de la persona").fill("ya@example.test");
+  await form.getByRole("button", { name: "Crear invitación" }).click();
+  await expect(people.getByTestId("invite-error")).toHaveText("PRUEBA ya pertenece.");
+  await expect(people.getByTestId("invitation-created")).toHaveCount(0);
 });
 test("Mi organización informa si no se puede consultar la lista de personas", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });

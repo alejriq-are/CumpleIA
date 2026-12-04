@@ -1,7 +1,7 @@
 import { mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-export async function browserBundle(source: string) {
+export async function browserBundle(source: string, extraAlias: Record<string, string> = {}) {
   const directory = await mkdtemp(path.join(tmpdir(), "cumpleia-acceptance-ui-"));
   try {
     const loader = path.join(directory, "typescript-loader.cjs");
@@ -22,7 +22,7 @@ export async function browserBundle(source: string) {
           output: { path: directory, filename: "bundle.js" },
           resolve: {
             extensions: [".ts", ".tsx", ".js"],
-            alias: { "@": process.cwd() },
+            alias: { ...extraAlias, "@": process.cwd() },
             modules: [path.resolve("node_modules"), "node_modules"],
           },
           module: { rules: [{ test: /\.tsx?$/, use: loader }] },

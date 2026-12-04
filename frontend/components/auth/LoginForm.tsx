@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { readPendingInvitation } from "@/lib/invitations/pending";
 
 type Mode = "login" | "register";
 type Message = { type: "error" | "info"; text: string };
@@ -13,9 +14,11 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState<Message | null>(null);
   const [loading, setLoading] = useState(false);
+  const [invited, setInvited] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
+    setInvited(readPendingInvitation() !== null);
     const params = new URLSearchParams(window.location.search);
     if (params.get("reset") === "success") {
       setMessage({ type: "info", text: "Contraseña actualizada. Ya puedes iniciar sesión." });
@@ -42,7 +45,8 @@ export function LoginForm() {
       if (error) {
         setMessage({ type: "error", text: error.message });
       } else {
-        router.push("/dashboard");
+        // Con una invitación pendiente se vuelve a aceptarla en vez de ir al panel.
+        router.push(readPendingInvitation() ? "/invitacion" : "/dashboard");
         router.refresh();
       }
     } else {
@@ -62,6 +66,15 @@ export function LoginForm() {
 
   return (
     <div className="space-y-6">
+      {invited && (
+        <p
+          className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-700"
+          data-testid="login-invitation-note"
+        >
+          Para aceptar la invitación, inicia sesión o regístrate con el correo electrónico al que
+          fue enviada.
+        </p>
+      )}
       {/* Tabs */}
       <div className="flex border-b border-gray-200">
         {(["login", "register"] as Mode[]).map((m) => (

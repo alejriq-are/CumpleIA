@@ -63,6 +63,26 @@ export type MembershipEventOut = {
   created_at: string;
 };
 
+export type InvitationOut = {
+  id: string;
+  email: string;
+  role: string;
+  state: "pending" | "expired" | "accepted" | "cancelled";
+  created_by_email: string;
+  created_at: string;
+  expires_at: string;
+  resolved_at: string | null;
+};
+// `code` solo viene al crear: se muestra una vez y en la base queda únicamente su huella.
+export type InvitationCreated = InvitationOut & { code: string };
+export type InvitationPreview = {
+  organization_name: string;
+  role: string;
+  invited_email_hint: string;
+  email_matches: boolean;
+};
+export type InvitationAccepted = { organization_id: string; role: string };
+
 export type OrganizationDetailOut = {
   id: string;
   name: string;
@@ -409,6 +429,22 @@ export const api = {
       apiFetch<OrganizationMembershipOut[]>("/me/organizations", { token }),
   },
 
+  invitations: {
+    // Quien recibe el enlace aún no es miembro: estas rutas no llevan organización.
+    preview: (token: string, code: string): Promise<InvitationPreview> =>
+      apiFetch<InvitationPreview>("/invitations/preview", {
+        token,
+        method: "POST",
+        body: { code },
+      }),
+    accept: (token: string, code: string): Promise<InvitationAccepted> =>
+      apiFetch<InvitationAccepted>("/invitations/accept", {
+        token,
+        method: "POST",
+        body: { code },
+      }),
+  },
+
   organizations: {
     // Onboarding: crea la organización y deja al usuario actual como owner.
     create: (token: string, body: OrganizationCreate): Promise<OrganizationOut> =>
@@ -443,6 +479,27 @@ export const api = {
     // Historial de cambios de rol y bajas.
     memberEvents: (token: string, organizationId: string): Promise<MembershipEventOut[]> =>
       apiFetch<MembershipEventOut[]>("/organizations/members/events", { token, organizationId }),
+
+    // Invitaciones por enlace de un solo uso (R2).
+    invitations: (token: string, organizationId: string): Promise<InvitationOut[]> =>
+      apiFetch<InvitationOut[]>("/organizations/invitations", { token, organizationId }),
+    invite: (
+      token: string,
+      organizationId: string,
+      body: { email: string; role: string }
+    ): Promise<InvitationCreated> =>
+      apiFetch<InvitationCreated>("/organizations/invitations", {
+        token,
+        organizationId,
+        method: "POST",
+        body,
+      }),
+    cancelInvitation: (token: string, organizationId: string, id: string): Promise<void> =>
+      apiFetch<void>(`/organizations/invitations/${id}`, {
+        token,
+        organizationId,
+        method: "DELETE",
+      }),
 
     // Edita nombre/RUT/rubro/tamaño — requiere Permission.manage_organization.
     update: (

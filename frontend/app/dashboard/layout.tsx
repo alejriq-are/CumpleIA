@@ -3,6 +3,7 @@ import { DashboardContent } from "@/components/navigation/DashboardContent";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { SignOutButton } from "@/components/auth/SignOutButton";
+import { PendingInvitationNotice } from "@/components/auth/PendingInvitationNotice";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
@@ -31,6 +32,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </div>
         </div>
       </nav>
+      <PendingInvitationNotice />
       <DashboardContent>{children}</DashboardContent>
     </div>
   );
