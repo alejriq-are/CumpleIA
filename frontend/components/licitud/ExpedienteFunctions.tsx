@@ -38,11 +38,14 @@ const empty: Grant = {
   reference: "",
   expires: "",
   compatibility: "",
+  quality: "responsable",
+  party: "",
 };
 
-// Funciones de este expediente (evaluación): quién revisa y quién decide en EIPD y en Base y
-// fundamento. Quien administra la organización puede otorgar o revocar en ambos documentos con
-// una sola acción. Las facultades no pasan a la evaluación siguiente.
+// Funciones de este expediente (evaluación): quién revisa y quién decide en EIPD, en Base y
+// fundamento y en Infancia y adolescencia. Quien administra la organización puede otorgar o
+// revocar en los tres documentos con una sola acción. Las funciones no pasan a la evaluación
+// siguiente.
 export function ExpedienteFunctions({
   organizationId,
   treatmentId,
@@ -107,7 +110,8 @@ export function ExpedienteFunctions({
     !!form.subject.trim() &&
     (form.review || form.decision) &&
     !!form.reason.trim() &&
-    !!form.reference.trim();
+    !!form.reference.trim() &&
+    (!form.decision || form.quality !== "encargado" || !!form.party.trim());
   return (
     <section aria-label="Funciones de este expediente" className="space-y-3">
       <h3 className="font-semibold">Funciones de este expediente</h3>
@@ -188,16 +192,16 @@ export function ExpedienteFunctions({
       )}
       {history && subjects.length > 0 && (
         <p className="text-sm" data-testid="functions-legend">
-          «—»: sin facultad. «Vigente»: la tiene hoy. «Revocada» o «Vencida»: la tuvo y ya no.
-          «Inactiva»: la facultad se conserva, pero la persona hoy no tiene un rol que permita
+          «—»: sin función. «Vigente»: la tiene hoy. «Revocada» o «Vencida»: la tuvo y ya no.
+          «Inactiva»: la función se conserva, pero la persona hoy no tiene un rol que permita
           usarla; vuelve a estar vigente si recupera un rol de Editor o superior. «No disponible»:
-          no se pudo consultar esa columna; no significa que falte la facultad.
+          no se pudo consultar esa columna; no significa que falte la función.
         </p>
       )}
       <p className="text-sm" data-testid="functions-child-note">
-        Infancia y adolescencia tiene su propio circuito: su revisión se otorga aquí, con los demás
-        documentos, y su facultad de decisión se otorga en el panel de aceptación de cada versión de
-        infancia.
+        En Infancia y adolescencia la decisión se registra en el módulo de aceptación de la
+        organización, y por eso pide además la calidad con que se decide (Responsable o Encargado).
+        Esa calidad no es el rol de acceso de la persona.
       </p>
       {canManage ? (
         <details>
@@ -217,6 +221,7 @@ export function ExpedienteFunctions({
                     reason: form.reason.trim(),
                     reference: form.reference.trim(),
                     compatibility: form.compatibility.trim(),
+                    party: form.party.trim(),
                   });
                   setOutcomes(result);
                   if (result.every((r) => r.ok)) setForm({ ...empty });
@@ -229,9 +234,9 @@ export function ExpedienteFunctions({
             }}
           >
             <p className="text-sm">
-              La misma actuación se registra en EIPD, en Base y fundamento y, la revisión, en
-              Infancia. No puedes otorgarte una función a ti mismo, y quien registra una versión no
-              decide sobre ella.
+              La misma actuación se registra en EIPD, en Base y fundamento y en Infancia y
+              adolescencia. No puedes otorgarte una función a ti mismo, y quien registra una versión
+              no decide sobre ella.
             </p>
             <fieldset disabled={busy || !history} className="min-w-0 space-y-2">
               <RecipientField
@@ -296,6 +301,47 @@ export function ExpedienteFunctions({
                   onChange={(e) => setForm({ ...form, expires: e.target.value })}
                 />
               </label>
+              {form.decision && (
+                <fieldset className="min-w-0 space-y-2 rounded border p-3">
+                  <legend className="text-sm font-semibold">
+                    Calidad con que decide en Infancia y adolescencia
+                  </legend>
+                  <p className="text-sm">
+                    No es el rol de acceso de la persona: indica si decide como responsable o como
+                    encargado del tratamiento. Esta decisión de Infancia se registra con datos
+                    ficticios mientras el entorno sea de pruebas.
+                  </p>
+                  <label className="block">
+                    Calidad con que decide
+                    <select
+                      value={form.quality}
+                      onChange={(e) =>
+                        setForm({ ...form, quality: e.target.value as Grant["quality"] })
+                      }
+                    >
+                      <option value="responsable">Responsable</option>
+                      <option value="encargado">Encargado</option>
+                    </select>
+                  </label>
+                  {form.quality === "encargado" && (
+                    <label className="block">
+                      Responsable por cuya cuenta actúa
+                      <input
+                        required
+                        maxLength={1000}
+                        className="block w-full rounded border p-2"
+                        value={form.party}
+                        onChange={(e) => setForm({ ...form, party: e.target.value })}
+                      />
+                    </label>
+                  )}
+                  {form.action === "revoke" && (
+                    <p className="text-sm">
+                      Al revocar, indica la misma calidad con que se otorgó.
+                    </p>
+                  )}
+                </fieldset>
+              )}
               {needsCompat && (
                 <label className="block">
                   Razón de compatibilidad (solo si la misma persona también revisa)

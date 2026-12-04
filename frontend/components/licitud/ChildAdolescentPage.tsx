@@ -31,6 +31,7 @@ export function ChildAdolescentPage({
   onDirty,
   onWorkState,
   onOpenAssessmentSection,
+  onManageFunctions,
   onPreparationState,
   preparationBlocked = false,
   onDocumentPending,
@@ -52,6 +53,7 @@ export function ChildAdolescentPage({
   onDirty?: (dirty: boolean) => void;
   onWorkState?: WorkReporter;
   onOpenAssessmentSection?: (section: "alcance" | "base") => void;
+  onManageFunctions?: () => void;
   onPreparationState?: WorkReporter;
   preparationBlocked?: boolean;
   onDocumentPending?: (pending: boolean) => void;
@@ -133,10 +135,11 @@ export function ChildAdolescentPage({
         scope={scope}
         resolution={resolution}
         guided={view !== undefined}
+        onManageFunctions={onManageFunctions}
         onRecorded={acceptanceRecorded}
       />
     ),
-    [readOnly, scope, view, acceptanceRecorded]
+    [readOnly, scope, view, acceptanceRecorded, onManageFunctions]
   );
   return (
     <div key={`${organizationId}:${treatmentId}:${assessmentId}`} className="space-y-6">
@@ -200,12 +203,14 @@ function AcceptanceForResolution({
   resolution,
   readOnly,
   guided,
+  onManageFunctions,
   onRecorded,
 }: {
   scope: () => Promise<import("@/lib/api/child-adolescent").ChildScope>;
   resolution: ChildResolution;
   readOnly: boolean;
   guided?: boolean;
+  onManageFunctions?: () => void;
   onRecorded?: () => void;
 }) {
   const load = useCallback(
@@ -238,6 +243,7 @@ function AcceptanceForResolution({
       documentIdentity={`Versión documental de infancia ${resolution.version} · ${String(resolution.document.document_reference ?? "Sin referencia")}`}
       load={load}
       guided={guided}
+      onManageFunctions={onManageFunctions}
       designate={designate}
       record={record}
       readOnly={readOnly}

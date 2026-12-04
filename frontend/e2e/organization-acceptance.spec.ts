@@ -30,7 +30,7 @@ test.beforeAll(async () => {
  };
  const load=()=>api.load(scope,resolution),designate=(actor,p)=>api.designate(scope,actor,p),record=(actor,p)=>api.record(scope,resolution,actor,p);
  const root=createRoot(document.getElementById("root"));
- window.mount=(options={})=>root.render(React.createElement(OrganizationAcceptancePanel,{load,designate,record,readOnly:options.readOnly??false,guided:options.guided??false,documentIdentity:options.documentIdentity}));
+ window.mount=(options={})=>root.render(React.createElement(OrganizationAcceptancePanel,{load,designate,record,readOnly:options.readOnly??false,guided:options.guided??false,documentIdentity:options.documentIdentity,onManageFunctions:options.manage?()=>{window.managed=(window.managed||0)+1}:undefined}));
  window.acceptanceApi={api,scope,resolution,id};
  `);
 });
@@ -41,7 +41,14 @@ test.beforeEach(async ({ page }) => {
 });
 async function mount(page: Page, options = {}) {
   await page.evaluate((options) => (window as any).mount(options), options);
-  await expect(page.getByText("Persona de esta sesión de prueba:", { exact: false })).toBeVisible();
+  if ((options as { manage?: boolean }).manage)
+    await expect(
+      page.getByRole("button", { name: "Gestionar funciones de este expediente", exact: true })
+    ).toBeVisible();
+  else
+    await expect(
+      page.getByText("Persona de esta sesión de prueba:", { exact: false })
+    ).toBeVisible();
 }
 async function enable(page: Page) {
   await page.getByRole("checkbox", { name: "Declaro datos ficticios para la aceptación" }).check();
@@ -202,6 +209,28 @@ test("cliente rechaza identidad inyectada y continuar", async ({ page }) => {
     return [await check({ ...p, decision: "continuar" }), await check({ ...p, created_by: id })];
   });
   expect(result).toEqual([400, 400]);
+  expect(await posts(page)).toHaveLength(0);
+});
+
+test("vista guiada con funciones en el Resumen: enlaza, sin identificador ni formulario de facultad", async ({
+  page,
+}) => {
+  await mount(page, { guided: true, manage: true });
+  await expect(page.getByText("Persona de esta sesión de prueba:", { exact: false })).toHaveCount(
+    0
+  );
+  await expect(
+    page.getByRole("button", { name: "Gestionar facultades de la organización", exact: true })
+  ).toHaveCount(0);
+  await expect(page.getByLabel("Referencia de la facultad", { exact: true })).toBeHidden();
+  await expect(page.getByLabel("Persona facultada (identificador de prueba)")).toBeHidden();
+  await expect(page.getByText("Registrar facultad:", { exact: false })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Registrar facultad ficticia" })).toBeHidden();
+  await expect(
+    page.getByText("se administra en el Resumen del expediente", { exact: false })
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Gestionar funciones de este expediente" }).click();
+  expect(await page.evaluate(() => (window as any).managed)).toBe(1);
   expect(await posts(page)).toHaveLength(0);
 });
 

@@ -1,4 +1,4 @@
-# Administración de personas (R1, R2 y R3)
+# Administración de personas y funciones (R1, R2, R3 y U1)
 
 Alcance de la primera entrega: cambiar el rol de una persona y quitarla de la organización, con historial.
 R2 añade invitaciones por enlace. R3 muestra como «Inactiva» la facultad de quien hoy no puede usarla.
@@ -33,3 +33,11 @@ R2 añade invitaciones por enlace. R3 muestra como «Inactiva» la facultad de q
 - Al bajar a alguien a Lector, el aviso informa que sus facultades de revisar o decidir quedan inactivas.
 - Si la dirección apunta a una organización a la que ya no se pertenece, la pantalla ofrece «Ir a mi organización» en lugar de «Reintentar apertura».
 - Pruebas: cinco pruebas nuevas y una ampliada en `frontend/e2e/connected-navigation.spec.ts`.
+
+## Funciones unificadas (U1)
+- Solo interfaz; sin migración ni cambios de API. Aprobado el 4-dic-2026 (vocabulario: **Rol** = Propietario/Administrador/Editor/Lector; **Función** = Revisar y Decidir, por expediente y documento; **Calidad** = Responsable/Encargado).
+- «Otorgar o revocar funciones» (Resumen de la evaluación) cubre ahora los tres documentos y las dos funciones, incluida la **decisión de Infancia y adolescencia**, que se escribe en `organization-acceptance/v1/authority` con el mismo motivo y referencia. Al marcar «Decisión» el formulario pide la **calidad con que decide** (Responsable o Encargado; el Encargado exige el responsable por cuya cuenta actúa). No es el rol de acceso de la persona.
+- La decisión de Infancia sigue limitada a desarrollo y pruebas con datos ficticios; si el entorno no lo admite, el resultado se informa por documento, como ya ocurría con la revisión.
+- En el panel de aceptación de cada versión de Infancia (vista guiada), «Gestionar facultades de la organización» y el identificador técnico se reemplazan por un texto y el botón «Gestionar funciones de este expediente», que lleva al Resumen. Sin ese enlace (usos sin navegación) el panel conserva su formulario anterior.
+- No cambia la compatibilidad entre quien revisa y quien acepta en Infancia (entrega posterior, fase 3a).
+- Pruebas: tres pruebas nuevas y dos ampliadas en `frontend/e2e/connected-navigation.spec.ts` y una nueva en `frontend/e2e/organization-acceptance.spec.ts`.

@@ -853,6 +853,11 @@ export function AssessmentFlow({
         onDirty={setChildDirty}
         onWorkState={childState}
         onOpenAssessmentSection={setSection}
+        onManageFunctions={
+          navigation && canManageFunctions && !readOnly
+            ? () => navigation.go({ ...navigation.location, tab: "resumen" })
+            : undefined
+        }
         onPreparationState={preparationState}
         preparationBlocked={dirty || supportDirty || !row || !childRelevant}
         onDocumentPending={setDocumentDirty}

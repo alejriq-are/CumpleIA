@@ -1,8 +1,8 @@
 import { apiFetch, ApiError } from "@/lib/api/client";
 
-// Funciones (facultades de revisión y de decisión) de un expediente, por documento. EIPD y Base
-// y fundamento tienen ambas; Infancia tiene su revisión aquí y su decisión en el panel de
-// aceptación de cada versión.
+// Funciones (revisar y decidir) de un expediente, por documento. EIPD, Base y fundamento e
+// Infancia tienen ambas y se otorgan con una sola actuación; la decisión de Infancia pide además
+// la calidad con que se decide (Responsable o Encargado), que no es un rol de acceso.
 export type FunctionDoc = "eipd" | "base";
 export type FunctionKind = "review" | "decision";
 export const functionDocs: { key: FunctionDoc; name: string; segment: string }[] = [
@@ -142,6 +142,10 @@ export type Grant = {
   reference: string;
   expires: string; // datetime-local o vacío
   compatibility: string;
+  // Solo para la decisión de Infancia: calidad con que se decide y, si es Encargado, el
+  // responsable por cuya cuenta actúa.
+  quality: "responsable" | "encargado";
+  party: string;
 };
 export type Outcome = { label: string; ok: boolean; message: string };
 function childProblem(e: unknown) {
@@ -160,7 +164,7 @@ function childProblem(e: unknown) {
   if (e instanceof ApiError && e.status === 403 && e.message) return e.message;
   return e instanceof Error ? e.message : "No se pudo registrar.";
 }
-// Aplica la misma actuación a EIPD, a Base y fundamento y (la revisión) a Infancia. Cada llamada
+// Aplica la misma actuación a EIPD, a Base y fundamento y a Infancia. Cada llamada
 // es independiente: si una falla se informa, y las demás se intentan igual.
 export async function applyGrant(s: Scope, history: FunctionHistory, g: Grant) {
   const outcomes: Outcome[] = [];
@@ -214,6 +218,41 @@ export async function applyGrant(s: Scope, history: FunctionHistory, g: Grant) {
             actor_id: g.subject,
             expected_revision: previous?.sequence ?? 0,
             action: g.action === "grant" ? "otorgar" : "revocar",
+            faculty_reference: g.reason,
+            evidence_reference: g.reference,
+          },
+        });
+        outcomes.push({ label, ok: true, message: "Registrada." });
+      } catch (e) {
+        outcomes.push({ label, ok: false, message: childProblem(e) });
+      }
+    }
+  }
+  if (g.decision) {
+    const label = "Infancia y adolescencia · Decisión";
+    const known = history["infancia:decision"];
+    if (known === null) {
+      outcomes.push({ label, ok: false, message: "no se pudo consultar la función de Infancia" });
+    } else if (g.quality === "encargado" && !g.party.trim()) {
+      outcomes.push({
+        label,
+        ok: false,
+        message: "indica el responsable por cuya cuenta actúa el encargado",
+      });
+    } else {
+      try {
+        const previous = lastOf(known, g.subject);
+        await apiFetch(childPath(s, "organization-acceptance/v1/authority"), {
+          token: s.token,
+          organizationId: s.organizationId,
+          method: "POST",
+          body: {
+            data_kind: "ficticios",
+            actor_id: g.subject,
+            expected_revision: previous?.sequence ?? 0,
+            action: g.action === "grant" ? "otorgar" : "revocar",
+            organization_role: g.quality,
+            responsible_party_reference: g.quality === "encargado" ? g.party.trim() : null,
             faculty_reference: g.reason,
             evidence_reference: g.reference,
           },
