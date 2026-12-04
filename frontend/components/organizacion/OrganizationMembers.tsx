@@ -244,7 +244,10 @@ export function OrganizationMembers({
                                 p.profile_id,
                                 role
                               );
-                              return `${nameOf(p)} ahora es ${roleNames[role] ?? role}.`;
+                              const base = `${nameOf(p)} ahora es ${roleNames[role] ?? role}.`;
+                              return role === "viewer"
+                                ? `${base} Si tenía facultades de revisar o decidir, quedan inactivas mientras sea Lector.`
+                                : base;
                             });
                           }}
                         >

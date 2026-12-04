@@ -1237,6 +1237,129 @@ test("Funciones de este expediente informa por documento cuando una actuación f
   await expect(row.getByRole("cell", { name: "Vigente" })).toHaveCount(2);
   expect(errors).toEqual([]);
 });
+const holder = "10000000-0000-0000-0000-000000000042";
+const grantOf = (
+  sequence: number,
+  action: "grant" | "revoke",
+  expires_at: string | null = null
+) => ({
+  id: `f-${sequence}`,
+  subject_id: holder,
+  action,
+  sequence,
+  reason: "[FICTICIA] Motivo",
+  reference: "[FICTICIA] Ref",
+  created_by: "10000000-0000-0000-0000-000000000099",
+  created_at: "2026-12-01T12:00:00Z",
+  expires_at,
+});
+test("Funciones de este expediente: la facultad de un Lector figura Inactiva y se conserva", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  faculties = {
+    "eipd:review": [grantOf(1, "grant")],
+    "eipd:decision": [grantOf(1, "grant"), grantOf(2, "revoke")],
+    "base:review": [grantOf(1, "grant", "2099-01-01T00:00:00Z")],
+  };
+  members[1].role = "viewer";
+  await legal(page);
+  await section(page, "Resumen de la evaluación");
+  const region = main(page).getByRole("region", { name: "Funciones de este expediente" });
+  const row = region
+    .getByTestId("functions-matrix")
+    .getByRole("row")
+    .filter({ hasText: "revisora.prueba@example.test" });
+  // Solo sustituye a «Vigente» (con o sin vencimiento); «Revocada» no cambia.
+  await expect(row.getByRole("cell", { name: "Inactiva rol Lector" })).toHaveCount(2);
+  await expect(row.getByRole("cell", { name: "Vigente" })).toHaveCount(0);
+  await expect(row.getByRole("cell", { name: "Revocada" })).toHaveCount(1);
+  await expect(region.getByTestId("functions-legend")).toContainText(
+    "«Inactiva»: la facultad se conserva"
+  );
+  // No se escribe nada: la facultad se conserva sin registro nuevo.
+  expect(calls.some((c) => c.method === "POST")).toBe(false);
+  expect(errors).toEqual([]);
+});
+test("Funciones de este expediente: una persona quitada se nombra y su facultad figura Inactiva", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  faculties = { "eipd:review": [grantOf(1, "grant")] };
+  memberEvents = [
+    {
+      id: "30000000-0000-0000-0000-000000000001",
+      action: "removed",
+      actor_profile_id: members[0].profile_id,
+      actor_email: members[0].email,
+      target_profile_id: holder,
+      target_email: "revisora.prueba@example.test",
+      role_before: "editor",
+      role_after: null,
+      created_at: "2026-01-03T11:00:00Z",
+    },
+  ];
+  members = members.filter((m) => m.profile_id !== holder);
+  await legal(page);
+  await section(page, "Resumen de la evaluación");
+  const region = main(page).getByRole("region", { name: "Funciones de este expediente" });
+  const row = region
+    .getByTestId("functions-matrix")
+    .getByRole("row")
+    .filter({ hasText: "revisora.prueba@example.test · ya no pertenece" });
+  await expect(row.getByRole("cell", { name: "Inactiva ya no pertenece" })).toHaveCount(1);
+  await expect(row).not.toContainText(holder);
+  expect(errors).toEqual([]);
+});
+test("Funciones de este expediente: una persona quitada sin registro de la baja conserva su identificador", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  faculties = { "eipd:review": [grantOf(1, "grant")] };
+  members = members.filter((m) => m.profile_id !== holder);
+  await legal(page);
+  await section(page, "Resumen de la evaluación");
+  const row = main(page)
+    .getByRole("region", { name: "Funciones de este expediente" })
+    .getByTestId("functions-matrix")
+    .getByRole("row")
+    .filter({ hasText: holder });
+  await expect(row.getByRole("cell", { name: "Inactiva ya no pertenece" })).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+test("Funciones de este expediente: con un rol suficiente la facultad sigue Vigente", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  faculties = { "eipd:review": [grantOf(1, "grant")] };
+  await legal(page);
+  await section(page, "Resumen de la evaluación");
+  const row = main(page)
+    .getByRole("region", { name: "Funciones de este expediente" })
+    .getByTestId("functions-matrix")
+    .getByRole("row")
+    .filter({ hasText: "revisora.prueba@example.test" });
+  await expect(row.getByRole("cell", { name: "Vigente" })).toHaveCount(1);
+  await expect(row.getByRole("cell", { name: /Inactiva/ })).toHaveCount(0);
+});
+test("una organización a la que ya no se pertenece ofrece ir a la propia, no reintentar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.evaluate((hash) => {
+    window.location.hash = hash;
+  }, "#/organizacion/resumen?organizationId=99999999-0000-0000-0000-000000000009");
+  await expect(page.getByRole("alert")).toContainText(
+    "No tienes acceso a la organización solicitada."
+  );
+  await expect(page.getByRole("button", { name: "Reintentar apertura", exact: true })).toHaveCount(
+    0
+  );
+  await page.getByRole("button", { name: "Ir a mi organización", exact: true }).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`organizationId=${org}`));
+  expect(errors).toEqual([]);
+});
 test("Funciones de este expediente: quien solo consulta no ve el formulario", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await visit(page, "", viewerHarness.script);
@@ -1319,6 +1442,9 @@ test("Mi organización: el Propietario cambia el rol de otra persona y queda en 
   await select.selectOption({ label: "Lector" });
   await expect(row.getByTestId("member-ok")).toContainText(
     "revisora.prueba@example.test ahora es Lector."
+  );
+  await expect(row.getByTestId("member-ok")).toContainText(
+    "Si tenía facultades de revisar o decidir, quedan inactivas mientras sea Lector."
   );
   await expect(row).toContainText("Lector · Solo consulta.");
   const patch = calls.find((c) => c.method === "PATCH");
