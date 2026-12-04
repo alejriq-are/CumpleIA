@@ -226,3 +226,35 @@ export async function applyGrant(s: Scope, history: FunctionHistory, g: Grant) {
   }
   return outcomes;
 }
+
+// Roles con los que se puede usar una facultad de revisar o decidir (los mismos que exige el
+// servidor). Quien es Lector, o ya no pertenece a la organización, la conserva pero inactiva.
+const usableRoles = ["owner", "admin", "editor"];
+export type Standing = { active: boolean; reason: string; removedEmail?: string };
+type PersonLike = { profile_id: string; role: string };
+type EventLike = {
+  action: string;
+  target_profile_id: string;
+  target_email: string;
+  created_at: string;
+};
+// null si no se sabe (la lista de personas no se pudo consultar): no se afirma nada.
+export function standingOf(
+  members: PersonLike[] | null,
+  events: EventLike[] | null,
+  subject: string
+): Standing | null {
+  if (!members) return null;
+  const person = members.find((m) => m.profile_id === subject);
+  if (person) {
+    if (usableRoles.includes(person.role)) return { active: true, reason: "" };
+    return {
+      active: false,
+      reason: person.role === "viewer" ? "rol Lector" : "sin rol suficiente",
+    };
+  }
+  const removal = (events ?? [])
+    .filter((e) => e.action === "removed" && e.target_profile_id === subject)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  return { active: false, reason: "ya no pertenece", removedEmail: removal?.target_email };
+}

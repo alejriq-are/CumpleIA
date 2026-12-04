@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { api, type MembershipEventOut } from "@/lib/api/client";
 import { sessionToken } from "@/lib/auth/session";
 import {
   applyGrant,
@@ -7,11 +8,13 @@ import {
   functionKinds,
   holding,
   loadFunctions,
+  standingOf,
   subjectsOf,
   type Cell,
   type FunctionHistory,
   type Grant,
   type Outcome,
+  type Standing,
 } from "@/lib/licitud/expediente-functions";
 import {
   RecipientField,
@@ -54,6 +57,20 @@ export function ExpedienteFunctions({
   onChanged?: () => void;
 }) {
   const members = useOrganizationMembers(organizationId, canManage);
+  // Las bajas permiten nombrar a quien ya no pertenece; si no se puede consultar, se usa el
+  // identificador, como antes.
+  const [events, setEvents] = useState<MembershipEventOut[] | null>(null);
+  useEffect(() => {
+    if (!canManage) return;
+    let active = true;
+    sessionToken()
+      .then((token) => api.organizations.memberEvents(token, organizationId))
+      .then((list) => active && setEvents(Array.isArray(list) ? list : null))
+      .catch(() => active && setEvents(null));
+    return () => {
+      active = false;
+    };
+  }, [organizationId, canManage]);
   const [history, setHistory] = useState<FunctionHistory | null>(null);
   const [error, setError] = useState("");
   const [form, setForm] = useState<Grant>(empty);
@@ -76,6 +93,15 @@ export function ExpedienteFunctions({
     void read();
   }, [read]);
   const subjects = history ? subjectsOf(history) : [];
+  // «Inactiva» solo sustituye a «Vigente»: la facultad se conserva y no se crea ningún registro.
+  const shown = (state: Cell, standing: Standing | null) =>
+    standing && !standing.active && (state === "vigente" || state === "vence")
+      ? "Inactiva"
+      : cellText[state];
+  const inactiveNote = (state: Cell, standing: Standing | null) =>
+    standing && !standing.active && (state === "vigente" || state === "vence") ? (
+      <span className="block text-xs">{standing.reason}</span>
+    ) : null;
   const needsCompat = form.action === "grant" && form.decision;
   const ready =
     !!form.subject.trim() &&
@@ -122,42 +148,50 @@ export function ExpedienteFunctions({
               </tr>
             </thead>
             <tbody>
-              {subjects.map((id) => (
-                <tr key={id} className="border-t">
-                  <th scope="row" className="break-words font-normal">
-                    {personLabel(members, id)}
-                  </th>
-                  {functionDocs.flatMap((d) =>
-                    functionKinds.map((k) => {
-                      const h = holding(history[`${d.key}:${k.key}`], id);
+              {subjects.map((id) => {
+                const standing = standingOf(members, events, id);
+                return (
+                  <tr key={id} className="border-t">
+                    <th scope="row" className="break-words font-normal">
+                      {standing?.removedEmail
+                        ? `${standing.removedEmail} · ya no pertenece`
+                        : personLabel(members, id)}
+                    </th>
+                    {functionDocs.flatMap((d) =>
+                      functionKinds.map((k) => {
+                        const h = holding(history[`${d.key}:${k.key}`], id);
+                        return (
+                          <td key={`${d.key}:${k.key}`}>
+                            {shown(h.state, standing)}
+                            {inactiveNote(h.state, standing)}
+                            {h.expires && <span className="block text-xs">hasta {h.expires}</span>}
+                          </td>
+                        );
+                      })
+                    )}
+                    {(["review", "decision"] as const).map((kind) => {
+                      const list = history[`infancia:${kind}`];
+                      const state = list ? holding(list, id).state : null;
                       return (
-                        <td key={`${d.key}:${k.key}`}>
-                          {cellText[h.state]}
-                          {h.expires && <span className="block text-xs">hasta {h.expires}</span>}
+                        <td key={kind}>
+                          {state ? shown(state, standing) : "No disponible"}
+                          {state && inactiveNote(state, standing)}
                         </td>
                       );
-                    })
-                  )}
-                  <td>
-                    {history["infancia:review"]
-                      ? cellText[holding(history["infancia:review"], id).state]
-                      : "No disponible"}
-                  </td>
-                  <td>
-                    {history["infancia:decision"]
-                      ? cellText[holding(history["infancia:decision"], id).state]
-                      : "No disponible"}
-                  </td>
-                </tr>
-              ))}
+                    })}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       )}
       {history && subjects.length > 0 && (
         <p className="text-sm" data-testid="functions-legend">
-          «—»: sin facultad. «Vigente»: la tiene hoy. «Revocada» o «Vencida»: la tuvo y ya no. «No
-          disponible»: no se pudo consultar esa columna; no significa que falte la facultad.
+          «—»: sin facultad. «Vigente»: la tiene hoy. «Revocada» o «Vencida»: la tuvo y ya no.
+          «Inactiva»: la facultad se conserva, pero la persona hoy no tiene un rol que permita
+          usarla; vuelve a estar vigente si recupera un rol de Editor o superior. «No disponible»:
+          no se pudo consultar esa columna; no significa que falte la facultad.
         </p>
       )}
       <p className="text-sm" data-testid="functions-child-note">

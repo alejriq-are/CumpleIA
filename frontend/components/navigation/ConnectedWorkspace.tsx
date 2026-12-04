@@ -961,18 +961,26 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
             <div className="m-4 space-y-3 rounded bg-red-50 p-4 text-red-800">
               <p role="alert">{error}</p>
               <SessionRecovery required={authRequired} />
-              {validationTarget.current && (
-                <button
-                  className="rounded border p-3"
-                  disabled={validating}
-                  onClick={() => {
-                    if (validationTarget.current)
-                      void validate(validationTarget.current, true, true);
-                  }}
-                >
-                  Reintentar apertura
-                </button>
-              )}
+              {validationTarget.current &&
+                (organizations.length > 0 &&
+                !organizations.some((o) => o.id === validationTarget.current?.organizationId) ? (
+                  // La organización pedida no está entre las de esta persona (p. ej. fue quitada):
+                  // reintentar no puede resolverlo; se ofrece volver a la suya.
+                  <button className="rounded border p-3" onClick={() => go(first)}>
+                    Ir a mi organización
+                  </button>
+                ) : (
+                  <button
+                    className="rounded border p-3"
+                    disabled={validating}
+                    onClick={() => {
+                      if (validationTarget.current)
+                        void validate(validationTarget.current, true, true);
+                    }}
+                  >
+                    Reintentar apertura
+                  </button>
+                ))}
             </div>
           )}
           {location.module === "diagnostico" && (

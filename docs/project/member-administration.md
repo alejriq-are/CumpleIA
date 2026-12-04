@@ -1,14 +1,14 @@
-# Administración de personas (R1 y R2)
+# Administración de personas (R1, R2 y R3)
 
 Alcance de la primera entrega: cambiar el rol de una persona y quitarla de la organización, con historial.
-R2 añade invitaciones por enlace. La visualización de facultades inactivas (R3) queda para una entrega siguiente.
+R2 añade invitaciones por enlace. R3 muestra como «Inactiva» la facultad de quien hoy no puede usarla.
 
 ## Reglas
 - El Propietario gestiona a todas las personas, salvo a sí mismo. El Administrador gestiona solo Editores y Lectores.
 - Nadie cambia ni quita su propio rol. El rol de Propietario no se asigna ni se transfiere desde la app.
 - La organización conserva siempre al menos un Propietario.
 - Rol `viewer` se muestra como «Lector».
-- Quitar a alguien retira su acceso; su cuenta y lo que registró se conservan. Las facultades de revisión o decisión por expediente no se revocan automáticamente (se mostrarán «Inactiva» en R3).
+- Quitar a alguien retira su acceso; su cuenta y lo que registró se conservan. Las facultades de revisión o decisión por expediente no se revocan automáticamente (se muestran «Inactiva» desde R3).
 
 ## Dónde se aplican
 - API: `PATCH` y `DELETE /organizations/members/{profile_id}`, `GET /organizations/members/events` (requieren `manage_members`). Errores con `detail.code`: `autogestion_no_permitida`, `jerarquia_roles`, `ultimo_propietario`, `propiedad_no_transferible`, `sin_facultad_miembros`, `miembro_no_encontrado`.
@@ -26,3 +26,10 @@ R2 añade invitaciones por enlace. La visualización de facultades inactivas (R3
 - API: `POST`/`GET /organizations/invitations`, `DELETE /organizations/invitations/{id}`, `POST /invitations/preview` y `POST /invitations/accept`. Errores con `detail.code`: `invitacion_no_valida`, `correo_no_coincide`, `ya_es_miembro`, `rol_no_invitable`, `jerarquia_roles`, `correo_invalido`, `invitacion_no_encontrada`.
 - Pruebas: `backend/tests/test_api_invitations.py`, `frontend/e2e/invitation-accept.spec.ts` y tres pruebas más en `connected-navigation.spec.ts`.
 - Recordatorio de mantenimiento: al agregar una migración hay que actualizar `EXPECTED_HEAD` en `backend/scripts/run_eipd_tests.py` y la lista de cabezas en `backend/scripts/run_assessment_support_tests.py`.
+
+## Facultades inactivas (R3)
+- Solo interfaz; sin migración ni cambios de API. En «Funciones de este expediente», una facultad vigente (o con vencimiento) figura «Inactiva» si la persona hoy es Lector, tiene un rol sin permiso o ya no pertenece a la organización. La facultad se conserva y no se escribe ningún registro; vuelve a «Vigente» si la persona recupera un rol de Editor o superior. «Revocada» y los demás estados no cambian.
+- Una persona quitada se nombra con el correo del último evento «removed» del historial (visible solo para quien administra); sin ese registro se muestra su identificador.
+- Al bajar a alguien a Lector, el aviso informa que sus facultades de revisar o decidir quedan inactivas.
+- Si la dirección apunta a una organización a la que ya no se pertenece, la pantalla ofrece «Ir a mi organización» en lugar de «Reintentar apertura».
+- Pruebas: cinco pruebas nuevas y una ampliada en `frontend/e2e/connected-navigation.spec.ts`.
