@@ -4354,6 +4354,170 @@ test("8A distingue evaluación activa de versión documental histórica", async 
   }
   expect(calls.filter((v) => v.method !== "GET")).toHaveLength(0);
 });
+test("P3b Infancia abre la versión más reciente y deja el selector de anteriores", async ({
+  page,
+}) => {
+  const historic = {
+    id: "b0000000-0000-0000-0000-000000000001",
+    organization_id: org,
+    treatment_id: tid,
+    assessment_id: aid2,
+    version: 1,
+    resolution_binding_version: 4,
+    stored_coverage: "contexto_v4",
+    data_kind: "ficticios",
+    document: {
+      schema_version: 1,
+      document_reference: "SIMULADA-8A-HISTORICA-001",
+      document_version: "[FICTICIA] Edición histórica",
+      notes: "[FICTICIA] Documento conservado",
+    },
+    context_snapshot: {
+      context_schema_version: 4,
+      organization_id: org,
+      treatment_id: tid,
+      assessment_id: aid2,
+      child_adolescent_assessment: { assessment: { schema_version: 1 } },
+    },
+    document_hash: "a".repeat(64),
+    context_hash: "b".repeat(64),
+    child_material_hash: "c".repeat(64),
+    created_by: org,
+    created_at: "2026-10-16T10:00:00Z",
+    authorizes_action: false,
+    can_confirm: false,
+  };
+  const latest = {
+    ...historic,
+    id: "b0000000-0000-0000-0000-000000000002",
+    version: 2,
+    document: { ...historic.document, document_reference: "SIMULADA-P3B-RECIENTE-002" },
+    created_at: "2026-10-17T10:00:00Z",
+  };
+  await page.route("**/eipd-child/v4/resolutions", async (route) => {
+    if (route.request().method() === "OPTIONS") return route.fallback();
+    return route.fulfill({
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify([historic, latest]),
+    });
+  });
+  await page.route("**/eipd-child/v4/resolutions/*/reviews", async (route) => {
+    if (route.request().method() === "OPTIONS") return route.fallback();
+    return route.fulfill({
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+      body: "[]",
+    });
+  });
+  await page.route("**/eipd-child/v4/policy", async (route) => {
+    if (route.request().method() === "OPTIONS") return route.fallback();
+    return route.fulfill({
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify({
+        policy: {
+          policy_schema_version: 1,
+          policy_reference: "m3-t1-infancia-pruebas-negativas-v1",
+          sources_status: "pendiente",
+          acceptance_status: "pendiente",
+          activation: "deshabilitada",
+          allowed_decisions: ["requiere_cambios", "no_continuar"],
+          global_policy_identity: {
+            policy_version: 1,
+            policy_reference: "PRUEBA",
+            policy_hash: "d".repeat(64),
+          },
+        },
+        policy_hash: "e".repeat(64),
+        authorizes_action: false,
+        can_confirm: false,
+      }),
+    });
+  });
+  await choose(page, aid2);
+  await mod(page, "Bases de licitud");
+  await section(page, "Documentos guardados");
+  await main(page).getByRole("button", { name: "Documento Infancia y adolescencia" }).click();
+
+  const open = (n: number) =>
+    main(page).getByRole("heading", {
+      name: `Versión documental de infancia ${n} consultada`,
+      exact: true,
+    });
+  // Entra sola a la más reciente.
+  await expect(open(2)).toBeVisible();
+  await expect(main(page).getByText("SIMULADA-P3B-RECIENTE-002", { exact: true })).toBeVisible();
+  const picker = main(page).getByRole("navigation", {
+    name: "Versiones de infancia y adolescencia registradas",
+  });
+  await expect(picker.getByRole("button", { name: "Abrir versión documental 2" })).toHaveAttribute(
+    "aria-current",
+    "true"
+  );
+  await picker.getByRole("button", { name: "Abrir versión documental 1" }).click();
+  await expect(open(1)).toBeVisible();
+  await expect(main(page).getByText("SIMULADA-8A-HISTORICA-001", { exact: true })).toBeVisible();
+  // Abrir una anterior no la reemplaza por la última al volver a dibujar.
+  await expect(open(2)).toHaveCount(0);
+  expect(calls.filter((v) => v.method !== "GET")).toHaveLength(0);
+  expect(errors).toEqual([]);
+  // 10B: internal targets retain the exact historical object and clear the sticky header.
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    // La franja del recorrido lleva a Revisión y a Decisión; «Ver revisiones registradas» sigue aparte.
+    const strip = main(page).getByTestId("version-journey");
+    const targets: [() => Locator, string][] = [
+      [
+        () => strip.getByRole("button", { name: /^2\. Revisión/ }),
+        "Revisión del documento · versión de infancia 1",
+      ],
+      [
+        () => main(page).getByRole("button", { name: "Ver revisiones registradas", exact: true }),
+        "Revisiones de esta versión documental",
+      ],
+      [
+        () => strip.getByRole("button", { name: /^3\. Decisión/ }),
+        "Decisión de la organización · versión de infancia 1",
+      ],
+    ];
+    for (const [button, title] of targets) {
+      await button().click();
+      const heading = main(page).getByRole("heading", { name: title, exact: true });
+      await expect(heading).toBeFocused();
+      const layout = await heading.evaluate((node) => ({
+        top: node.getBoundingClientRect().top,
+        bottom: node.getBoundingClientRect().bottom,
+        headerBottom: node
+          .closest(".connected-app")!
+          .querySelector("header")!
+          .getBoundingClientRect().bottom,
+        viewport: innerHeight,
+      }));
+      expect(layout.top).toBeGreaterThanOrEqual(layout.headerBottom);
+      expect(layout.bottom).toBeLessThan(layout.viewport);
+    }
+    await main(page)
+      .getByRole("button", { name: "Ver revisiones registradas", exact: true })
+      .click();
+    await capture(page, `10b-revisiones-${width}.png`);
+    await main(page)
+      .getByRole("button", { name: "Volver al documento consultado", exact: true })
+      .click();
+    await expect(
+      main(page).getByRole("heading", {
+        name: "Versión documental de infancia 1 consultada",
+        exact: true,
+      })
+    ).toBeFocused();
+    await capture(page, `10b-accesos-${width}.png`);
+    await main(page)
+      .getByRole("button", { name: "Abrir versión documental 1", exact: true })
+      .evaluate((node) => node.scrollIntoView({ block: "center" }));
+    await capture(page, `10b-consultar-version-${width}.png`);
+  }
+  expect(calls.filter((v) => v.method !== "GET")).toHaveLength(0);
+});
 
 test.describe("8A consulta táctil", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });

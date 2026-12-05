@@ -15,6 +15,7 @@ import { JourneyStrip } from "./VersionJourney";
 import { journeySteps } from "@/lib/licitud/version-journey";
 import { EipdDocumentFields, EipdDocumentView } from "./EipdDocumentFields";
 import { useEffect, useId, useRef, useState } from "react";
+import { VersionPicker } from "./VersionPicker";
 import { legalBases, type Assessment } from "@/lib/api/licitud";
 import type { ChildAssessment } from "@/lib/api/child-adolescent";
 import { liaFields } from "@/lib/licitud/lia-fields";
@@ -55,6 +56,8 @@ type Props = {
   acceptanceRefresh?: number;
   readOnly: boolean;
   view?: "all" | "prepare" | "review";
+  /** Vista conectada: abre sola la versión más reciente y deja un selector para las anteriores. */
+  openLatest?: boolean;
   onPrepare?: () => void;
   onRecorded?: () => void;
   preparationBlocked?: boolean;
@@ -111,6 +114,7 @@ export function ChildEipdHistory({
   acceptances,
   acceptanceRefresh = 0,
   view = "all",
+  openLatest = false,
   onPrepare,
   onRecorded,
   preparationBlocked = false,
@@ -279,6 +283,17 @@ export function ChildEipdHistory({
       if (mounted.current && request === generation.current) setBusy(false);
     }
   }
+  // Con `openLatest`, cada historial cargado abre su versión más reciente una sola vez.
+  const autoOpened = useRef<Snapshot | null>(null);
+  useEffect(() => {
+    if (!openLatest || view === "prepare" || !snapshot || busy || selected) return;
+    if (autoOpened.current === snapshot || running.current) return;
+    autoOpened.current = snapshot;
+    const latest = [...snapshot.resolutions].sort((x, y) => y.version - x.version)[0];
+    if (latest) void choose(latest);
+    // `choose` se recrea en cada dibujo; solo importa cuándo llega un historial nuevo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openLatest, view, snapshot, busy, selected]);
   const selectedId = selected?.id;
   useEffect(() => {
     if (!selected || !acceptances) {
@@ -795,20 +810,34 @@ export function ChildEipdHistory({
             {snapshot.resolutions.length === 0 && (
               <p>No hay versiones del documento de infancia registradas.</p>
             )}
-            <ul className="flex flex-wrap gap-2">
-              {snapshot.resolutions.map((row) => (
-                <li key={row.id}>
-                  <button
-                    type="button"
-                    className={documentNavigationButtonClass}
-                    disabled={busy}
-                    onClick={() => void choose(row)}
-                  >
-                    Abrir versión documental {row.version}
-                  </button>
-                </li>
-              ))}
-            </ul>
+            {openLatest && snapshot.resolutions.length > 0 ? (
+              <VersionPicker
+                label="Versiones de infancia y adolescencia registradas"
+                versions={snapshot.resolutions}
+                currentId={selected?.id}
+                disabled={busy}
+                buttonLabel={(n) => `Abrir versión documental ${n}`}
+                onOpen={(v) => {
+                  const row = snapshot.resolutions.find((r) => r.id === v.id);
+                  if (row) void choose(row);
+                }}
+              />
+            ) : (
+              <ul className="flex flex-wrap gap-2">
+                {snapshot.resolutions.map((row) => (
+                  <li key={row.id}>
+                    <button
+                      type="button"
+                      className={documentNavigationButtonClass}
+                      disabled={busy}
+                      onClick={() => void choose(row)}
+                    >
+                      Abrir versión documental {row.version}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
             {selected && (
               <>
                 <h3 ref={selectedHeading} tabIndex={-1} className="scroll-mt-80 font-semibold">
