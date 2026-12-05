@@ -5459,39 +5459,106 @@ test("12A historial realiza una sola validación por destino restaurado", async 
   expect(errors).toEqual([]);
 });
 
-for (const width of [390, 865, 1280]) {
-  test(`12A Próximamente explica la salida junto al control a ${width}`, async ({ page }) => {
+for (const width of [390, 1280]) {
+  test(`M1/M2 las maquetas de Políticas y Evidencias abren en solo lectura a ${width}`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height: 900 });
-    const card = main(page).getByRole("button", {
-      name: "Políticas y referencias normativas Próximamente",
-      exact: true,
-    });
-    await card.focus();
-    await card.press("Enter");
-    await expect(card.locator("..").getByRole("status")).toContainText("Puedes abrir otro módulo");
-    await legal(page);
-    const note = main(page).getByLabel("Fundamento sobre EIPD", { exact: true });
-    await note.fill("[FICTICIA] Conservar al consultar Próximamente 12A");
-    const url = page.url();
-    const open = page.getByRole("button", { name: "Abrir menú", exact: true });
-    if (await open.isVisible()) await open.click();
-    const button = page
-      .getByRole("navigation", { name: "Módulos del espacio de trabajo" })
-      .getByRole("button", { name: "Carpeta de evidencias · Próximamente", exact: true });
-    await button.focus();
-    await button.press("Enter");
-    await expect(button.locator("xpath=following-sibling::p[1]")).toContainText(
-      "Elige otro módulo"
+    await legalEntry(page);
+    const menu = async () => {
+      const open = page.getByRole("button", { name: "Abrir menú", exact: true });
+      if (await open.isVisible()) await open.click();
+      return page.getByRole("navigation", { name: "Módulos del espacio de trabajo" });
+    };
+    // Políticas y referencias normativas
+    await (
+      await menu()
+    )
+      .getByRole("button", { name: "Políticas y referencias normativas · Maqueta", exact: true })
+      .click();
+    const policies = main(page).getByTestId("policies-preview");
+    await expect(page.getByTestId("connected-destination")).toHaveText(
+      "Políticas y referencias normativas › Referencias normativas"
     );
-    expect(page.url()).toBe(url);
-    await capture(page, `12a-aviso-local-${width}.png`);
-    await page.keyboard.press("Escape");
-    await expect(note).toHaveValue("[FICTICIA] Conservar al consultar Próximamente 12A");
-    await capture(page, `12a-proximamente-${width}.png`);
+    await expect(policies.getByTestId("maqueta-ribbon")).toContainText("MAQUETA · no guarda datos");
+    expect(page.url()).toContain("#/documentos/referencias");
+    await policies.getByLabel("Buscar en fuentes y artículos").fill("delegado");
+    await expect(
+      policies.getByRole("region", { name: "Artículos que coinciden" }).getByRole("button", {
+        name: /Art\. 50 · Delegado de protección de datos/,
+      })
+    ).toBeVisible();
+    await policies.getByLabel("Buscar en fuentes y artículos").fill("");
+    await policies.getByRole("button", { name: "Abrir fuente Decreto 662" }).click();
+    const source = policies.getByRole("region", { name: "Fuente Decreto 662" });
+    await expect(source).toContainText("Por verificar");
+    await expect(source).not.toContainText("Vigente");
+    await section(page, "Plantillas");
+    await expect(policies.getByRole("heading", { name: "Plantillas" })).toBeVisible();
+    await expect(policies.getByText("Borrador de trabajo; no es asesoría jurídica.")).toHaveCount(
+      6
+    );
+    await capture(page, `m1-politicas-ref-${width}.png`);
+    await section(page, "Mis políticas");
+    await policies
+      .getByRole("button", {
+        name: "Abrir Procedimiento de ejercicio de derechos de titulares, versión 1",
+      })
+      .click();
+    await policies.getByRole("tab", { name: "Revisión (1)" }).click();
+    await expect(policies.getByText("Revisión n.º 1")).toBeVisible();
+    await policies.getByRole("tab", { name: "Decisión de la organización (1)" }).click();
+    await expect(policies.getByText("Decisión n.º 1")).toBeVisible();
+    await expect(
+      policies.getByRole("button", { name: /Guardar|Enviar a revisión|Exportar/ })
+    ).toHaveCount(0);
+    await section(page, "Historial y descargas");
+    await expect(
+      policies.getByRole("region", { name: "Fuentes citadas por tus políticas" })
+    ).toContainText("Ley 21.719");
+    // Carpeta de evidencias
+    await (
+      await menu()
+    )
+      .getByRole("button", { name: "Carpeta de evidencias · Maqueta", exact: true })
+      .click();
+    const evidence = main(page).getByTestId("evidence-preview");
+    await expect(page.getByTestId("connected-destination")).toHaveText(
+      "Carpeta de evidencias › Resumen"
+    );
+    await expect(evidence.getByTestId("maqueta-ribbon")).toBeVisible();
+    await expect(evidence.getByRole("note")).toContainText("Esto no acredita cumplimiento");
+    await section(page, "Evidencias");
+    await expect(evidence.getByRole("status")).toHaveText("3 de 3 evidencias");
+    await evidence.getByRole("button", { name: "Abrir evidencia EV1" }).click();
+    await expect(evidence.getByRole("region", { name: "Ficha de la evidencia" })).toContainText(
+      "SIMULADA-DESIGNACION-DELEGADO-001.pdf"
+    );
+    await section(page, "Bitácora e integridad");
+    await expect(
+      evidence.getByRole("table", { name: "Eventos de la bitácora" }).locator("tbody tr")
+    ).toHaveCount(6);
+    await section(page, "Paquetes de exportación");
+    await expect(evidence.getByText("En la maqueta no hay paquetes generados")).toBeVisible();
+    await capture(page, `m1-m2-maqueta-${width}.png`);
     expect(calls.filter((v) => v.method !== "GET")).toEqual([]);
     expect(errors).toEqual([]);
   });
 }
+test("M1/M2 el panel principal ofrece las maquetas y deja la navegación del resto intacta", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legalEntry(page);
+  await page.getByRole("button", { name: "Panel principal", exact: true }).first().click();
+  await main(page)
+    .getByRole("button", { name: "Carpeta de evidencias Ver maqueta →", exact: true })
+    .click();
+  await expect(page.getByTestId("connected-destination")).toHaveText(
+    "Carpeta de evidencias › Resumen"
+  );
+  expect(errors).toEqual([]);
+});
 
 test("12A recorre las diez secciones y las 50 preguntas del catálogo de referencia", async ({
   page,

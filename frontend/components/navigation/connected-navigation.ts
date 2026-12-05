@@ -3,7 +3,15 @@ import { eipdStepLabels } from "@/lib/licitud/eipd-steps";
 import type { ModuleId } from "./prototype-data";
 import type { WorkContext } from "./ConnectedContext";
 export type WorkLocation = WorkContext & { module: ModuleId; section: string; step: number };
-const modules = ["panel", "diagnostico", "rat", "licitud", "organizacion"];
+const modules = [
+  "panel",
+  "diagnostico",
+  "rat",
+  "licitud",
+  "documentos",
+  "evidencia",
+  "organizacion",
+];
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function encodeWork(v: WorkLocation) {
   const q = new URLSearchParams({ organizationId: v.organizationId });
@@ -47,6 +55,8 @@ export function parseWork(hash: string): WorkLocation | null {
         "revisar",
         "historial",
       ],
+      documentos: ["referencias", "plantillas", "politicas", "historial"],
+      evidencia: ["resumen", "evidencias", "paquetes", "bitacora"],
       organizacion: ["resumen"],
     };
     if (allowed[module] && !allowed[module].includes(section)) return null;
@@ -107,7 +117,9 @@ export function appliedContextLocation(current: WorkLocation, context: WorkConte
           ? "catalogo"
           : current.module === "diagnostico"
             ? "cuestionario"
-            : "resumen",
+            : current.module === "documentos"
+              ? "referencias"
+              : "resumen",
     step: 0,
   };
 }
