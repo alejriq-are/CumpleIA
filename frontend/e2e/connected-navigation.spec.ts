@@ -1457,6 +1457,47 @@ test("Funciones de este expediente: la facultad de un Lector figura Inactiva y s
   expect(calls.some((c) => c.method === "POST")).toBe(false);
   expect(errors).toEqual([]);
 });
+test("Funciones de este expediente: cambiar un rol en Mi organización se refleja sin recargar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  faculties = {
+    "eipd:review": [grantOf(1, "grant")],
+    "base:review": [grantOf(1, "grant")],
+  };
+  await legal(page);
+  await section(page, "Resumen de la evaluación");
+  const matrix = () =>
+    main(page)
+      .getByRole("region", { name: "Funciones de este expediente" })
+      .getByTestId("functions-matrix")
+      .getByRole("row")
+      .filter({ hasText: "revisora.prueba@example.test" });
+  await expect(matrix().getByRole("cell", { name: "Vigente" })).toHaveCount(2);
+  // Se baja a Lector en Mi organización y se vuelve a la pantalla que ya estaba abierta.
+  await mod(page, "Mi organización");
+  const row = main(page)
+    .getByRole("region", { name: "Personas y funciones", exact: true })
+    .getByTestId("members-list")
+    .getByRole("listitem")
+    .nth(1);
+  await row
+    .getByRole("combobox", { name: "Rol de revisora.prueba@example.test" })
+    .selectOption({ label: "Lector" });
+  await expect(row.getByTestId("member-ok")).toBeVisible();
+  await mod(page, "Bases de licitud");
+  await expect(matrix().getByRole("cell", { name: "Inactiva rol Lector" })).toHaveCount(2);
+  await expect(matrix().getByRole("cell", { name: "Vigente" })).toHaveCount(0);
+  // Al devolverle el rol de Editor, vuelve a Vigente.
+  await mod(page, "Mi organización");
+  await row
+    .getByRole("combobox", { name: "Rol de revisora.prueba@example.test" })
+    .selectOption({ label: "Editor" });
+  await expect(row.getByTestId("member-ok")).toContainText("ahora es Editor");
+  await mod(page, "Bases de licitud");
+  await expect(matrix().getByRole("cell", { name: "Vigente" })).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
 test("Funciones de este expediente: una persona quitada se nombra y su facultad figura Inactiva", async ({
   page,
 }) => {

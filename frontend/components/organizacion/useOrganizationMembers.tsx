@@ -2,13 +2,25 @@
 import { useEffect, useState } from "react";
 import { api, type OrganizationMemberOut } from "@/lib/api/client";
 import { sessionToken } from "@/lib/auth/session";
+import { MEMBERS_CHANGED } from "@/lib/organizacion/members-changed";
 import { roleNames } from "@/components/navigation/SessionIdentity";
 
 // Personas de la organización para elegirlas al otorgar facultades y para mostrar nombres en
 // los historiales. Es una ayuda: si no se puede consultar (p. ej. por permisos), devuelve
 // null y los formularios siguen funcionando con el identificador manual.
+// Cuenta cuántas veces se avisó que la lista de personas cambió (ver members-changed.ts).
+export function useMembersVersion() {
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    const bump = () => setVersion((v) => v + 1);
+    window.addEventListener(MEMBERS_CHANGED, bump);
+    return () => window.removeEventListener(MEMBERS_CHANGED, bump);
+  }, []);
+  return version;
+}
 export function useOrganizationMembers(organizationId: string, enabled: boolean) {
   const [members, setMembers] = useState<OrganizationMemberOut[] | null>(null);
+  const version = useMembersVersion();
   useEffect(() => {
     if (!enabled) return;
     let active = true;
@@ -19,7 +31,7 @@ export function useOrganizationMembers(organizationId: string, enabled: boolean)
     return () => {
       active = false;
     };
-  }, [organizationId, enabled]);
+  }, [organizationId, enabled, version]);
   return members;
 }
 export function memberName(m: OrganizationMemberOut) {

@@ -21,6 +21,7 @@ import {
   summaryText,
 } from "@/lib/organizacion/member-functions";
 import { invitationLink } from "@/lib/invitations/pending";
+import { announceMembersChanged } from "@/lib/organizacion/members-changed";
 import { sessionToken } from "@/lib/auth/session";
 import { roleNames } from "@/components/navigation/SessionIdentity";
 
@@ -130,6 +131,7 @@ export function OrganizationMembers({
       const token = await sessionToken();
       const text = await run(token);
       await load();
+      announceMembersChanged();
       setConfirming(null);
       setFeedback({ id: person.profile_id, ok: true, text });
     } catch (e) {
