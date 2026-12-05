@@ -19,6 +19,7 @@ import {
 import {
   RecipientField,
   personLabel,
+  useMembersVersion,
   useOrganizationMembers,
 } from "@/components/organizacion/useOrganizationMembers";
 
@@ -63,6 +64,7 @@ export function ExpedienteFunctions({
   // Las bajas permiten nombrar a quien ya no pertenece; si no se puede consultar, se usa el
   // identificador, como antes.
   const [events, setEvents] = useState<MembershipEventOut[] | null>(null);
+  const membersVersion = useMembersVersion();
   useEffect(() => {
     if (!canManage) return;
     let active = true;
@@ -73,7 +75,7 @@ export function ExpedienteFunctions({
     return () => {
       active = false;
     };
-  }, [organizationId, canManage]);
+  }, [organizationId, canManage, membersVersion]);
   const [history, setHistory] = useState<FunctionHistory | null>(null);
   const [error, setError] = useState("");
   const [form, setForm] = useState<Grant>(empty);
