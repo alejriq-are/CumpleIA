@@ -182,6 +182,7 @@ export function ChildAdolescentPage({
           acceptances={loadAcceptances}
           acceptanceRefresh={acceptanceRefresh}
           view={view === "completar" ? "prepare" : view ? "review" : "all"}
+          openLatest={view !== undefined}
           onPrepare={() => {
             if (!preparationBlocked) onView?.("completar");
           }}
