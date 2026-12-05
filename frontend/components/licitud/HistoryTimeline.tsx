@@ -69,7 +69,7 @@ export function HistoryTimeline({
             key={f.key}
             className={`relative cursor-pointer rounded border px-3 py-1.5 text-sm font-semibold focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-700 ${
               filter === f.key
-                ? "border-blue-800 bg-blue-800 text-white"
+                ? "border-blue-800 bg-blue-800 !text-white"
                 : "border-slate-400 bg-white text-slate-900 hover:bg-slate-50"
             }`}
           >
