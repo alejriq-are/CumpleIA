@@ -1231,6 +1231,10 @@ test("Funciones de este expediente: matriz vacía y otorgamiento a EIPD y Base e
     .fill("[FICTICIA] Compatibilidad documentada de prueba");
   await region.getByRole("button", { name: "Registrar en los documentos" }).click();
   const outcomes = region.getByTestId("functions-outcomes");
+  await expect(region.getByTestId("functions-outcomes-for")).toContainText(
+    /Resultado de otorgar a .+:/
+  );
+  await expect(region.getByTestId("functions-outcomes-for")).not.toContainText(person);
   await expect(outcomes.getByRole("listitem")).toHaveCount(6);
   await expect(outcomes).not.toContainText("no se registró");
   await expect(outcomes).toContainText("Infancia y adolescencia · Revisión: registrada");
@@ -1908,6 +1912,20 @@ test("barra Anterior y Siguiente recorre las secciones y la guía explica la act
   await expect(bar).toContainText("Sección 2 de");
   await bar.getByRole("button", { name: /^Anterior: / }).click();
   await expect(page.getByTestId("connected-destination")).toContainText("Resumen de la evaluación");
+  expect(errors).toEqual([]);
+});
+test("el Siguiente del Resumen no apunta a sí mismo aunque la URL arrastre un paso de otra sección", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legalEntry(page);
+  await openSavedRoute(page, "resumen", 4);
+  await expect(page).toHaveURL(/step=4/);
+  const bar = page.getByTestId("step-bar");
+  await expect(bar).toContainText("Sección 1 de");
+  await expect(bar.getByRole("button", { name: /^Siguiente: / })).toHaveText(
+    "Siguiente: Determinar aplicabilidad"
+  );
   expect(errors).toEqual([]);
 });
 test("2c-2b «Ver última versión registrada» abre un panel de solo lectura desde el formulario", async ({

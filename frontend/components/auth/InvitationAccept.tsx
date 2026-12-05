@@ -100,8 +100,8 @@ export function InvitationAccept() {
       {view.kind === "signin" && (
         <>
           <p className="text-sm">
-            Para aceptar la invitación, inicia sesión o regístrate con el correo electrónico al que
-            fue enviada.
+            Para aceptar la invitación, inicia sesión o regístrate con el mismo correo electrónico
+            al que te invitaron.
           </p>
           <Link
             href="/login"
