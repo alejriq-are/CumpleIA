@@ -14,18 +14,18 @@ test.beforeAll(async () => {
     await browserBundle(`import React from "react"; import { createRoot } from "react-dom/client";
     import { BaseFundamentoRegister, BaseFundamentoHistory } from ${JSON.stringify(path.resolve("components/licitud/BaseFundamentoVersions.tsx"))};
     const scope = async () => ({ organizationId: ${JSON.stringify(org)}, treatmentId: ${JSON.stringify(tid)}, assessmentId: ${JSON.stringify(aid)}, token: "fixture-token" });
-    window.render = mode => createRoot(document.getElementById("root")).render(
+    window.render = (mode, openLatest) => createRoot(document.getElementById("root")).render(
       mode === "register"
         ? React.createElement(BaseFundamentoRegister, { scope, onPending: v => window.locked = v, blocked: false, savedRevision: 0,
             annexes: [{ id: ${JSON.stringify(actor)}, reference: "SIMULADA-ANEXO-001", version: 1, filename: "respaldo.txt" }] })
-        : React.createElement(BaseFundamentoHistory, { scope, onPending: v => window.locked = v,
+        : React.createElement(BaseFundamentoHistory, { scope, openLatest: !!openLatest, onPending: v => window.locked = v,
             savedEvaluation: React.createElement("details", null,
               React.createElement("summary", null, "Consultar evaluación de licitud"),
               "Borrador guardado de prueba") })
     );`);
 });
 
-async function setup(page: Page, mode: "register" | "review") {
+async function setup(page: Page, mode: "register" | "review", openLatest = false) {
   await page.route("http://localhost:3000/fixture", (route) =>
     route.fulfill({ contentType: "text/html", body: '<div id="root"></div>' })
   );
@@ -200,7 +200,10 @@ async function setup(page: Page, mode: "register" | "review") {
     { org, tid, aid, vid, actor, mode }
   );
   await page.addScriptTag({ content: bundle });
-  await page.evaluate((mode) => (window as any).render(mode), mode);
+  await page.evaluate(({ mode, openLatest }) => (window as any).render(mode, openLatest), {
+    mode,
+    openLatest,
+  });
 }
 
 test("prepara una base pendiente, incluye el anexo elegido y recupera el registro", async ({
@@ -294,6 +297,24 @@ test("revisión favorable conserva requisitos y observación ante conflicto y re
     page.getByText(/Normalizar la referencia · Responsable: Equipo de ensayo/)
   ).toBeVisible();
   expect(await page.evaluate(() => (window as any).posts.length)).toBe(2);
+});
+
+test("P3 consulta abre sola la última versión de Base y fundamento", async ({ page }) => {
+  await setup(page, "review", true);
+  await expect(
+    page.getByRole("heading", { name: /Versión de Base y fundamento 1 consultada/ })
+  ).toBeVisible();
+  const picker = page.getByRole("navigation", {
+    name: "Versiones de Base y fundamento registradas",
+    exact: true,
+  });
+  await expect(
+    picker.getByRole("button", { name: "Consultar versión de Base y fundamento 1" })
+  ).toHaveAttribute("aria-current", "true");
+  await expect(
+    page.getByRole("button", { name: "Volver a versiones de Base y fundamento" })
+  ).toHaveCount(0);
+  expect(await page.evaluate(() => (window as any).posts.length)).toBe(0);
 });
 
 test("consulta decisiones de Base y fundamento en la versión exacta", async ({ page }) => {

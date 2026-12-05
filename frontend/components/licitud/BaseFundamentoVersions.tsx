@@ -1,4 +1,5 @@
 "use client";
+import { VersionPicker } from "./VersionPicker";
 import {
   FooterAction,
   footerButtonClass as footerButton,
@@ -8,7 +9,7 @@ import { formatDateTime } from "@/lib/licitud/format-date";
 import { PersonName } from "@/components/organizacion/PersonName";
 
 import { VersionJourney } from "./VersionJourney";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { apiFetch } from "@/lib/api/client";
 import type { Annex } from "@/lib/api/assessment-support";
 import type { VersionScope } from "@/lib/api/eipd-versions";
@@ -343,7 +344,8 @@ export function BaseFundamentoHistory({
   scope,
   onPending,
   savedEvaluation,
-}: ScopeProps & { savedEvaluation?: ReactNode }) {
+  openLatest = false,
+}: ScopeProps & { savedEvaluation?: ReactNode; openLatest?: boolean }) {
   const [items, setItems] = useState<BaseVersionItem[] | null>(null);
   const [detail, setDetail] = useState<BaseVersion | null>(null);
   const [reviewPending, setReviewPending] = useState(false);
@@ -354,16 +356,18 @@ export function BaseFundamentoHistory({
   const { busy, run } = op;
   useBasePending(busy || reviewPending || decisionPending, onPending);
 
-  async function history() {
+  async function history(): Promise<BaseVersionItem[]> {
     const s = await scope();
     const value = await apiFetch<BaseVersionItem[]>(baseVersionPath(s), {
       ...s,
       cache: "no-store",
     });
     if (!Array.isArray(value)) throw new Error("No se pudo verificar la lista de versiones.");
-    setItems([...value].reverse());
+    const list = [...value].reverse();
+    setItems(list);
+    return list;
   }
-  async function open(item: BaseVersionItem) {
+  async function open(item: BaseVersionItem, focus = true) {
     const s = await scope();
     const value = await apiFetch<BaseVersion>(baseVersionPath(s) + "/" + item.id, {
       ...s,
@@ -378,8 +382,19 @@ export function BaseFundamentoHistory({
       throw new Error("No se pudo verificar la versión solicitada.");
     }
     setDetail(value);
-    requestAnimationFrame(() => detailHeading.current?.focus());
+    if (focus) requestAnimationFrame(() => detailHeading.current?.focus());
   }
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    if (!openLatest || autoOpened.current) return;
+    autoOpened.current = true;
+    void run(async () => {
+      const list = await history();
+      if (list[0]) await open(list[0], false);
+    });
+    // Solo la primera carga: `run`, `history` y `open` se recrean en cada dibujo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openLatest]);
   return (
     <section
       aria-label="Versiones de Base y fundamento"
@@ -395,7 +410,7 @@ export function BaseFundamentoHistory({
         type="button"
         className={button}
         disabled={busy || reviewPending || decisionPending}
-        onClick={() => void run(history)}
+        onClick={() => void run(async () => void (await history()))}
       >
         {items
           ? "Actualizar lista de versiones de Base y fundamento"
@@ -409,6 +424,19 @@ export function BaseFundamentoHistory({
         </p>
       )}
       {items?.length === 0 && <p>Todavía no hay versiones registradas de Base y fundamento.</p>}
+      {openLatest && items && items.length > 0 && detail && (
+        <VersionPicker
+          label="Versiones de Base y fundamento registradas"
+          versions={items}
+          currentId={detail.id}
+          disabled={busy || reviewPending || decisionPending}
+          buttonLabel={(n) => `Consultar versión de Base y fundamento ${n}`}
+          onOpen={(v) => {
+            const item = items.find((i) => i.id === v.id);
+            if (item) void run(() => open(item, false));
+          }}
+        />
+      )}
       {items && !detail && (
         <ul className="space-y-2">
           {items.map((item) => (
@@ -430,17 +458,19 @@ export function BaseFundamentoHistory({
       )}
       {detail && (
         <article className="space-y-3 rounded border bg-white p-3">
-          <button
-            type="button"
-            className={button}
-            disabled={busy || reviewPending || decisionPending}
-            onClick={() => {
-              setDetail(null);
-              historyButton.current?.focus();
-            }}
-          >
-            Volver a versiones de Base y fundamento
-          </button>
+          {!openLatest && (
+            <button
+              type="button"
+              className={button}
+              disabled={busy || reviewPending || decisionPending}
+              onClick={() => {
+                setDetail(null);
+                historyButton.current?.focus();
+              }}
+            >
+              Volver a versiones de Base y fundamento
+            </button>
+          )}
           <h4 id="version-registro" tabIndex={-1} ref={detailHeading} className="font-semibold">
             Versión de Base y fundamento {detail.version} consultada
           </h4>

@@ -1,4 +1,5 @@
 "use client";
+import { VersionPicker } from "./VersionPicker";
 import { useFictionDeclaration } from "@/components/navigation/FictionDeclaration";
 import { PersonName } from "@/components/organizacion/PersonName";
 import { formatDateTime, formatRegistered } from "@/lib/licitud/format-date";
@@ -91,6 +92,8 @@ type Props = {
   token: () => Promise<string>;
   canRegister?: boolean;
   consultationOnly?: boolean;
+  /** Con `consultationOnly`: abre sola la última versión y ofrece un selector de las anteriores. */
+  openLatest?: boolean;
   blockedReason?: string;
   sourceRevision?: string;
   onPending?: (value: boolean) => void;
@@ -116,6 +119,7 @@ function VersionsPanel({
   token,
   canRegister = false,
   consultationOnly = false,
+  openLatest = false,
   blockedReason,
   sourceRevision,
   onPending,
@@ -199,6 +203,19 @@ function VersionsPanel({
       current = false;
     };
   }, [organizationId, treatmentId, assessmentId, token]);
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    if (!consultationOnly || !openLatest || autoOpened.current || !history?.length || detail)
+      return;
+    autoOpened.current = true;
+    const latest = [...history].sort((a, b) => b.version - a.version)[0];
+    void action(async () => {
+      const v2 = await eipdVersionsApi.detail(await scope(), latest.id);
+      if (alive.current) setDetail(v2);
+    });
+    // `action` y `scope` se recrean en cada dibujo; solo importa la primera carga del historial.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [consultationOnly, openLatest, history, detail]);
   const scope = async () => ({ organizationId, treatmentId, assessmentId, token: await token() });
   async function action(work: () => Promise<void>) {
     if (running.current) return;
@@ -379,44 +396,66 @@ function VersionsPanel({
           : "Consultando versiones registradas…"}
       </p>
       {historyError && <p role="alert">{historyError}</p>}
-      {history && history.length > 0 && historyOpen && (!consultationOnly || !detail) && (
-        <div className="space-y-2">
-          <h4 className="font-semibold">Versiones EIPD registradas</h4>
-          {[...history]
-            .sort((a, b) => (consultationOnly ? b.version - a.version : a.version - b.version))
-            .map((v) => (
-              <div key={v.id} className="rounded border bg-white p-3">
-                <p>
-                  Versión EIPD {v.version} · {formatDateTime(v.created_at)} · {v.reason}
-                </p>
-                <button
-                  type="button"
-                  className={button}
-                  disabled={busy || acting}
-                  onClick={() =>
-                    void action(async () => {
-                      const v2 = await eipdVersionsApi.detail(await scope(), v.id);
-                      if (alive.current) {
-                        setDetail(v2);
-                        if (consultationOnly)
-                          requestAnimationFrame(() => detailHeading.current?.focus());
-                        setConfirmCopy(false);
-                      }
-                    })
-                  }
-                >
-                  Consultar versión EIPD {v.version}
-                </button>
-              </div>
-            ))}
-        </div>
+      {consultationOnly && openLatest && history && history.length > 0 && (
+        <VersionPicker
+          label="Versiones EIPD registradas"
+          versions={history}
+          currentId={detail?.id}
+          disabled={busy || acting}
+          buttonLabel={(n) => `Consultar versión EIPD ${n}`}
+          onOpen={(v) =>
+            void action(async () => {
+              const v2 = await eipdVersionsApi.detail(await scope(), v.id);
+              if (alive.current) {
+                setDetail(v2);
+                setConfirmCopy(false);
+              }
+            })
+          }
+        />
       )}
+      {history &&
+        history.length > 0 &&
+        historyOpen &&
+        (!consultationOnly || !detail) &&
+        !(consultationOnly && openLatest) && (
+          <div className="space-y-2">
+            <h4 className="font-semibold">Versiones EIPD registradas</h4>
+            {[...history]
+              .sort((a, b) => (consultationOnly ? b.version - a.version : a.version - b.version))
+              .map((v) => (
+                <div key={v.id} className="rounded border bg-white p-3">
+                  <p>
+                    Versión EIPD {v.version} · {formatDateTime(v.created_at)} · {v.reason}
+                  </p>
+                  <button
+                    type="button"
+                    className={button}
+                    disabled={busy || acting}
+                    onClick={() =>
+                      void action(async () => {
+                        const v2 = await eipdVersionsApi.detail(await scope(), v.id);
+                        if (alive.current) {
+                          setDetail(v2);
+                          if (consultationOnly)
+                            requestAnimationFrame(() => detailHeading.current?.focus());
+                          setConfirmCopy(false);
+                        }
+                      })
+                    }
+                  >
+                    Consultar versión EIPD {v.version}
+                  </button>
+                </div>
+              ))}
+          </div>
+        )}
       {detail && (
         <article
           aria-label={`Versión EIPD ${detail.version} consultada`}
           className="space-y-3 rounded border bg-white p-4"
         >
-          {consultationOnly && (
+          {consultationOnly && !openLatest && (
             <button
               type="button"
               className={button}

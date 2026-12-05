@@ -603,6 +603,7 @@ export function AssessmentFlow({
             assessmentId={assessmentId}
             token={token}
             consultationOnly
+            openLatest={!!navigation}
             onPending={setVersionReviewDirty}
           />
         </div>
@@ -692,6 +693,7 @@ export function AssessmentFlow({
                 key={assessmentId}
                 scope={baseScope}
                 onPending={setBaseReviewPending}
+                openLatest={!!navigation}
                 savedEvaluation={
                   <details open={navigation ? true : undefined}>
                     <summary className={documentDisclosureClass}>
