@@ -203,8 +203,7 @@ export function OrganizationMembers({
   };
 
   return (
-    <section aria-label="Personas y funciones" className="mt-8 space-y-3">
-      <h3 className="text-lg font-bold">Personas y funciones</h3>
+    <section aria-label="Personas y funciones" className="space-y-3">
       {!canView ? (
         <p className="text-sm">
           La lista de personas la ven solo quienes administran la organización.

@@ -1654,6 +1654,38 @@ test("el área de trabajo no dibuja contorno de foco al cargar", async ({ page }
   await expect(main(page)).toHaveCSS("outline-style", "none");
   expect(errors).toEqual([]);
 });
+test("P1 Mi organización: dos cajas plegables y «Guardar cambios» al pie", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await mod(page, "Mi organización");
+  const org = main(page).getByRole("button", { name: "Mi organización", exact: true });
+  const people = main(page).getByRole("button", { name: "Personas y funciones", exact: true });
+  await expect(org).toHaveAttribute("aria-expanded", "true");
+  await expect(people).toHaveAttribute("aria-expanded", "true");
+  // El botón de guardar vive en la barra del pie, no dentro del formulario.
+  const bar = main(page).getByTestId("page-action-bar");
+  await expect(bar.getByRole("button", { name: "Guardar cambios", exact: true })).toBeVisible();
+  await expect(main(page).locator("form#organizacion-form button")).toHaveCount(0);
+  // Plegar no descarta lo escrito.
+  const name = main(page).getByLabel("Nombre de la organización", { exact: true });
+  await name.fill("[FICTICIA] Organización P1");
+  await org.click();
+  await expect(org).toHaveAttribute("aria-expanded", "false");
+  await expect(name).toBeHidden();
+  await expect(bar.getByRole("button", { name: "Guardar cambios", exact: true })).toBeVisible();
+  await org.click();
+  await expect(name).toHaveValue("[FICTICIA] Organización P1");
+  // Plegar «Personas y funciones» oculta la lista sin quitarla.
+  await people.click();
+  await expect(main(page).getByTestId("members-list")).toBeHidden();
+  await people.click();
+  await expect(main(page).getByTestId("members-list")).toBeVisible();
+  // La validación del formulario sigue igual: el nombre es obligatorio.
+  await name.fill("");
+  await bar.getByRole("button", { name: "Guardar cambios", exact: true }).click();
+  await expect(main(page).getByText("El nombre de la organización es obligatorio.")).toBeVisible();
+  expect(calls.some((v) => v.method !== "GET")).toBe(false);
+  expect(errors).toEqual([]);
+});
 test("Mi organización lista las personas con su rol y marca a quien consulta", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await mod(page, "Mi organización");

@@ -17,7 +17,8 @@ import { MainModules } from "./PrototypeMenus";
 import { ConnectedPendingSummary } from "./ConnectedPendingSummary";
 import type { WorkUnit } from "./work-units";
 import { PrototypeDrawer } from "./PrototypeDrawer";
-import { FooterActionsProvider } from "./FooterActions";
+import { FooterActionsProvider, PageActionBar } from "./FooterActions";
+import { CajaPlegable } from "./CajaPlegable";
 import { FictionDeclarationProvider, FictionRibbonCheckbox } from "./FictionDeclaration";
 import { OrganizationMembers } from "@/components/organizacion/OrganizationMembers";
 import { SessionIdentity, roleNames, type SessionPerson } from "./SessionIdentity";
@@ -1224,10 +1225,7 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                     </>
                   )}
                   {v.module === "organizacion" && (
-                    <>
-                      <div className="mb-4">
-                        <SessionIdentity person={currentUser} role={organization.role} />
-                      </div>
+                    <FooterActionsProvider>
                       {organizationReadOnly && (
                         <p
                           id={permissionHelpId}
@@ -1237,23 +1235,34 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                           modificarlos.
                         </p>
                       )}
-                      <fieldset
-                        disabled={organizationReadOnly}
-                        aria-describedby={organizationReadOnly ? permissionHelpId : undefined}
-                      >
-                        <legend className="mb-4 text-xl font-bold">Mi organización</legend>
-                        <OrganizacionForm
-                          organizacion={organization}
-                          onPending={(value) => updatePending(`org:${organization.id}`, value)}
+                      <CajaPlegable title="Mi organización" testId="box-organizacion">
+                        <div className="mb-4">
+                          <SessionIdentity person={currentUser} role={organization.role} compact />
+                        </div>
+                        <fieldset
+                          disabled={organizationReadOnly}
+                          aria-describedby={organizationReadOnly ? permissionHelpId : undefined}
+                        >
+                          <OrganizacionForm
+                            organizacion={organization}
+                            readOnly={organizationReadOnly}
+                            onPending={(value) => updatePending(`org:${organization.id}`, value)}
+                          />
+                        </fieldset>
+                      </CajaPlegable>
+                      <CajaPlegable title="Personas y funciones" testId="box-personas">
+                        <OrganizationMembers
+                          organizationId={organization.id}
+                          canView={!organizationReadOnly}
+                          currentProfileId={currentUser?.id}
+                          currentRole={organization.role}
                         />
-                      </fieldset>
-                      <OrganizationMembers
-                        organizationId={organization.id}
-                        canView={!organizationReadOnly}
-                        currentProfileId={currentUser?.id}
-                        currentRole={organization.role}
+                      </CajaPlegable>
+                      <PageActionBar
+                        label="Acciones de Mi organización"
+                        hint="Los datos de Mi organización se guardan aquí; las personas y sus funciones se gestionan en su caja."
                       />
-                    </>
+                    </FooterActionsProvider>
                   )}
                 </div>
               );

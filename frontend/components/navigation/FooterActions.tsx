@@ -94,3 +94,21 @@ export function FooterAction({
     </>
   );
 }
+
+/**
+ * Barra de acciones al pie de una pantalla que no es una evaluación (p. ej. Mi organización).
+ * Va al final del contenido de la pantalla y recibe los botones de registro de sus formularios.
+ * Cada barra lleva su propio proveedor, para no mezclar sus botones con los de otra pantalla.
+ */
+export function PageActionBar({ label, hint }: { label: string; hint?: string }) {
+  return (
+    <nav
+      aria-label={label}
+      data-testid="page-action-bar"
+      className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded border bg-white p-3"
+    >
+      <span className="text-sm">{hint}</span>
+      <FooterActionsSlot />
+    </nav>
+  );
+}
