@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { FooterAction, footerButtonClass } from "@/components/navigation/FooterActions";
 import { api, type OrganizationMembershipOut } from "@/lib/api/client";
 
 // "pequeña"/"mediana" llevan la sigla "(PYME)" a pedido explícito del
@@ -20,9 +21,11 @@ const TAMANOS = [
 export function OrganizacionForm({
   organizacion,
   onPending,
+  readOnly = false,
 }: {
   organizacion: OrganizationMembershipOut | null;
   onPending?: (dirty: boolean) => void;
+  readOnly?: boolean;
 }) {
   const router = useRouter();
   const [name, setName] = useState(organizacion?.name ?? "");
@@ -79,7 +82,14 @@ export function OrganizacionForm({
   }
 
   return (
-    <div className="max-w-xl space-y-4 rounded-xl border border-gray-200 bg-white p-6">
+    <form
+      id="organizacion-form"
+      className="max-w-xl space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!saving && !readOnly) void handleGuardar();
+      }}
+    >
       <div>
         <label htmlFor="name" className="block text-sm font-medium text-gray-700">
           Nombre de la organización
@@ -144,14 +154,14 @@ export function OrganizacionForm({
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       {exito && <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">{exito}</p>}
 
-      <button
-        type="button"
-        onClick={handleGuardar}
-        disabled={saving}
+      <FooterAction
+        formId="organizacion-form"
+        disabled={saving || readOnly}
         className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
+        barClassName={footerButtonClass}
       >
         {saving ? "Guardando…" : organizacion ? "Guardar cambios" : "Crear organización"}
-      </button>
-    </div>
+      </FooterAction>
+    </form>
   );
 }
