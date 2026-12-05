@@ -6,6 +6,7 @@
 // nada por su cuenta. Es el único botón de guardar del espacio conectado; el formulario
 // conserva sus condiciones, permisos y avisos.
 import { useEffect, useId, useState } from "react";
+import { FooterActionsSlot } from "./FooterActions";
 import { saveSection, useSectionSavers } from "./section-savers";
 export type StepItem = { id: string; label: string; step?: number };
 const guides: Record<string, string> = {
@@ -138,6 +139,7 @@ export function SectionStepBar({
           <span className="text-sm">
             {index >= 0 ? `Sección ${index + 1} de ${items.length}` : ""}
           </span>
+          <FooterActionsSlot />
           {savers.length > 0 && (
             <button
               type="button"

@@ -1,4 +1,8 @@
 "use client";
+import {
+  FooterAction,
+  footerButtonClass as footerButton,
+} from "@/components/navigation/FooterActions";
 import { useFictionDeclaration } from "@/components/navigation/FictionDeclaration";
 import { formatDateTime } from "@/lib/licitud/format-date";
 import { PersonName } from "@/components/organizacion/PersonName";
@@ -233,6 +237,7 @@ export function BaseFundamentoRegister({
       )}
       {validPreview && preview && (
         <form
+          id="base-fundamento-register-form"
           className="space-y-3"
           onSubmit={(e) => {
             e.preventDefault();
@@ -290,12 +295,16 @@ export function BaseFundamentoRegister({
               />{" "}
               Revisé el contenido guardado y sus pendientes
             </label>
-            <button
+            <FooterAction
+              formId="base-fundamento-register-form"
               className={button}
-              disabled={blocked || !reason.trim() || !declared || !reviewed}
+              barClassName={footerButton}
+              disabled={
+                busy || !!request.pending || blocked || !reason.trim() || !declared || !reviewed
+              }
             >
               Registrar versión documental de Base y fundamento
-            </button>
+            </FooterAction>
           </fieldset>
         </form>
       )}

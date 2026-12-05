@@ -17,6 +17,7 @@ import { MainModules } from "./PrototypeMenus";
 import { ConnectedPendingSummary } from "./ConnectedPendingSummary";
 import type { WorkUnit } from "./work-units";
 import { PrototypeDrawer } from "./PrototypeDrawer";
+import { FooterActionsProvider } from "./FooterActions";
 import { FictionDeclarationProvider, FictionRibbonCheckbox } from "./FictionDeclaration";
 import { OrganizationMembers } from "@/components/organizacion/OrganizationMembers";
 import { SessionIdentity, roleNames, type SessionPerson } from "./SessionIdentity";
@@ -114,7 +115,9 @@ export function ConnectedWorkspace(props: ConnectedWorkspaceProps) {
   return (
     <FictionDeclarationProvider>
       <SectionSaverProvider>
-        <ConnectedWorkspaceView {...props} />
+        <FooterActionsProvider>
+          <ConnectedWorkspaceView {...props} />
+        </FooterActionsProvider>
       </SectionSaverProvider>
     </FictionDeclarationProvider>
   );
