@@ -381,6 +381,32 @@ async function seedVersions(page: Page) {
   );
 }
 
+test("P3 consulta abre la última versión y deja elegir las anteriores", async ({ page }) => {
+  await setup(page, "success", { consultationOnly: true, openLatest: true });
+  await seedVersions(page);
+  await page.getByRole("button", { name: "Actualizar lista de versiones" }).click();
+  // La última versión se abre sola, sin pulsar «Consultar».
+  await expect(
+    page.getByRole("article", { name: "Versión EIPD 2 consultada", exact: true })
+  ).toBeVisible();
+  const picker = page.getByRole("navigation", { name: "Versiones EIPD registradas", exact: true });
+  await expect(picker.getByRole("button")).toHaveText([/Versión 2 · última/, /Versión 1/]);
+  await expect(picker.getByRole("button", { name: "Consultar versión EIPD 2" })).toHaveAttribute(
+    "aria-current",
+    "true"
+  );
+  // Ya no hace falta «Volver a versiones»: el selector está siempre a la vista.
+  await expect(page.getByRole("button", { name: "Volver a versiones EIPD" })).toHaveCount(0);
+  await picker.getByRole("button", { name: "Consultar versión EIPD 1" }).click();
+  await expect(
+    page.getByRole("article", { name: "Versión EIPD 1 consultada", exact: true })
+  ).toBeVisible();
+  await expect(picker.getByRole("button", { name: "Consultar versión EIPD 1" })).toHaveAttribute(
+    "aria-current",
+    "true"
+  );
+  expect(await page.evaluate(() => (window as any).posts)).toEqual([]);
+});
 test("consulta abre versiones recientes primero sin formulario de registro", async ({ page }) => {
   await setup(page, "success", { consultationOnly: true });
   const guide = page.locator("details").filter({
