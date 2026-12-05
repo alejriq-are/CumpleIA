@@ -1,4 +1,5 @@
 "use client";
+import { useFictionDeclaration } from "@/components/navigation/FictionDeclaration";
 import { useHasSaveBar, useSectionSaver } from "@/components/navigation/section-savers";
 import { documentDisclosureClass, documentNavigationButtonClass } from "./document-focus";
 import { useWorkState, type WorkReporter } from "@/components/navigation/work-unit-state";
@@ -78,7 +79,7 @@ export function AssessmentSupportPanel(props: Props) {
       measure_ids: "",
     }),
     [file, setFile] = useState<File | null>(null),
-    [fictitious, setFictitious] = useState(false);
+    [fictitious, setFictitious, fictionShared] = useFictionDeclaration();
   const analysisDirty = Boolean(baseline && JSON.stringify(analysis) !== baseline),
     annexDirty = Boolean(file || Object.entries(annex).some(([key, v]) => key !== "section" && v));
   const fileInput = useRef<HTMLInputElement>(null);
@@ -785,14 +786,16 @@ export function AssessmentSupportPanel(props: Props) {
                 {fileError ||
                   "Formatos admitidos: PDF o TXT UTF-8. Tamaño máximo: 2 MiB por archivo."}
               </p>
-              <label className="block">
-                <input
-                  type="checkbox"
-                  checked={fictitious}
-                  onChange={(e) => setFictitious(e.target.checked)}
-                />{" "}
-                Confirmo que el archivo y sus datos son ficticios
-              </label>
+              {!fictionShared && (
+                <label className="block">
+                  <input
+                    type="checkbox"
+                    checked={fictitious}
+                    onChange={(e) => setFictitious(e.target.checked)}
+                  />{" "}
+                  Confirmo que el archivo y sus datos son ficticios
+                </label>
+              )}
               <SaveFeedback
                 error={error}
                 message={message}

@@ -17,6 +17,7 @@ import { MainModules } from "./PrototypeMenus";
 import { ConnectedPendingSummary } from "./ConnectedPendingSummary";
 import type { WorkUnit } from "./work-units";
 import { PrototypeDrawer } from "./PrototypeDrawer";
+import { FictionDeclarationProvider, FictionRibbonCheckbox } from "./FictionDeclaration";
 import { OrganizationMembers } from "@/components/organizacion/OrganizationMembers";
 import { SessionIdentity, roleNames, type SessionPerson } from "./SessionIdentity";
 import { ConnectedContextSummary, type SelectedEvaluation } from "./ConnectedContextSummary";
@@ -111,9 +112,11 @@ type ConnectedWorkspaceProps = {
 // El proveedor reúne el guardado de cada formulario para la barra común de secciones.
 export function ConnectedWorkspace(props: ConnectedWorkspaceProps) {
   return (
-    <SectionSaverProvider>
-      <ConnectedWorkspaceView {...props} />
-    </SectionSaverProvider>
+    <FictionDeclarationProvider>
+      <SectionSaverProvider>
+        <ConnectedWorkspaceView {...props} />
+      </SectionSaverProvider>
+    </FictionDeclarationProvider>
   );
 }
 function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspaceProps) {
@@ -770,7 +773,8 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
     <div className="prototype-app connected-app">
       <p className="prototype-demo">
         Espacio conectado al servidor · Pruebas con datos ficticios · Confirmación y activación EIPD
-        bloqueadas. <SignOutButton beforeSignOut={confirmExit} />
+        bloqueadas.
+        <FictionRibbonCheckbox /> <SignOutButton beforeSignOut={confirmExit} />
       </p>
       <div className="prototype-layout">
         <MainModules

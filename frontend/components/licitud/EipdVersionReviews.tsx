@@ -1,4 +1,5 @@
 "use client";
+import { useFictionDeclaration } from "@/components/navigation/FictionDeclaration";
 import { PersonName } from "@/components/organizacion/PersonName";
 import { formatDateTime } from "@/lib/licitud/format-date";
 import {
@@ -98,7 +99,7 @@ export function EipdVersionReviews({
   const [outcome, setOutcome] = useState<Review["outcome"]>("requiere_cambios");
   const [reason, setReason] = useState("");
   const [reference, setReference] = useState("");
-  const [fictitious, setFictitious] = useState(false);
+  const [fictitious, setFictitious, fictionShared] = useFictionDeclaration();
   const [pending, setPending] = useState<Request | null>(null);
   const [missing, setMissing] = useState(false);
   const [subject, setSubject] = useState("");
@@ -377,15 +378,17 @@ export function EipdVersionReviews({
                 onChange={(e) => setReference(e.target.value)}
               />
             </label>
-            <label className="block">
-              <input
-                type="checkbox"
-                checked={fictitious}
-                disabled={busy || !!pending}
-                onChange={(e) => setFictitious(e.target.checked)}
-              />{" "}
-              Declaro datos ficticios para esta revisión
-            </label>
+            {!fictionShared && (
+              <label className="block">
+                <input
+                  type="checkbox"
+                  checked={fictitious}
+                  disabled={busy || !!pending}
+                  onChange={(e) => setFictitious(e.target.checked)}
+                />{" "}
+                Declaro datos ficticios para esta revisión
+              </label>
+            )}
             <button
               type="submit"
               className={button}

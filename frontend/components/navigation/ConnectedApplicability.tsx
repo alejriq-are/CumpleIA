@@ -1,4 +1,5 @@
 "use client";
+import { useFictionDeclaration } from "@/components/navigation/FictionDeclaration";
 import { PersonName } from "@/components/organizacion/PersonName";
 import { formatRegistered } from "@/lib/licitud/format-date";
 import { useWorkState, type WorkReporter } from "@/components/navigation/work-unit-state";
@@ -62,7 +63,7 @@ export function ConnectedApplicability({
   const [conflict, setConflict] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [fiction, setFiction] = useState(false);
+  const [fiction, setFiction, fictionShared] = useFictionDeclaration();
   const dirty =
     !!saved &&
     (JSON.stringify(eipd) !== JSON.stringify(saved.eipd) ||
@@ -455,16 +456,18 @@ export function ConnectedApplicability({
           Cambios sin guardar. Se conservan al navegar durante esta visita.
         </p>
       )}
-      <label className="flex gap-3">
-        <input
-          type="checkbox"
-          aria-describedby={saveDescriptionId}
-          checked={fiction}
-          onChange={(e) => setFiction(e.target.checked)}
-          disabled={readOnly || busy}
-        />
-        Declaro que esta prueba utiliza únicamente datos ficticios.
-      </label>
+      {!fictionShared && (
+        <label className="flex gap-3">
+          <input
+            type="checkbox"
+            aria-describedby={saveDescriptionId}
+            checked={fiction}
+            onChange={(e) => setFiction(e.target.checked)}
+            disabled={readOnly || busy}
+          />
+          Declaro que esta prueba utiliza únicamente datos ficticios.
+        </label>
+      )}
       {saved && !loading && (
         <section
           aria-label="Disponibilidad de formularios"

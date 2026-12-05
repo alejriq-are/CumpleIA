@@ -53,7 +53,11 @@ export function ConnectedPendingSummary({
     });
   }
   return (
-    <div className="connected-pending-summary mt-2">
+    <div
+      className="connected-pending-summary mt-2"
+      role="group"
+      aria-label="Recuadro de pendientes"
+    >
       <button
         ref={trigger}
         type="button"
@@ -68,7 +72,12 @@ export function ConnectedPendingSummary({
       >
         Ver pendientes ({units.length})
       </button>
-      <span className="ml-2">Guarda cada formulario antes de recargar.</span>
+      <div className="mt-1">
+        <span className="connected-pending-count" data-testid="pending-count">
+          {units.length} sin guardar
+        </span>
+        <span className="ml-2">Guarda cada formulario antes de recargar.</span>
+      </div>
       <PrototypeDrawer
         open={open}
         id="connected-pending-panel"

@@ -1,4 +1,5 @@
 "use client";
+import { useFictionDeclaration } from "@/components/navigation/FictionDeclaration";
 import { formatDateTime } from "@/lib/licitud/format-date";
 import { PersonName } from "@/components/organizacion/PersonName";
 
@@ -119,7 +120,7 @@ export function BaseFundamentoRegister({
   const [preview, setPreview] = useState<{ value: BasePreview; revision: number } | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [reason, setReason] = useState("");
-  const [declared, setDeclared] = useState(false);
+  const [declared, setDeclared, fictionShared] = useFictionDeclaration();
   const [reviewed, setReviewed] = useState(false);
   const [registered, setRegistered] = useState<BaseVersion | null>(null);
   const op = useBaseOperation();
@@ -155,7 +156,7 @@ export function BaseFundamentoRegister({
       setReviewed(false);
     }
   );
-  const dirty = !!reason.trim() || declared || reviewed || selected.length > 0;
+  const dirty = !!reason.trim() || (declared && !fictionShared) || reviewed || selected.length > 0;
   useBasePending(busy || dirty || !!request.pending, onPending);
   const validPreview = preview && (preview.revision === savedRevision || request.pending);
   async function prepare() {
@@ -269,15 +270,17 @@ export function BaseFundamentoRegister({
                 onChange={(e) => setReason(e.target.value)}
               />
             </label>
-            <label className="block">
-              <input
-                type="checkbox"
-                required
-                checked={declared}
-                onChange={(e) => setDeclared(e.target.checked)}
-              />{" "}
-              Declaro datos ficticios para esta versión
-            </label>
+            {!fictionShared && (
+              <label className="block">
+                <input
+                  type="checkbox"
+                  required
+                  checked={declared}
+                  onChange={(e) => setDeclared(e.target.checked)}
+                />{" "}
+                Declaro datos ficticios para esta versión
+              </label>
+            )}
             <label className="block">
               <input
                 type="checkbox"

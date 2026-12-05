@@ -1,4 +1,5 @@
 "use client";
+import { useFictionDeclaration } from "@/components/navigation/FictionDeclaration";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -45,7 +46,7 @@ export function LicitudWorkspace({
   const [subjects, setSubjects] = useState<string[]>([]);
   const [basis, setBasis] = useState("");
   const [justification, setJustification] = useState("");
-  const [fiction, setFiction] = useState(false);
+  const [fiction, setFiction, fictionShared] = useFictionDeclaration();
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -139,7 +140,7 @@ export function LicitudWorkspace({
     return () => {
       active = false;
     };
-  }, [org, tid, token]);
+  }, [org, tid, token, setFiction]);
   async function page(next: number) {
     setBusy(true);
     setError("");
@@ -444,15 +445,17 @@ export function LicitudWorkspace({
                   onChange={(e) => setJustification(e.target.value)}
                 />
               </label>
-              <label className="block">
-                <input
-                  type="checkbox"
-                  checked={fiction}
-                  disabled={busy}
-                  onChange={(e) => setFiction(e.target.checked)}
-                />
-                Confirmo que ingreso únicamente datos ficticios de prueba
-              </label>
+              {!fictionShared && (
+                <label className="block">
+                  <input
+                    type="checkbox"
+                    checked={fiction}
+                    disabled={busy}
+                    onChange={(e) => setFiction(e.target.checked)}
+                  />
+                  Confirmo que ingreso únicamente datos ficticios de prueba
+                </label>
+              )}
               {(!detail.purposes.length ||
                 !detail.data_categories.length ||
                 !detail.data_subjects.length) && (

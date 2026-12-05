@@ -692,9 +692,7 @@ async function enable(page: Page) {
   await main(page)
     .getByLabel("Fundamento sobre EIPD", { exact: true })
     .fill("[FICTICIA] Revisión manual");
-  await main(page)
-    .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
-    .check();
+  await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
   await page.getByTestId("step-save").click();
   await expect(
     main(page).getByText("Determinación guardada en el servidor.", { exact: true })
@@ -797,6 +795,28 @@ test("Resumen de la evaluación muestra lo guardado, el siguiente paso y Próxim
   await expect(main(page).getByText("Sin base elegida", { exact: true })).toBeVisible();
   await next.getByRole("button", { name: "Ir a Base y fundamento", exact: true }).click();
   await expect(main(page).getByRole("textbox", { name: "Fundamento", exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+test("F1 la declaración de datos ficticios es única, está en la cinta y se conserva al navegar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legal(page);
+  const ribbon = page.locator(".prototype-demo");
+  const declaration = ribbon.getByLabel("Declaro que esta sesión usa solo datos ficticios");
+  await expect(declaration).not.toBeChecked();
+  await expect(
+    main(page).getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
+  ).toHaveCount(0);
+  await expect(page.getByTestId("pending-count")).toHaveText("0 sin guardar");
+  await declaration.check();
+  await section(page, "Resumen de la evaluación");
+  await section(page, "Determinar aplicabilidad");
+  await expect(declaration).toBeChecked();
+  await main(page)
+    .getByLabel("Fundamento sobre EIPD", { exact: true })
+    .fill("[FICTICIA] Pendiente F1");
+  await expect(page.getByTestId("pending-count")).toHaveText("1 sin guardar");
   expect(errors).toEqual([]);
 });
 test("4c-2 la pestaña Preparar muestra el mismo avance que el Resumen", async ({ page }) => {
@@ -2077,9 +2097,7 @@ test("la barra guarda sin avanzar y avisa por qué no puede guardar la determina
   // Falta la declaración de datos ficticios: la barra explica y no guarda.
   await expect(save).toBeDisabled();
   await expect(page.getByTestId("step-bar-note")).toContainText("declaración de datos ficticios");
-  await main(page)
-    .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
-    .check();
+  await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
   await expect(save).toBeEnabled();
   await save.click();
   await expect(
@@ -2125,9 +2143,7 @@ test("aviso de determinación guardada tiene contraste alto a 1440px", async ({ 
     .getByLabel("¿Corresponde documentar EIPD?", { exact: true })
     .selectOption("corresponde");
   await main(page).getByLabel("Fundamento sobre EIPD", { exact: true }).fill("[FICTICIA] x");
-  await main(page)
-    .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
-    .check();
+  await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
   await page.getByTestId("step-save").click();
   const notice = main(page).getByText("Determinación guardada en el servidor.", { exact: true });
   await expect(notice).toBeVisible();
@@ -2224,9 +2240,7 @@ test("conflicto conserva determinación pendiente y no habilita menú", async ({
   await main(page)
     .getByLabel("Fundamento sobre EIPD", { exact: true })
     .fill("[FICTICIA] No sobrescribir");
-  await main(page)
-    .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
-    .check();
+  await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
   await page.getByTestId("step-save").click();
   await expect(formAlert(page)).toContainText("cambio concurrente");
   await expect(main(page).getByLabel("Fundamento sobre EIPD", { exact: true })).toHaveValue(
@@ -2639,9 +2653,7 @@ test("Guardar determinación explica requisitos faltantes y los actualiza sin es
     .getByLabel("Fundamento sobre EIPD", { exact: true })
     .fill("[FICTICIA] Análisis de prueba");
   await expect(save).not.toHaveAccessibleDescription(/fundamento sobre EIPD/);
-  await main(page)
-    .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
-    .check();
+  await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
   await expect(save).toBeEnabled();
   await expect(main(page).getByText(/Requisitos completos/)).toBeVisible();
   await main(page)
@@ -2818,9 +2830,7 @@ for (const state of ["pendiente", "corresponde", "no_corresponde", "informacion_
     await expect(
       availability(page).getByRole("button", { name: "Completar EIPD", exact: true })
     ).not.toBeVisible();
-    await main(page)
-      .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
-      .check();
+    await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
     await page.getByTestId("step-save").click();
     await expect(
       main(page).getByText("Determinación guardada en el servidor.", { exact: true })
@@ -3095,9 +3105,7 @@ test("lote 5: conflicto abre historial y consulta compara sin reemplazar borrado
     .getByLabel("Fundamento sobre EIPD", { exact: true })
     .fill("[FICTICIA] Mi borrador local");
   determinations[aid] = serverDetermination(2, "[FICTICIA] Guardado por otra ventana");
-  await main(page)
-    .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
-    .check();
+  await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
   await page.getByTestId("step-save").click();
   await expect(formAlert(page)).toContainText("cambio concurrente");
   const history = main(page)
@@ -3136,9 +3144,7 @@ test("lote 5: confirmación adyacente a Guardar se retira al editar y ante error
     .getByLabel("Fundamento sobre EIPD", { exact: true })
     .fill("[FICTICIA] Edición posterior");
   await expect(savedNotice).not.toBeVisible();
-  await main(page)
-    .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
-    .check();
+  await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
   await page.getByTestId("step-save").click();
   await expect(savedNotice).toBeVisible();
   mode = "app-fail";
@@ -3163,9 +3169,7 @@ test("lote 5: fallo de guardado conserva ambos temas sin confirmación falsa", a
       .getByLabel(`Fundamento sobre ${topic}`, { exact: true })
       .fill(`[FICTICIA] Pendiente ${topic}`);
   }
-  await main(page)
-    .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
-    .check();
+  await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
   mode = "conflict";
   await page.getByTestId("step-save").click();
   await expect(formAlert(page)).toBeVisible();
@@ -3221,9 +3225,7 @@ for (const width of [1280, 390, 320]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true
     );
-    await main(page)
-      .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
-      .check();
+    await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
     await page.getByTestId("step-save").click();
     const notice = main(page).getByText("Determinación guardada en el servidor.", { exact: true });
     await expect(notice).toBeVisible();
@@ -4412,9 +4414,7 @@ test("9A determinación y siete pasos EIPD cuentan dos unidades; guardar limpia 
     pendingDialog(page).getByText("[FICTICIA] Pendiente EIPD 9A", { exact: true })
   ).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await main(page)
-    .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
-    .check();
+  await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
   await page.getByTestId("step-save").click();
   await expect(pendingButton(page, 1)).toBeVisible();
   await section(page, "Tratamiento y alcance de la EIPD");
@@ -4476,7 +4476,7 @@ test("9A dos evaluaciones mantienen dos borradores EIPD con identidad separada",
   await active
     .getByLabel("Fundamento sobre EIPD", { exact: true })
     .fill("[FICTICIA] Segunda determinación");
-  await active.getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.").check();
+  await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
   await page.getByTestId("step-save").click();
   await expect(
     active.getByText("Determinación guardada en el servidor.", { exact: true })
@@ -4566,15 +4566,11 @@ test("9A preparación temporal e infancia se cuentan separadas sin registrar ver
   await main(page)
     .getByLabel("Fundamento sobre infancia y adolescencia", { exact: true })
     .fill("[FICTICIA] Alcance mixto de prueba");
-  await main(page)
-    .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
-    .check();
+  await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
   await page.getByTestId("step-save").click();
   await expect(pendingButton(page, 0)).toBeVisible();
   await section(page, "Preparar nueva versión documental de infancia");
-  await main(page)
-    .getByLabel("Declaro que este registro usa datos ficticios", { exact: true })
-    .check();
+  await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
   await main(page)
     .getByLabel("Nombre de la edición (texto libre)", { exact: true })
     .filter({ visible: true })
@@ -4649,9 +4645,7 @@ test("D3 cada pendiente dice qué hacer y se pueden descartar con confirmación"
   await main(page)
     .getByLabel("Fundamento sobre infancia y adolescencia", { exact: true })
     .fill("[FICTICIA] Alcance mixto D3");
-  await main(page)
-    .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
-    .check();
+  await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
   await page.getByTestId("step-save").click();
   await expect(pendingButton(page, 0)).toBeVisible();
   await section(page, "Completar infancia y adolescencia");
@@ -4769,7 +4763,7 @@ async function twoEipdDrafts(page: Page) {
   await active
     .getByLabel("Fundamento sobre EIPD", { exact: true })
     .fill("[FICTICIA] Segunda determinación");
-  await active.getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.").check();
+  await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
   await page.getByTestId("step-save").click();
   await expect(
     active.getByText("Determinación guardada en el servidor.", { exact: true })
@@ -5030,14 +5024,10 @@ test("9B preparación temporal bloqueada se conserva y se recupera al habilitar 
   await main(page)
     .getByLabel("Fundamento sobre infancia y adolescencia", { exact: true })
     .fill("[FICTICIA] Infancia 9B");
-  await main(page)
-    .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
-    .check();
+  await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
   await page.getByTestId("step-save").click();
   await section(page, "Preparar nueva versión documental de infancia");
-  await main(page)
-    .getByLabel("Declaro que este registro usa datos ficticios", { exact: true })
-    .check();
+  await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
   await main(page)
     .getByLabel("Nombre de la edición (texto libre)", { exact: true })
     .filter({ visible: true })
@@ -5475,9 +5465,7 @@ test("alcance mixto: ida y vuelta al RAT, comparación explícita y borradores c
   }
 
   await scope.getByLabel("Motivo del cambio de alcance").fill("PRUEBA incorporar hijos");
-  await scope
-    .getByLabel("Revisé la comparación y declaro datos ficticios para actualizar el alcance.")
-    .check();
+  await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
   await scope.getByRole("button", { name: "Actualizar alcance de esta evaluación" }).click();
   await expect(scope.getByText(/Alcance actualizado en esta evaluación/)).toBeVisible();
   await scope
@@ -5494,9 +5482,7 @@ test("alcance mixto: ida y vuelta al RAT, comparación explícita y borradores c
   ).toBeVisible();
   await page.getByRole("dialog").getByRole("button", { name: "Cerrar pendientes" }).click();
   await openSavedRoute(page, "aplicabilidad");
-  await main(page)
-    .getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
-    .check();
+  await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
   await page.getByTestId("step-save").click();
   await section(page, "Tratamiento y alcance de la EIPD");
   await expect(main(page).getByLabel("Notas del borrador EIPD (opcional)")).toHaveValue(
@@ -5521,9 +5507,7 @@ test("alcance mixto: conflicto conserva propuesta y motivo sin guardar", async (
   await scope.getByLabel(/Hijos de clientes/).check();
   await scope.getByRole("button", { name: "Comparar alcance guardado y propuesto" }).click();
   await scope.getByLabel("Motivo del cambio de alcance").fill("PRUEBA motivo conservado");
-  await scope
-    .getByLabel("Revisé la comparación y declaro datos ficticios para actualizar el alcance.")
-    .check();
+  await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
   await scope.getByRole("button", { name: "Actualizar alcance de esta evaluación" }).click();
   await expect(scope.getByRole("alert")).toContainText("El RAT cambió");
   await expect(scope.getByLabel("Motivo del cambio de alcance")).toHaveValue(

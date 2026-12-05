@@ -1,4 +1,5 @@
 "use client";
+import { useFictionDeclaration } from "@/components/navigation/FictionDeclaration";
 import { PersonName } from "@/components/organizacion/PersonName";
 import { formatDateTime } from "@/lib/licitud/format-date";
 
@@ -112,7 +113,7 @@ export function EipdVersionDecisions({
   const [outcome, setOutcome] = useState<Outcome>("requiere_cambios");
   const [reason, setReason] = useState("");
   const [reference, setReference] = useState("");
-  const [fictitious, setFictitious] = useState(false);
+  const [fictitious, setFictitious, fictionShared] = useFictionDeclaration();
   const [pending, setPending] = useState<Request | null>(null);
   const [missing, setMissing] = useState(false);
   const [faculty, setFaculty] = useState(emptyFaculty);
@@ -440,14 +441,16 @@ export function EipdVersionDecisions({
                     onChange={(e) => setReference(e.target.value)}
                   />
                 </label>
-                <label className="block">
-                  <input
-                    type="checkbox"
-                    checked={fictitious}
-                    onChange={(e) => setFictitious(e.target.checked)}
-                  />{" "}
-                  Declaro datos ficticios para esta decisión
-                </label>
+                {!fictionShared && (
+                  <label className="block">
+                    <input
+                      type="checkbox"
+                      checked={fictitious}
+                      onChange={(e) => setFictitious(e.target.checked)}
+                    />{" "}
+                    Declaro datos ficticios para esta decisión
+                  </label>
+                )}
                 <button
                   className={button}
                   disabled={

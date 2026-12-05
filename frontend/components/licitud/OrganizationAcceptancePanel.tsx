@@ -1,4 +1,5 @@
 "use client";
+import { useFictionDeclaration } from "@/components/navigation/FictionDeclaration";
 import {
   documentDisclosureClass,
   documentNavigationButtonClass,
@@ -60,7 +61,7 @@ export function OrganizationAcceptancePanel({
   const [choice, setChoice] = useState<Acceptance["decision"] | "">(guided ? "" : "acepta"),
     [rationale, setRationale] = useState(""),
     [acta, setActa] = useState("");
-  const [fictitious, setFictitious] = useState(false),
+  const [fictitious, setFictitious, fictionShared] = useFictionDeclaration(),
     [busy, setBusy] = useState(false),
     [uncertain, setUncertain] = useState(false),
     [error, setError] = useState(""),
@@ -298,15 +299,17 @@ export function OrganizationAcceptancePanel({
           {!onManageFunctions && (
             <p className="break-all">Persona de esta sesión de prueba: {snapshot.state.actor_id}</p>
           )}
-          <label>
-            <input
-              type="checkbox"
-              checked={fictitious}
-              disabled={readOnly || busy || uncertain}
-              onChange={(e) => setFictitious(e.target.checked)}
-            />{" "}
-            Declaro datos ficticios para la aceptación
-          </label>
+          {!fictionShared && (
+            <label>
+              <input
+                type="checkbox"
+                checked={fictitious}
+                disabled={readOnly || busy || uncertain}
+                onChange={(e) => setFictitious(e.target.checked)}
+              />{" "}
+              Declaro datos ficticios para la aceptación
+            </label>
+          )}
           {guided && onManageFunctions && (
             <div className="space-y-2">
               <p>

@@ -1,4 +1,5 @@
 "use client";
+import { useFictionDeclaration } from "@/components/navigation/FictionDeclaration";
 import { PersonName } from "@/components/organizacion/PersonName";
 import { formatDateTime } from "@/lib/licitud/format-date";
 
@@ -93,6 +94,7 @@ export function BaseFundamentoReviews({
   scope: () => Promise<VersionScope>;
   onPending: (value: boolean) => void;
 }) {
+  const [fictionDeclared, , fictionShared] = useFictionDeclaration();
   const [state, setState] = useState<State | null>(null);
   const [reviewDirty, setReviewDirty] = useState(false);
   const [facultyDirty, setFacultyDirty] = useState(false);
@@ -301,7 +303,12 @@ export function BaseFundamentoReviews({
                     due_on: text(data, `due-${id}`),
                   })),
                 };
-                if (!body.reason || !body.reference || !data.has("fictitious")) return;
+                if (
+                  !body.reason ||
+                  !body.reference ||
+                  !(fictionShared ? fictionDeclared : data.has("fictitious"))
+                )
+                  return;
                 void run(() => request.send(body));
               }}
             >
@@ -417,10 +424,12 @@ export function BaseFundamentoReviews({
                     Añadir observación
                   </button>
                 </fieldset>
-                <label className="block">
-                  <input name="fictitious" type="checkbox" required /> Declaro datos ficticios para
-                  esta revisión
-                </label>
+                {!fictionShared && (
+                  <label className="block">
+                    <input name="fictitious" type="checkbox" required /> Declaro datos ficticios
+                    para esta revisión
+                  </label>
+                )}
                 <button
                   className={button}
                   disabled={

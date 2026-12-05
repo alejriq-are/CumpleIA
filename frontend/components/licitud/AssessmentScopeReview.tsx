@@ -1,4 +1,5 @@
 "use client";
+import { useFictionDeclaration } from "@/components/navigation/FictionDeclaration";
 import { useEffect, useRef, useState } from "react";
 import { api, type TreatmentDetailOut } from "@/lib/api/client";
 import {
@@ -92,7 +93,7 @@ export function AssessmentScopeReview({
   const [chosen, setChosen] = useState(() => selection(row));
   const [review, setReview] = useState<ScopeReview | null>(null);
   const [reason, setReason] = useState("");
-  const [fiction, setFiction] = useState(false);
+  const [fiction, setFiction, fictionShared] = useFictionDeclaration();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [authRequired, setAuthRequired] = useState(false);
@@ -385,14 +386,16 @@ export function AssessmentScopeReview({
                   }}
                 />
               </label>
-              <label className="block">
-                <input
-                  type="checkbox"
-                  checked={fiction}
-                  onChange={(e) => setFiction(e.target.checked)}
-                />{" "}
-                Revisé la comparación y declaro datos ficticios para actualizar el alcance.
-              </label>
+              {!fictionShared && (
+                <label className="block">
+                  <input
+                    type="checkbox"
+                    checked={fiction}
+                    onChange={(e) => setFiction(e.target.checked)}
+                  />{" "}
+                  Revisé la comparación y declaro datos ficticios para actualizar el alcance.
+                </label>
+              )}
               <p>
                 Esta acción conserva el alcance anterior en el historial y actualiza la misma
                 evaluación. No crea otra evaluación ni una versión documental. Las determinaciones
