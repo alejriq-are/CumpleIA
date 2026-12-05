@@ -1,4 +1,5 @@
 "use client";
+import { useFictionDeclaration } from "@/components/navigation/FictionDeclaration";
 import { PersonName } from "@/components/organizacion/PersonName";
 import { formatDateTime, formatRegistered } from "@/lib/licitud/format-date";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -130,7 +131,7 @@ function VersionsPanel({
   const [historyError, setHistoryError] = useState("");
   const [detail, setDetail] = useState<RegisteredVersion | null>(null);
   const [reason, setReason] = useState("");
-  const [fictitious, setFictitious] = useState(false);
+  const [fictitious, setFictitious, fictionShared] = useFictionDeclaration();
   const [reviewed, setReviewed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [reviewLock, setReviewLock] = useState(false);
@@ -172,7 +173,7 @@ function VersionsPanel({
     setPreview(null);
     setReviewed(false);
     setFictitious(false);
-  }, [sourceRevision, canRegister]);
+  }, [sourceRevision, canRegister, setFictitious]);
   useEffect(() => {
     onPending?.(!!reason.trim() || !!pending || busy || acting);
   }, [reason, pending, busy, acting, onPending]);
@@ -661,15 +662,17 @@ function VersionsPanel({
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
               />
-              <label className="block">
-                <input
-                  type="checkbox"
-                  checked={fictitious}
-                  disabled={disabled}
-                  onChange={(e) => setFictitious(e.target.checked)}
-                />{" "}
-                Declaro datos ficticios para esta versión EIPD
-              </label>
+              {!fictionShared && (
+                <label className="block">
+                  <input
+                    type="checkbox"
+                    checked={fictitious}
+                    disabled={disabled}
+                    onChange={(e) => setFictitious(e.target.checked)}
+                  />{" "}
+                  Declaro datos ficticios para esta versión EIPD
+                </label>
+              )}
               <label className="block">
                 <input
                   type="checkbox"

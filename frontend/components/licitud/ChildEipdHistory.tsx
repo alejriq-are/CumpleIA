@@ -1,4 +1,5 @@
 "use client";
+import { useFictionDeclaration } from "@/components/navigation/FictionDeclaration";
 import { PersonName } from "@/components/organizacion/PersonName";
 import { formatDateTime, formatRegistered } from "@/lib/licitud/format-date";
 import { useWorkState, type WorkReporter } from "@/components/navigation/work-unit-state";
@@ -170,7 +171,7 @@ export function ChildEipdHistory({
   useEffect(() => {
     if (selected) reviewDrafts.current[selected.id] = { decision, rationale, reference };
   }, [selected, decision, rationale, reference]);
-  const [fictitious, setFictitious] = useState(false);
+  const [fictitious, setFictitious, fictionShared] = useFictionDeclaration();
   const [busy, setBusy] = useState(false),
     [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState(""),
@@ -487,15 +488,17 @@ export function ChildEipdHistory({
             deshabilitada.
           </p>
           {(!editable || readOnly) && <p>Registro deshabilitado; consulta disponible.</p>}
-          <label className="block">
-            <input
-              type="checkbox"
-              checked={fictitious}
-              disabled={!editable || busy}
-              onChange={(e) => setFictitious(e.target.checked)}
-            />{" "}
-            Declaro que este registro usa datos ficticios
-          </label>
+          {!fictionShared && (
+            <label className="block">
+              <input
+                type="checkbox"
+                checked={fictitious}
+                disabled={!editable || busy}
+                onChange={(e) => setFictitious(e.target.checked)}
+              />{" "}
+              Declaro que este registro usa datos ficticios
+            </label>
+          )}
           <div hidden={view === "review"}>
             <DocumentCapabilities
               object="Preparación temporal de nueva versión de infancia"
