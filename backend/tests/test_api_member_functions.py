@@ -228,6 +228,10 @@ async def test_resumen_reune_las_seis_tablas_con_su_estado(
         ("infancia", "revision"): "vigente",
         ("infancia", "decision"): "vigente",
     }
+    # Fecha y hora del último registro de cada función (otorgada o revocada).
+    stamps = {k: datetime.fromisoformat(v["registered_at"]) for k, v in mine.items()}
+    assert stamps[("eipd", "decision")] > stamps[("eipd", "revision")]
+    assert stamps[("infancia", "decision")] > stamps[("infancia", "revision")]
     assert mine[("infancia", "decision")]["quality"] == "encargado"
     assert mine[("eipd", "revision")]["quality"] is None
     sample = mine[("eipd", "revision")]

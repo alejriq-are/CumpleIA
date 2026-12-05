@@ -50,7 +50,9 @@ const memberFn = (
   document: string,
   fn: string,
   state: string,
-  quality: string | null = null
+  quality: string | null = null,
+  expires: string | null = null,
+  registered = "2026-01-03T12:00:00Z"
 ) => ({
   profile_id: reviewer,
   treatment_id: tid,
@@ -60,14 +62,15 @@ const memberFn = (
   document,
   function: fn,
   state,
-  expires_at: null,
+  expires_at: expires,
   quality,
+  registered_at: registered,
 });
 const initialMemberFunctions = () => [
   memberFn(aid, 1, "eipd", "revision", "vigente"),
   memberFn(aid, 1, "base", "decision", "vigente"),
   memberFn(aid, 1, "infancia", "decision", "vigente", "encargado"),
-  memberFn(aid2, 2, "base", "revision", "vigente"),
+  memberFn(aid2, 2, "base", "revision", "vigente", null, "2026-12-31T12:00:00Z"),
   memberFn(aid2, 2, "eipd", "decision", "revocada"),
 ];
 let memberFunctions: any[] = initialMemberFunctions();
@@ -1623,6 +1626,21 @@ test("Mi organización resume las funciones de cada persona y abre el expediente
   );
   await expect(details).toContainText("[FICTICIA] Actividad mixta · Evaluación n.º 2");
   await expect(details).toContainText("EIPD · Decisión: Revocada");
+  // Numerado: expedientes 1, 2… y, dentro de cada uno, sus funciones 1, 2…
+  await expect(details.locator("ol").first().locator(":scope > li")).toHaveCount(2);
+  await expect(details.locator("ol ol").first().locator(":scope > li")).toHaveCount(3);
+  await expect(details.locator("ol ol").nth(1).locator(":scope > li")).toHaveCount(2);
+  await expect(details.locator("ol").first()).toHaveCSS("list-style-type", "decimal");
+  // Fecha y hora del último registro y, si lo hay, el vencimiento.
+  await expect(details).toContainText(
+    /EIPD · Revisión: Vigente · Registrada el \d{2}-\d{2}-\d{4} \d{2}:\d{2}/
+  );
+  await expect(details).toContainText(
+    /Base y fundamento · Revisión: Vigente · Registrada el \d{2}-\d{2}-\d{4} \d{2}:\d{2} · vence el 31-12-2026 \d{2}:\d{2}/
+  );
+  await expect(details).toContainText(
+    /Decisión: Vigente \(calidad: Encargado\) · Registrada el \d{2}-\d{2}-\d{4} \d{2}:\d{2}/
+  );
   // Solo lectura: no se escribió nada.
   expect(calls.some((v) => v.method !== "GET")).toBe(false);
   await details

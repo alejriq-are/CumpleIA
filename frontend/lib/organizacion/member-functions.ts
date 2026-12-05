@@ -55,6 +55,33 @@ export function summaryText({ current, assessments }: FunctionsSummary): string 
   return `${f} en ${e}`;
 }
 
+/** «04-12-2026 14:03», en la hora local de quien consulta. */
+export function stamp(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "fecha no disponible";
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("es-CL", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    })
+      .formatToParts(d)
+      .map((p) => [p.type, p.value])
+  );
+  return `${parts.day}-${parts.month}-${parts.year} ${parts.hour}:${parts.minute}`;
+}
+
+/** «Registrada el … · vence el …» (o «venció el …» si el vencimiento ya pasó). */
+export function registeredText(item: MemberFunctionOut): string {
+  const base = `Registrada el ${stamp(item.registered_at)}`;
+  if (!item.expires_at) return base;
+  const verb = item.state === "vencida" ? "venció" : "vence";
+  return `${base} · ${verb} el ${stamp(item.expires_at)}`;
+}
+
 export function openExpedienteHref(item: MemberFunctionOut, organizationId: string): string {
   return encodeWork({
     module: "licitud",

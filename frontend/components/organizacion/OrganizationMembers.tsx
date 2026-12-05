@@ -15,6 +15,7 @@ import {
   groupByAssessment,
   openExpedienteHref,
   qualityNames,
+  registeredText,
   shownState,
   summarize,
   summaryText,
@@ -262,7 +263,7 @@ export function OrganizationMembers({
                           No tiene funciones de revisar ni de decidir en ningún expediente.
                         </p>
                       ) : (
-                        <ul className="mt-1 space-y-2 text-sm">
+                        <ol className="mt-1 list-decimal space-y-2 pl-5 text-sm">
                           {groupByAssessment(mine).map((group) => (
                             <li key={group[0].assessment_id}>
                               <p>
@@ -276,7 +277,7 @@ export function OrganizationMembers({
                                   Abrir expediente
                                 </a>
                               </p>
-                              <ul className="ml-4 list-disc">
+                              <ol className="ml-4 list-decimal pl-4">
                                 {group.map((f) => (
                                   <li key={`${f.document}-${f.function}`}>
                                     {documentNames[f.document]} · {functionNames[f.function]}:{" "}
@@ -285,12 +286,13 @@ export function OrganizationMembers({
                                       f.function === "decision" &&
                                       f.quality &&
                                       ` (calidad: ${qualityNames[f.quality]})`}
+                                    {` · ${registeredText(f)}`}
                                   </li>
                                 ))}
-                              </ul>
+                              </ol>
                             </li>
                           ))}
-                        </ul>
+                        </ol>
                       )}
                     </details>
                   )}

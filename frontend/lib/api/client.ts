@@ -63,6 +63,8 @@ export type MemberFunctionOut = {
   state: "vigente" | "vencida" | "revocada";
   expires_at: string | null;
   quality: "responsable" | "encargado" | null;
+  // Fecha y hora del último registro de la función (otorgada o revocada).
+  registered_at: string;
 };
 
 export type MembershipEventOut = {

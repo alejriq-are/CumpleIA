@@ -438,6 +438,8 @@ class MemberFunctionOut(BaseModel):
     state: Literal["vigente", "vencida", "revocada"]
     expires_at: datetime | None = None
     quality: Literal["responsable", "encargado"] | None = None
+    # Fecha y hora del último registro de esta función (otorgada o revocada).
+    registered_at: datetime
 
 
 @router.get("/members/functions", response_model=list[MemberFunctionOut])
