@@ -24,27 +24,27 @@ _SQL = text(
 WITH events AS (
   SELECT 'eipd' AS document, 'revision' AS function, treatment_id, assessment_id,
          subject_id AS profile_id, sequence AS seq, action = 'grant' AS granted,
-         expires_at, NULL::text AS quality
+         expires_at, NULL::text AS quality, created_at
     FROM eipd_review_authority_events WHERE organization_id = :org
   UNION ALL
   SELECT 'eipd', 'decision', treatment_id, assessment_id, subject_id, sequence,
-         action = 'grant', expires_at, NULL::text
+         action = 'grant', expires_at, NULL::text, created_at
     FROM eipd_decision_authority_events WHERE organization_id = :org
   UNION ALL
   SELECT 'base', 'revision', treatment_id, assessment_id, subject_id, sequence,
-         action = 'grant', expires_at, NULL::text
+         action = 'grant', expires_at, NULL::text, created_at
     FROM base_fundamento_review_authorities WHERE organization_id = :org
   UNION ALL
   SELECT 'base', 'decision', treatment_id, assessment_id, subject_id, sequence,
-         action = 'grant', expires_at, NULL::text
+         action = 'grant', expires_at, NULL::text, created_at
     FROM base_fundamento_decision_authorities WHERE organization_id = :org
   UNION ALL
   SELECT 'infancia', 'revision', treatment_id, assessment_id, actor_id, revision,
-         action = 'otorgar', NULL::timestamptz, NULL::text
+         action = 'otorgar', NULL::timestamptz, NULL::text, created_at
     FROM eipd_child_review_authorities WHERE organization_id = :org
   UNION ALL
   SELECT 'infancia', 'decision', treatment_id, assessment_id, actor_id, revision,
-         action = 'otorgar', NULL::timestamptz, organization_role
+         action = 'otorgar', NULL::timestamptz, organization_role, created_at
     FROM organization_acceptance_authorities WHERE organization_id = :org
 ), latest AS (
   SELECT DISTINCT ON (document, function, assessment_id, profile_id) *
@@ -57,7 +57,7 @@ SELECT l.profile_id, l.treatment_id, t.name AS treatment_name, l.assessment_id,
             WHEN l.expires_at IS NOT NULL AND l.expires_at <= clock_timestamp()
               THEN 'vencida'
             ELSE 'vigente' END AS state,
-       l.expires_at, l.quality
+       l.expires_at, l.quality, l.created_at AS registered_at
   FROM latest l
   JOIN treatments t ON t.id = l.treatment_id AND t.organization_id = :org
   JOIN legal_assessments a ON a.id = l.assessment_id AND a.organization_id = :org
