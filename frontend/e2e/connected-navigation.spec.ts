@@ -808,7 +808,7 @@ test("F1 la declaración de datos ficticios es única, está en la cinta y se co
   await expect(
     main(page).getByLabel("Declaro que esta prueba utiliza únicamente datos ficticios.")
   ).toHaveCount(0);
-  await expect(page.getByTestId("pending-count")).toHaveText("0 sin guardar");
+  await expect(page.getByRole("button", { name: "Ver pendientes (0)" })).toBeVisible();
   await declaration.check();
   await section(page, "Resumen de la evaluación");
   await section(page, "Determinar aplicabilidad");
@@ -816,7 +816,7 @@ test("F1 la declaración de datos ficticios es única, está en la cinta y se co
   await main(page)
     .getByLabel("Fundamento sobre EIPD", { exact: true })
     .fill("[FICTICIA] Pendiente F1");
-  await expect(page.getByTestId("pending-count")).toHaveText("1 sin guardar");
+  await expect(page.getByRole("button", { name: "Ver pendientes (1)" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 test("4c-2 la pestaña Preparar muestra el mismo avance que el Resumen", async ({ page }) => {

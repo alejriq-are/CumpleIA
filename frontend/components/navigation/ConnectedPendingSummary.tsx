@@ -72,12 +72,7 @@ export function ConnectedPendingSummary({
       >
         Ver pendientes ({units.length})
       </button>
-      <div className="mt-1">
-        <span className="connected-pending-count" data-testid="pending-count">
-          {units.length} sin guardar
-        </span>
-        <span className="ml-2">Guarda cada formulario antes de recargar.</span>
-      </div>
+      <span className="ml-2">Guarda cada formulario antes de recargar.</span>
       <PrototypeDrawer
         open={open}
         id="connected-pending-panel"
