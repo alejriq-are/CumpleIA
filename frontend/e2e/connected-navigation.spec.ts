@@ -2079,6 +2079,65 @@ test("2c-2b Historial y descargas repite la identidad de cada documento", async 
   }
   expect(errors).toEqual([]);
 });
+test("P4 Historial muestra la línea de tiempo, agrupada por día y con filtros", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const vid = "11111111-1111-4111-8111-111111111111";
+  const json = (body: unknown) => async (route: import("@playwright/test").Route) => {
+    if (route.request().method() === "OPTIONS") return route.fallback();
+    return route.fulfill({
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify(body),
+    });
+  };
+  await page.route(
+    "**/eipd-versions/v1",
+    json([
+      {
+        id: vid,
+        version: 2,
+        created_at: "2026-11-30T15:00:00Z",
+        reason: "Motivo de prueba",
+        bundle_hash: "a".repeat(64),
+      },
+    ])
+  );
+  await page.route(
+    "**/eipd-versions/v1/" + vid + "/review-state",
+    json({
+      version_id: vid,
+      reviews: [
+        { id: "r1", sequence: 1, outcome: "favorable", created_at: "2026-12-01T15:00:00Z" },
+      ],
+    })
+  );
+  await page.route(
+    "**/eipd-versions/v1/" + vid + "/decision-state",
+    json({ version_id: vid, decisions: [] })
+  );
+  await legal(page);
+  await section(page, "Historial y descargas");
+  const timeline = main(page).getByTestId("history-timeline");
+  await expect(timeline.getByRole("heading", { level: 4 })).toHaveCount(2);
+  const events = timeline.locator("li");
+  await expect(events).toHaveCount(2);
+  // El más reciente va primero.
+  await expect(events.nth(0)).toContainText("Revisión sobre la versión 2");
+  await expect(events.nth(0)).toContainText("Favorable");
+  await expect(events.nth(1)).toContainText("Versión 2 registrada");
+  await expect(events.nth(1)).toContainText("Motivo de prueba");
+  const filter = main(page).getByRole("radiogroup", { name: "Filtrar la línea de tiempo" });
+  await filter.getByText("Decisiones", { exact: true }).click();
+  await expect(
+    main(page).getByText("No hay registros para este filtro en la evaluación.")
+  ).toBeVisible();
+  await filter.getByText("Versiones", { exact: true }).click();
+  await expect(events).toHaveCount(1);
+  await expect(events.first()).toContainText("Versión 2 registrada");
+  expect(errors).toEqual([]);
+});
 test("2c-2b los avisos de cambios pendientes identifican el documento", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await legalEntry(page);
