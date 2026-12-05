@@ -42,6 +42,35 @@ const initialMembers = () => [
 ];
 let members = initialMembers();
 let memberEvents: any[] = [];
+// Funciones de revisar y decidir por persona (U2): 4 vigentes en 2 expedientes y 1 revocada.
+const reviewer = "10000000-0000-0000-0000-000000000042";
+const memberFn = (
+  assessment: string,
+  version: number,
+  document: string,
+  fn: string,
+  state: string,
+  quality: string | null = null
+) => ({
+  profile_id: reviewer,
+  treatment_id: tid,
+  treatment_name: "[FICTICIA] Actividad mixta",
+  assessment_id: assessment,
+  assessment_version: version,
+  document,
+  function: fn,
+  state,
+  expires_at: null,
+  quality,
+});
+const initialMemberFunctions = () => [
+  memberFn(aid, 1, "eipd", "revision", "vigente"),
+  memberFn(aid, 1, "base", "decision", "vigente"),
+  memberFn(aid, 1, "infancia", "decision", "vigente", "encargado"),
+  memberFn(aid2, 2, "base", "revision", "vigente"),
+  memberFn(aid2, 2, "eipd", "decision", "revocada"),
+];
+let memberFunctions: any[] = initialMemberFunctions();
 let invitations: any[] = [];
 let releaseValidation: (() => void) | undefined;
 let releaseApplicability: (() => void) | undefined;
@@ -172,6 +201,7 @@ test.beforeEach(async ({ page }) => {
   childVersions = [];
   members = initialMembers();
   memberEvents = [];
+  memberFunctions = initialMemberFunctions();
   invitations = [];
   calls = [];
   errors = [];
@@ -230,6 +260,10 @@ test.beforeEach(async ({ page }) => {
       return route.fulfill({ status: 204, headers });
     }
     if (pathname === "/organizations/members/events") return result(memberEvents);
+    if (pathname === "/organizations/members/functions")
+      return mode === "functions-fail"
+        ? result({ detail: "PRUEBA funciones no disponibles" }, 503)
+        : result(memberFunctions);
     if (pathname.startsWith("/organizations/members/") && method !== "GET") {
       const target = members.find((m) => m.profile_id === pathname.split("/").pop());
       if (mode === "member-hierarchy")
@@ -1565,6 +1599,70 @@ test("Mi organización lista las personas con su rol y marca a quien consulta", 
   expect(calls.filter((v) => v.path === "/organizations/members")[0].org).toBeTruthy();
   expect(calls.some((v) => v.method !== "GET")).toBe(false);
 });
+test("Mi organización resume las funciones de cada persona y abre el expediente", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await mod(page, "Mi organización");
+  const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
+  const list = people.getByTestId("members-list");
+  // Quien consulta no tiene funciones: el resumen lo dice sin inventar nada.
+  const own = list.getByRole("listitem").first().getByTestId("member-functions");
+  await expect(own.locator("summary")).toHaveText("Funciones en expedientes · ninguna");
+  const row = list.getByRole("listitem").nth(1);
+  const details = row.getByTestId("member-functions");
+  await expect(details.locator("summary")).toHaveText(
+    "Funciones en expedientes · 4 funciones vigentes en 2 expedientes"
+  );
+  await details.locator("summary").click();
+  await expect(details).toContainText("[FICTICIA] Actividad mixta · Evaluación n.º 1");
+  await expect(details).toContainText("EIPD · Revisión: Vigente");
+  await expect(details).toContainText("Base y fundamento · Decisión: Vigente");
+  await expect(details).toContainText(
+    "Infancia y adolescencia · Decisión: Vigente (calidad: Encargado)"
+  );
+  await expect(details).toContainText("[FICTICIA] Actividad mixta · Evaluación n.º 2");
+  await expect(details).toContainText("EIPD · Decisión: Revocada");
+  // Solo lectura: no se escribió nada.
+  expect(calls.some((v) => v.method !== "GET")).toBe(false);
+  await details
+    .getByRole("link", { name: "Abrir expediente de [FICTICIA] Actividad mixta, evaluación n.º 2" })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`#/licitud/resumen\\?.*assessmentId=${aid2}`));
+  await expect(
+    main(page).getByRole("heading", { name: "Resumen de la evaluación", exact: true })
+  ).toBeVisible();
+  expect(errors).toEqual([]);
+});
+test("Mi organización: un Lector ve sus funciones vigentes como Inactiva", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  members[1].role = "viewer";
+  await mod(page, "Mi organización");
+  const row = main(page)
+    .getByRole("region", { name: "Personas y funciones", exact: true })
+    .getByTestId("members-list")
+    .getByRole("listitem")
+    .nth(1);
+  const details = row.getByTestId("member-functions");
+  await details.locator("summary").click();
+  await expect(details).toContainText("EIPD · Revisión: Inactiva");
+  await expect(details).toContainText("EIPD · Decisión: Revocada");
+  expect(errors).toEqual([]);
+});
+test("Mi organización: si no se pueden consultar las funciones no se afirma nada", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  mode = "functions-fail";
+  await mod(page, "Mi organización");
+  const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
+  await expect(people.getByTestId("functions-unavailable")).toBeVisible();
+  const row = people.getByTestId("members-list").getByRole("listitem").nth(1);
+  await expect(row.getByTestId("member-functions")).toHaveCount(0);
+  await row.getByRole("button", { name: "Quitar a revisora.prueba@example.test" }).click();
+  await expect(row.getByTestId("remove-functions-count")).toHaveCount(0);
+  await expect(row).toContainText("le retira el acceso a la organización");
+});
 test("Mi organización: el Propietario cambia el rol de otra persona y queda en el historial", async ({
   page,
 }) => {
@@ -1583,7 +1681,7 @@ test("Mi organización: el Propietario cambia el rol de otra persona y queda en 
     "revisora.prueba@example.test ahora es Lector."
   );
   await expect(row.getByTestId("member-ok")).toContainText(
-    "Si tenía facultades de revisar o decidir, quedan inactivas mientras sea Lector."
+    "Tenía 4 funciones vigentes en 2 expedientes; quedan inactivas mientras sea Lector."
   );
   await expect(row).toContainText("Lector · Solo consulta.");
   const patch = calls.find((c) => c.method === "PATCH");
@@ -1606,6 +1704,9 @@ test("Mi organización: quitar a una persona pide confirmación y se puede cance
   const row = list.getByRole("listitem").nth(1);
   await row.getByRole("button", { name: "Quitar a revisora.prueba@example.test" }).click();
   await expect(row).toContainText("le retira el acceso a la organización");
+  await expect(row.getByTestId("remove-functions-count")).toHaveText(
+    "Hoy tiene 4 funciones vigentes en 2 expedientes."
+  );
   await row.getByRole("button", { name: "Cancelar" }).click();
   expect(calls.some((c) => c.method === "DELETE")).toBe(false);
   await expect(list.getByRole("listitem")).toHaveCount(2);

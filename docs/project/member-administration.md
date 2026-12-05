@@ -1,4 +1,4 @@
-# Administración de personas y funciones (R1, R2, R3 y U1)
+# Administración de personas y funciones (R1, R2, R3, U1 y U2)
 
 Alcance de la primera entrega: cambiar el rol de una persona y quitarla de la organización, con historial.
 R2 añade invitaciones por enlace. R3 muestra como «Inactiva» la facultad de quien hoy no puede usarla.
@@ -41,3 +41,11 @@ R2 añade invitaciones por enlace. R3 muestra como «Inactiva» la facultad de q
 - En el panel de aceptación de cada versión de Infancia (vista guiada), «Gestionar facultades de la organización» y el identificador técnico se reemplazan por un texto y el botón «Gestionar funciones de este expediente», que lleva al Resumen. Sin ese enlace (usos sin navegación) el panel conserva su formulario anterior.
 - No cambia la compatibilidad entre quien revisa y quien acepta en Infancia (entrega posterior, fase 3a).
 - Pruebas: tres pruebas nuevas y dos ampliadas en `frontend/e2e/connected-navigation.spec.ts` y una nueva en `frontend/e2e/organization-acceptance.spec.ts`.
+
+## Resumen de funciones por persona (U2)
+- Sin migración. Un endpoint de solo lectura, `GET /organizations/members/functions` (requiere `manage_members`: Propietario o Administrador), reúne el **último estado de cada función por persona y evaluación** en las seis tablas donde se registran: `eipd_review_authority_events`, `eipd_decision_authority_events`, `base_fundamento_review_authorities`, `base_fundamento_decision_authorities`, `eipd_child_review_authorities` y `organization_acceptance_authorities` (decisión de Infancia, con su calidad Responsable/Encargado). Cada fila trae persona, tratamiento, evaluación y versión, documento (`eipd`, `base`, `infancia`), función (`revision`, `decision`), estado (`vigente`, `vencida`, `revocada`), vencimiento y calidad. Implementación: `app/services/member_functions.py`; pruebas: `backend/tests/test_api_member_functions.py`.
+- No otorga ni revoca nada y no acredita cumplimiento. «Inactiva» no se guarda: la interfaz lo muestra cuando la función está vigente y la persona hoy es Lector (misma regla que «Funciones de este expediente»).
+- Mi organización → «Personas y funciones»: cada persona tiene un bloque plegable «Funciones en expedientes · …» con una línea por evaluación (tratamiento, versión), sus funciones con estado y el enlace «Abrir expediente» (lleva al Resumen de esa evaluación, en la misma pestaña). Si el servidor no responde, se avisa y no se afirma nada de nadie.
+- Avisos con conteo: al bajar a alguien a Lector («Tenía 4 funciones vigentes en 2 expedientes; quedan inactivas mientras sea Lector.») y al pedir confirmación para quitarla («Hoy tiene … funciones vigentes en … expedientes.»). Cuentan solo las vigentes.
+- Vocabulario unificado en esta pantalla: Rol (Propietario, Administrador, Editor, Lector), Función (Revisión, Decisión, por expediente y documento) y Calidad (Responsable, Encargado).
+- Pruebas de interfaz: tres nuevas y dos ampliadas en `frontend/e2e/connected-navigation.spec.ts`.

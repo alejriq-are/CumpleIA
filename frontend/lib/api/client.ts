@@ -51,6 +51,20 @@ export type OrganizationMemberOut = {
   created_at: string;
 };
 
+// Estado de una función de revisión o decisión de una persona en una evaluación (U2, solo lectura).
+export type MemberFunctionOut = {
+  profile_id: string;
+  treatment_id: string;
+  treatment_name: string;
+  assessment_id: string;
+  assessment_version: number;
+  document: "eipd" | "base" | "infancia";
+  function: "revision" | "decision";
+  state: "vigente" | "vencida" | "revocada";
+  expires_at: string | null;
+  quality: "responsable" | "encargado" | null;
+};
+
 export type MembershipEventOut = {
   id: string;
   action: "role_changed" | "removed";
@@ -474,6 +488,13 @@ export const api = {
         token,
         organizationId,
         method: "DELETE",
+      }),
+
+    // Funciones de revisión y decisión de cada persona en toda la organización (U2).
+    memberFunctions: (token: string, organizationId: string): Promise<MemberFunctionOut[]> =>
+      apiFetch<MemberFunctionOut[]>("/organizations/members/functions", {
+        token,
+        organizationId,
       }),
 
     // Historial de cambios de rol y bajas.

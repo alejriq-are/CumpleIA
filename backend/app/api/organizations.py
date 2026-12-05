@@ -15,7 +15,7 @@ adelante será solo lógica nueva, no una migración que rompa datos.
 
 import uuid
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel, Field
@@ -35,6 +35,7 @@ from app.db.models import (
     UserRole,
 )
 from app.db.session import get_db
+from app.services import member_functions as member_functions_service
 from app.services.authorization import Permission
 
 router = APIRouter(prefix="/organizations", tags=["organizaciones"])
@@ -422,6 +423,36 @@ async def remove_member(
         if code is None:
             raise
         raise _member_error(code) from exc
+
+
+class MemberFunctionOut(BaseModel):
+    """Estado de una función (revisar o decidir) de una persona en una evaluación."""
+
+    profile_id: uuid.UUID
+    treatment_id: uuid.UUID
+    treatment_name: str
+    assessment_id: uuid.UUID
+    assessment_version: int
+    document: Literal["eipd", "base", "infancia"]
+    function: Literal["revision", "decision"]
+    state: Literal["vigente", "vencida", "revocada"]
+    expires_at: datetime | None = None
+    quality: Literal["responsable", "encargado"] | None = None
+
+
+@router.get("/members/functions", response_model=list[MemberFunctionOut])
+async def list_member_functions(
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    current_profile: Profile = Depends(require_permission(Permission.manage_members)),
+    db: AsyncSession = Depends(get_db),
+) -> list[MemberFunctionOut]:
+    """Funciones de revisión y decisión de cada persona en toda la organización (U2).
+
+    Solo lectura y solo para quien administra personas. Devuelve el último estado
+    registrado de cada función; no la revoca ni la otorga, y no acredita cumplimiento.
+    """
+    rows = await member_functions_service.member_functions(db, x_organization_id)
+    return [MemberFunctionOut(**row) for row in rows]
 
 
 @router.get("/members/events", response_model=list[MembershipEventOut])

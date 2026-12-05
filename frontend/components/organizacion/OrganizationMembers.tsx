@@ -5,19 +5,30 @@ import {
   ApiError,
   type InvitationCreated,
   type InvitationOut,
+  type MemberFunctionOut,
   type MembershipEventOut,
   type OrganizationMemberOut,
 } from "@/lib/api/client";
+import {
+  documentNames,
+  functionNames,
+  groupByAssessment,
+  openExpedienteHref,
+  qualityNames,
+  shownState,
+  summarize,
+  summaryText,
+} from "@/lib/organizacion/member-functions";
 import { invitationLink } from "@/lib/invitations/pending";
 import { sessionToken } from "@/lib/auth/session";
 import { roleNames } from "@/components/navigation/SessionIdentity";
 
 // Personas de la organización y su rol. El Propietario gestiona a todas las personas menos a sí
-// mismo; el Administrador gestiona solo Editores y Lectores. Revisar y decidir son facultades
-// distintas del rol y se otorgan por expediente; aquí solo se explica.
+// mismo; el Administrador gestiona solo Editores y Lectores. Revisar y decidir son funciones
+// distintas del rol y se otorgan por expediente; aquí solo se explican y se resumen (solo lectura).
 const roleHelp: Record<string, string> = {
-  owner: "Gestiona la organización y las personas; otorga facultades.",
-  admin: "Gestiona la organización y las personas; otorga facultades.",
+  owner: "Gestiona la organización y las personas; otorga funciones.",
+  admin: "Gestiona la organización y las personas; otorga funciones.",
   editor: "Edita contenido y registra versiones de documentos.",
   viewer: "Solo consulta.",
 };
@@ -66,6 +77,8 @@ export function OrganizationMembers({
 }) {
   const [people, setPeople] = useState<OrganizationMemberOut[] | null>(null);
   const [events, setEvents] = useState<MembershipEventOut[] | null>(null);
+  // null: no se pudo consultar; no se afirma nada sobre las funciones de nadie.
+  const [functions, setFunctions] = useState<MemberFunctionOut[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -84,11 +97,13 @@ export function OrganizationMembers({
 
   const load = useCallback(async () => {
     const token = await sessionToken();
-    const [list, history, invites] = await Promise.all([
+    const [list, history, invites, assigned] = await Promise.all([
       api.organizations.members(token, organizationId),
       api.organizations.memberEvents(token, organizationId).catch(() => []),
       api.organizations.invitations(token, organizationId).catch(() => []),
+      api.organizations.memberFunctions(token, organizationId).catch(() => null),
     ]);
+    setFunctions(Array.isArray(assigned) ? assigned : null);
     setPeople(Array.isArray(list) ? list : []);
     setEvents(Array.isArray(history) ? history : []);
     setInvitations(Array.isArray(invites) ? invites : []);
@@ -200,17 +215,24 @@ export function OrganizationMembers({
       ) : (
         <>
           <p className="text-sm">
-            El rol define qué puede hacer cada persona. Revisar y decidir son facultades aparte: las
-            otorga una persona administradora sobre cada documento, y el rol por sí solo no las
-            incluye.
+            El rol define qué puede hacer cada persona. Revisar y decidir son funciones aparte: las
+            otorga una persona administradora por expediente y documento, y el rol por sí solo no
+            las incluye.
             {currentRole === "admin" &&
               " Como Administrador puedes cambiar el rol de Editores y Lectores; los demás roles los gestiona el Propietario."}
           </p>
+          {functions === null && (
+            <p className="text-sm" data-testid="functions-unavailable">
+              No se pudieron consultar las funciones de cada persona en los expedientes.
+            </p>
+          )}
           <ul className="divide-y rounded border" data-testid="members-list">
             {people.map((p) => {
               const self = p.profile_id === currentProfileId;
               const manageable = !self && canManage(currentRole, p.role);
               const working = busy === p.profile_id;
+              const mine = functions?.filter((f) => f.profile_id === p.profile_id) ?? null;
+              const mineNow = mine ? summarize(mine) : null;
               const shown = feedback?.id === p.profile_id ? feedback : null;
               return (
                 <li key={p.profile_id} className="space-y-2 p-3" data-member={p.profile_id}>
@@ -225,6 +247,53 @@ export function OrganizationMembers({
                     </span>
                     {roleHelp[p.role] ? ` · ${roleHelp[p.role]}` : ""}
                   </p>
+                  {mine && (
+                    <details data-testid="member-functions">
+                      <summary className="cursor-pointer text-sm">
+                        Funciones en expedientes ·{" "}
+                        {mineNow && mineNow.current > 0
+                          ? summaryText(mineNow)
+                          : mine.length > 0
+                            ? "sin funciones vigentes"
+                            : "ninguna"}
+                      </summary>
+                      {mine.length === 0 ? (
+                        <p className="mt-1 text-sm">
+                          No tiene funciones de revisar ni de decidir en ningún expediente.
+                        </p>
+                      ) : (
+                        <ul className="mt-1 space-y-2 text-sm">
+                          {groupByAssessment(mine).map((group) => (
+                            <li key={group[0].assessment_id}>
+                              <p>
+                                <span className="font-medium">{group[0].treatment_name}</span>
+                                {` · Evaluación n.º ${group[0].assessment_version} · `}
+                                <a
+                                  className="underline"
+                                  href={openExpedienteHref(group[0], organizationId)}
+                                  aria-label={`Abrir expediente de ${group[0].treatment_name}, evaluación n.º ${group[0].assessment_version}`}
+                                >
+                                  Abrir expediente
+                                </a>
+                              </p>
+                              <ul className="ml-4 list-disc">
+                                {group.map((f) => (
+                                  <li key={`${f.document}-${f.function}`}>
+                                    {documentNames[f.document]} · {functionNames[f.function]}:{" "}
+                                    {shownState(f, p.role)}
+                                    {f.document === "infancia" &&
+                                      f.function === "decision" &&
+                                      f.quality &&
+                                      ` (calidad: ${qualityNames[f.quality]})`}
+                                  </li>
+                                ))}
+                              </ul>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </details>
+                  )}
                   {manageable && (
                     <div className="flex flex-wrap items-center gap-2">
                       <label className="text-sm">
@@ -245,8 +314,11 @@ export function OrganizationMembers({
                                 role
                               );
                               const base = `${nameOf(p)} ahora es ${roleNames[role] ?? role}.`;
-                              return role === "viewer"
-                                ? `${base} Si tenía facultades de revisar o decidir, quedan inactivas mientras sea Lector.`
+                              if (role !== "viewer") return base;
+                              if (!mineNow)
+                                return `${base} Si tenía funciones de revisar o decidir, quedan inactivas mientras sea Lector.`;
+                              return mineNow.current > 0
+                                ? `${base} Tenía ${summaryText(mineNow)}; quedan inactivas mientras sea Lector.`
                                 : base;
                             });
                           }}
@@ -309,8 +381,16 @@ export function OrganizationMembers({
                   {confirming === p.profile_id && (
                     <p className="text-sm">
                       Quitar a una persona le retira el acceso a la organización. Su cuenta y lo que
-                      ya registró se conservan, y la facultad de revisar o decidir que tenga quedará
-                      inactiva.
+                      ya registró se conservan, y las funciones de revisar o decidir que tenga
+                      quedarán inactivas.
+                      {mineNow && mineNow.current > 0 && (
+                        <>
+                          {" "}
+                          <strong data-testid="remove-functions-count">
+                            Hoy tiene {summaryText(mineNow)}.
+                          </strong>
+                        </>
+                      )}
                     </p>
                   )}
                   {shown && (
