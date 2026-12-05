@@ -311,3 +311,20 @@
   background: white;
   color: #1d4ed8;
 }
+/* P2: el estado bloqueado se enmarca como una tarjeta con aviso visible. */
+.connected-availability-panel {
+  padding: 16px 20px;
+  border: 2px solid #f59e0b;
+  border-radius: 12px;
+  background: #fffbeb;
+}
+.connected-availability-chip {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid #b45309;
+  background: #fff;
+  color: #7c2d12;
+  font-size: 0.8rem;
+  font-weight: 700;
+}

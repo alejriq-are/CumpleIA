@@ -1,6 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
 import { rm } from "node:fs/promises";
 import { buildConnectedHarness } from "./helpers/connected-harness";
+const determinationText: Record<string, string> = {
+  pendiente: "Pendiente de analizar",
+  corresponde: "Corresponde",
+  no_corresponde: "No corresponde",
+  informacion_insuficiente: "Información insuficiente",
+};
 const api = process.env.CUMPLEIA_UI_API;
 const org = process.env.CUMPLEIA_UI_ORG ?? "";
 const tid = process.env.CUMPLEIA_UI_TREATMENT ?? "";
@@ -73,14 +79,16 @@ test("navegación real API/PostgreSQL: guardar, recargar y recuperar contexto y 
     main.getByRole("heading", { name: "Determinar aplicabilidad", exact: true })
   ).toBeVisible();
   await main
-    .getByLabel("¿Corresponde documentar EIPD?", { exact: true })
-    .selectOption("corresponde");
+    .getByRole("radiogroup", { name: "¿Corresponde documentar EIPD?" })
+    .getByLabel(determinationText["corresponde"], { exact: true })
+    .check();
   await main
     .getByLabel("Fundamento sobre EIPD", { exact: true })
     .fill("[FICTICIA] Determinación integrada");
   await main
-    .getByLabel("¿Corresponde documentar infancia y adolescencia?", { exact: true })
-    .selectOption("corresponde");
+    .getByRole("radiogroup", { name: "¿Corresponde documentar infancia y adolescencia?" })
+    .getByLabel(determinationText["corresponde"], { exact: true })
+    .check();
   await main
     .getByLabel("Fundamento sobre infancia y adolescencia", { exact: true })
     .fill("[FICTICIA] Alcance con menores");
