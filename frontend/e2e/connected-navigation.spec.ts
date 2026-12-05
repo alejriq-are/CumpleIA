@@ -2129,6 +2129,9 @@ test("P4 Historial muestra la línea de tiempo, agrupada por día y con filtros"
   await expect(events.nth(1)).toContainText("Versión 2 registrada");
   await expect(events.nth(1)).toContainText("Motivo de prueba");
   const filter = main(page).getByRole("radiogroup", { name: "Filtrar la línea de tiempo" });
+  // R1: el filtro activo se lee (texto blanco sobre azul, no el azul oscuro de las etiquetas).
+  const active = filter.getByText("Todo", { exact: true });
+  await expect(active).toHaveCSS("color", "rgb(255, 255, 255)");
   await filter.getByText("Decisiones", { exact: true }).click();
   await expect(
     main(page).getByText("No hay registros para este filtro en la evaluación.")

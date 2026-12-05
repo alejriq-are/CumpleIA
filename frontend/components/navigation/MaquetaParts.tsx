@@ -44,7 +44,7 @@ export function MaquetaRibbon() {
   return (
     <div
       data-testid="maqueta-ribbon"
-      className="pointer-events-none sticky bottom-0 z-10 mt-6 border-t-4 border-amber-500 bg-amber-100 px-4 py-2 text-sm font-semibold text-amber-950"
+      className="pointer-events-none sticky bottom-0 z-10 mt-6 border-t-4 border-amber-500 bg-amber-100 px-4 py-1 text-sm leading-snug font-semibold text-amber-950"
     >
       MAQUETA · no guarda datos · contenido ficticio y por verificar
     </div>
