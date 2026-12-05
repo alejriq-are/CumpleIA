@@ -14,6 +14,8 @@ import { TreatmentGeneralForm } from "@/components/rat/TreatmentGeneralForm";
 import { LicitudWorkspace, sessionToken } from "@/components/licitud/LicitudWorkspace";
 import { OrganizacionForm } from "@/components/organizacion/OrganizacionForm";
 import { MainModules } from "./PrototypeMenus";
+import { PoliciesPreview } from "./PoliciesPreview";
+import { EvidencePreview } from "./EvidencePreview";
 import { ConnectedPendingSummary } from "./ConnectedPendingSummary";
 import type { WorkUnit } from "./work-units";
 import { PrototypeDrawer } from "./PrototypeDrawer";
@@ -491,103 +493,118 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
   const infanciaReason = availabilityReason(selected, readState, "infancia");
   const diagnosticItems = diagnosticSections[location.organizationId] ?? [];
   const groups: Group[] =
-    location.module === "rat"
+    location.module === "documentos" || location.module === "evidencia"
       ? [
           {
-            label: "Inventario",
-            items: [
-              { id: "catalogo", label: connectedDestinations.rat.catalogo },
-              { id: "nuevo", label: connectedDestinations.rat.nuevo },
-            ],
+            label: "Maqueta",
+            items: Object.entries(connectedDestinations[location.module]).map(([id, label]) => ({
+              id,
+              label,
+            })),
           },
-          ...(location.treatmentId
-            ? [
-                {
-                  label: "Actividad de tratamiento",
-                  items: ratSections.map(([id, label]) => ({ id, label })),
-                },
-              ]
-            : []),
         ]
-      : location.module === "diagnostico"
+      : location.module === "rat"
         ? [
             {
-              label: "Cuestionario",
-              items: diagnosticItems.length
-                ? diagnosticItems
-                : [{ id: "cuestionario", label: connectedDestinations.diagnostico.cuestionario }],
+              label: "Inventario",
+              items: [
+                { id: "catalogo", label: connectedDestinations.rat.catalogo },
+                { id: "nuevo", label: connectedDestinations.rat.nuevo },
+              ],
             },
-            {
-              label: "Resultados e informe",
-              items: [{ id: "resultados", label: connectedDestinations.diagnostico.resultados }],
-            },
+            ...(location.treatmentId
+              ? [
+                  {
+                    label: "Actividad de tratamiento",
+                    items: ratSections.map(([id, label]) => ({ id, label })),
+                  },
+                ]
+              : []),
           ]
-        : location.module === "licitud"
+        : location.module === "diagnostico"
           ? [
-              ...(location.assessmentId
-                ? [
-                    {
-                      label: "Resumen",
-                      items: [{ id: "resumen", label: connectedDestinations.licitud.resumen }],
-                    },
-                  ]
-                : []),
               {
-                label: "Preparar",
-                progress: location.assessmentId ? progress[contextKey(location)] : null,
-                items: [
-                  { id: "catalogo", label: connectedDestinations.licitud.catalogo },
-                  ...(location.assessmentId
-                    ? [
-                        { id: "aplicabilidad", label: connectedDestinations.licitud.aplicabilidad },
-                        { id: "alcance", label: connectedDestinations.licitud.alcance },
-                        { id: "base", label: connectedDestinations.licitud.base },
-                        { id: "anexos", label: connectedDestinations.licitud.anexos },
-                      ]
-                    : []),
-                ],
+                label: "Cuestionario",
+                items: diagnosticItems.length
+                  ? diagnosticItems
+                  : [{ id: "cuestionario", label: connectedDestinations.diagnostico.cuestionario }],
               },
-              ...(location.assessmentId
-                ? [
-                    {
-                      label: "Completar EIPD",
-                      availabilityLabel: "Completar EIPD · Bloqueada",
-                      reason: eipdReason,
-                      items: eipdReason
-                        ? []
-                        : eipdSections.map((label, step) => ({ id: "eipd", label, step })),
-                    },
-                    {
-                      label: "Infancia y adolescencia",
-                      availabilityLabel: "Infancia y adolescencia · Bloqueada",
-                      reason: infanciaReason,
-                      items: infanciaReason
-                        ? []
-                        : [
-                            { id: "infancia", label: connectedDestinations.licitud.infancia },
-                            { id: "preparar", label: connectedDestinations.licitud.preparar },
-                          ],
-                    },
-                  ]
-                : []),
-              ...(location.assessmentId
-                ? [
-                    {
-                      label: connectedDestinations.licitud.revisar,
-                      items: savedDocumentSections.map((label, step) => ({
-                        id: "revisar",
-                        label,
-                        step,
-                      })),
-                    },
-                    {
-                      label: "Historial y descargas",
-                      items: [{ id: "historial", label: connectedDestinations.licitud.historial }],
-                    },
-                  ]
-                : []),
+              {
+                label: "Resultados e informe",
+                items: [{ id: "resultados", label: connectedDestinations.diagnostico.resultados }],
+              },
             ]
-          : [];
+          : location.module === "licitud"
+            ? [
+                ...(location.assessmentId
+                  ? [
+                      {
+                        label: "Resumen",
+                        items: [{ id: "resumen", label: connectedDestinations.licitud.resumen }],
+                      },
+                    ]
+                  : []),
+                {
+                  label: "Preparar",
+                  progress: location.assessmentId ? progress[contextKey(location)] : null,
+                  items: [
+                    { id: "catalogo", label: connectedDestinations.licitud.catalogo },
+                    ...(location.assessmentId
+                      ? [
+                          {
+                            id: "aplicabilidad",
+                            label: connectedDestinations.licitud.aplicabilidad,
+                          },
+                          { id: "alcance", label: connectedDestinations.licitud.alcance },
+                          { id: "base", label: connectedDestinations.licitud.base },
+                          { id: "anexos", label: connectedDestinations.licitud.anexos },
+                        ]
+                      : []),
+                  ],
+                },
+                ...(location.assessmentId
+                  ? [
+                      {
+                        label: "Completar EIPD",
+                        availabilityLabel: "Completar EIPD · Bloqueada",
+                        reason: eipdReason,
+                        items: eipdReason
+                          ? []
+                          : eipdSections.map((label, step) => ({ id: "eipd", label, step })),
+                      },
+                      {
+                        label: "Infancia y adolescencia",
+                        availabilityLabel: "Infancia y adolescencia · Bloqueada",
+                        reason: infanciaReason,
+                        items: infanciaReason
+                          ? []
+                          : [
+                              { id: "infancia", label: connectedDestinations.licitud.infancia },
+                              { id: "preparar", label: connectedDestinations.licitud.preparar },
+                            ],
+                      },
+                    ]
+                  : []),
+                ...(location.assessmentId
+                  ? [
+                      {
+                        label: connectedDestinations.licitud.revisar,
+                        items: savedDocumentSections.map((label, step) => ({
+                          id: "revisar",
+                          label,
+                          step,
+                        })),
+                      },
+                      {
+                        label: "Historial y descargas",
+                        items: [
+                          { id: "historial", label: connectedDestinations.licitud.historial },
+                        ],
+                      },
+                    ]
+                  : []),
+              ]
+            : [];
   function changeModule(module: ModuleId) {
     const remembered = rememberedLocations.current[memoryKey({ ...location, module })];
     go(
@@ -603,7 +620,9 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
               ? "catalogo"
               : module === "diagnostico"
                 ? "cuestionario"
-                : "resumen",
+                : module === "documentos"
+                  ? "referencias"
+                  : "resumen",
         step: 0,
       }
     );
@@ -784,6 +803,7 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
         <MainModules
           module={location.module}
           navigationLabel="Módulos del espacio de trabajo"
+          previews
           drawerId="connected-menu-panel"
           go={changeModule}
           expanded={menu}
@@ -1046,16 +1066,24 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                     .map((v) => (
                       <div key={v.id} className="rounded-xl border bg-white">
                         <button
-                          aria-disabled={v.upcoming || undefined}
+                          aria-disabled={(v.upcoming && !v.preview) || undefined}
                           className="w-full rounded-xl p-5 text-left"
                           onClick={() =>
-                            v.upcoming ? setNotice(`${v.title}: próximamente.`) : changeModule(v.id)
+                            v.upcoming && !v.preview
+                              ? setNotice(`${v.title}: próximamente.`)
+                              : changeModule(v.id)
                           }
                         >
                           <strong>{v.title}</strong>
-                          <p>{v.upcoming ? "Próximamente" : "Abrir módulo →"}</p>
+                          <p>
+                            {v.preview
+                              ? "Ver maqueta →"
+                              : v.upcoming
+                                ? "Próximamente"
+                                : "Abrir módulo →"}
+                          </p>
                         </button>
-                        {v.upcoming && notice === `${v.title}: próximamente.` && (
+                        {v.upcoming && !v.preview && notice === `${v.title}: próximamente.` && (
                           <p
                             role="status"
                             className="mx-5 mb-5 rounded border border-blue-200 bg-blue-50 p-3 text-sm"
@@ -1224,6 +1252,8 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                       )}
                     </>
                   )}
+                  {v.module === "documentos" && <PoliciesPreview section={v.section} />}
+                  {v.module === "evidencia" && <EvidencePreview section={v.section} />}
                   {v.module === "organizacion" && (
                     <FooterActionsProvider>
                       {organizationReadOnly && (

@@ -26,6 +26,18 @@ export const connectedDestinations = {
     revisar: "Documentos guardados",
     historial: "Historial y descargas",
   },
+  documentos: {
+    referencias: "Referencias normativas",
+    plantillas: "Plantillas",
+    politicas: "Mis políticas",
+    historial: "Historial y descargas",
+  },
+  evidencia: {
+    resumen: "Resumen",
+    evidencias: "Evidencias",
+    paquetes: "Paquetes de exportación",
+    bitacora: "Bitácora e integridad",
+  },
 } as const;
 
 export const savedDocumentSections = [

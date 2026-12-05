@@ -16,6 +16,8 @@ Este directorio contiene la documentación técnica, funcional y de arquitectura
 
 \- \[Módulos y roadmap](project/modules-roadmap.md)
 
+\- \[Maqueta de Políticas y Evidencias (M1/M2)](project/maqueta-politicas-evidencias.md)
+
 \- \[Riesgos y pendientes](project/risks-open-items.md)
 
 

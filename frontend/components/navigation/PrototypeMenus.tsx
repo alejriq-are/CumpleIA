@@ -75,7 +75,10 @@ export function MainModules({
   navigationLabel = "Módulos de la maqueta",
   drawerId,
   account,
+  previews = false,
 }: {
+  /** Espacio conectado: los módulos con `preview` se abren como maqueta de solo lectura. */
+  previews?: boolean;
   /** Persona y rol de la sesión, al pie del menú. Solo informativo: no concede permisos. */
   account?: { name: string; role?: string };
   navigationLabel?: string;
@@ -124,46 +127,54 @@ export function MainModules({
             <h2>{group.title}</h2>
             {modules
               .filter((item) => group.ids.includes(item.id))
-              .map((item) => (
-                <Fragment key={item.id}>
-                  <button
-                    title={item.title}
-                    aria-label={item.title + (item.upcoming ? " · Próximamente" : "")}
-                    aria-disabled={item.upcoming || undefined}
-                    aria-current={item.id === module ? "page" : undefined}
-                    onClick={(event) => {
-                      if (item.upcoming) {
-                        const message = `${item.title}: próximamente. Aún no está disponible.`;
-                        setNoticeTop(
-                          Math.min(
-                            event.currentTarget.getBoundingClientRect().top,
-                            window.innerHeight - 150
-                          )
-                        );
-                        setUnavailable(message);
-                        return;
+              .map((source) => {
+                const maqueta = previews && !!source.preview;
+                const item = maqueta ? { ...source, upcoming: undefined } : source;
+                return (
+                  <Fragment key={item.id}>
+                    <button
+                      title={item.title}
+                      aria-label={
+                        item.title +
+                        (item.upcoming ? " · Próximamente" : maqueta ? " · Maqueta" : "")
                       }
-                      setExpanded(false);
-                      go(item.id);
-                    }}
-                  >
-                    <Icon index={modules.indexOf(item)} />
-                    <span className="prototype-rail-label">
-                      {item.title}
-                      {item.upcoming && <small>Próximamente</small>}
-                    </span>
-                  </button>
-                  {item.upcoming && unavailable.startsWith(`${item.title}:`) && (
-                    <p
-                      role="status"
-                      style={{ "--prototype-notice-top": `${noticeTop}px` } as CSSProperties}
-                      className="prototype-unavailable mx-2 mb-2 break-words rounded border border-blue-300 bg-blue-950 p-2 text-xs text-white"
+                      aria-disabled={item.upcoming || undefined}
+                      aria-current={item.id === module ? "page" : undefined}
+                      onClick={(event) => {
+                        if (item.upcoming) {
+                          const message = `${item.title}: próximamente. Aún no está disponible.`;
+                          setNoticeTop(
+                            Math.min(
+                              event.currentTarget.getBoundingClientRect().top,
+                              window.innerHeight - 150
+                            )
+                          );
+                          setUnavailable(message);
+                          return;
+                        }
+                        setExpanded(false);
+                        go(item.id);
+                      }}
                     >
-                      {unavailable} Elige otro módulo para continuar.
-                    </p>
-                  )}
-                </Fragment>
-              ))}
+                      <Icon index={modules.indexOf(source)} />
+                      <span className="prototype-rail-label">
+                        {item.title}
+                        {item.upcoming && <small>Próximamente</small>}
+                        {maqueta && <small>Maqueta</small>}
+                      </span>
+                    </button>
+                    {item.upcoming && unavailable.startsWith(`${item.title}:`) && (
+                      <p
+                        role="status"
+                        style={{ "--prototype-notice-top": `${noticeTop}px` } as CSSProperties}
+                        className="prototype-unavailable mx-2 mb-2 break-words rounded border border-blue-300 bg-blue-950 p-2 text-xs text-white"
+                      >
+                        {unavailable} Elige otro módulo para continuar.
+                      </p>
+                    )}
+                  </Fragment>
+                );
+              })}
           </div>
         ))}
       </nav>

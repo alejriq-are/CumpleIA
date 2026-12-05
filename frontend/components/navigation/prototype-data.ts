@@ -16,6 +16,8 @@ export const modules: {
   short: string;
   description: string;
   upcoming?: boolean;
+  /** En el espacio conectado se abre como vista previa de solo lectura («Maqueta»). */
+  preview?: boolean;
 }[] = [
   {
     id: "panel",
@@ -47,6 +49,7 @@ export const modules: {
     short: "Políticas y referencias normativas",
     description: "Módulo próximamente disponible.",
     upcoming: true,
+    preview: true,
   },
   {
     id: "evidencia",
@@ -54,6 +57,7 @@ export const modules: {
     short: "Evidencia",
     description: "Módulo próximamente disponible.",
     upcoming: true,
+    preview: true,
   },
   {
     id: "organizacion",
