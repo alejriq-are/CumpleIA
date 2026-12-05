@@ -5,6 +5,12 @@ import { buildConnectedHarness } from "./helpers/connected-harness";
 let directory: string, script: string, css: string;
 let viewerHarness: Awaited<ReturnType<typeof buildConnectedHarness>>;
 let editorHarness: Awaited<ReturnType<typeof buildConnectedHarness>>;
+const determinationText: Record<string, string> = {
+  pendiente: "Pendiente de analizar",
+  corresponde: "Corresponde",
+  no_corresponde: "No corresponde",
+  informacion_insuficiente: "Información insuficiente",
+};
 const org = "a0000000-0000-0000-0000-000000000001";
 const tid = "a0000000-0000-0000-0000-000000000002";
 const aid = "a0000000-0000-0000-0000-000000000003";
@@ -687,8 +693,9 @@ async function legal(page: Page) {
 }
 async function enable(page: Page) {
   await main(page)
-    .getByLabel("¿Corresponde documentar EIPD?", { exact: true })
-    .selectOption("corresponde");
+    .getByRole("radiogroup", { name: "¿Corresponde documentar EIPD?" })
+    .getByLabel(determinationText["corresponde"], { exact: true })
+    .check();
   await main(page)
     .getByLabel("Fundamento sobre EIPD", { exact: true })
     .fill("[FICTICIA] Revisión manual");
@@ -760,9 +767,11 @@ test("aplicabilidad guardada, aislamiento, enlaces y reapertura desde servidor",
     "[FICTICIA] Fundamento inicial"
   );
   await section(page, "Determinar aplicabilidad");
-  await expect(main(page).getByLabel("¿Corresponde documentar EIPD?", { exact: true })).toHaveValue(
-    "corresponde"
-  );
+  await expect(
+    main(page)
+      .getByRole("radiogroup", { name: "¿Corresponde documentar EIPD?" })
+      .getByLabel("Corresponde", { exact: true })
+  ).toBeChecked();
   expect(
     calls
       .filter((v) => v.path.endsWith("/applicability") && v.method === "POST")
@@ -2121,8 +2130,9 @@ test("la barra guarda sin avanzar y avisa por qué no puede guardar la determina
   const save = bar.getByRole("button", { name: "Guardar", exact: true });
   await expect(save).toBeDisabled();
   await main(page)
-    .getByLabel("¿Corresponde documentar EIPD?", { exact: true })
-    .selectOption("corresponde");
+    .getByRole("radiogroup", { name: "¿Corresponde documentar EIPD?" })
+    .getByLabel(determinationText["corresponde"], { exact: true })
+    .check();
   await main(page)
     .getByLabel("Fundamento sobre EIPD", { exact: true })
     .fill("[FICTICIA] Desde la barra");
@@ -2172,8 +2182,9 @@ test("aviso de determinación guardada tiene contraste alto a 1440px", async ({ 
   await page.setViewportSize({ width: 1440, height: 900 });
   await legal(page);
   await main(page)
-    .getByLabel("¿Corresponde documentar EIPD?", { exact: true })
-    .selectOption("corresponde");
+    .getByRole("radiogroup", { name: "¿Corresponde documentar EIPD?" })
+    .getByLabel(determinationText["corresponde"], { exact: true })
+    .check();
   await main(page).getByLabel("Fundamento sobre EIPD", { exact: true }).fill("[FICTICIA] x");
   await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
   await page.getByTestId("step-save").click();
@@ -2267,8 +2278,9 @@ test("conflicto conserva determinación pendiente y no habilita menú", async ({
   await legal(page);
   mode = "conflict";
   await main(page)
-    .getByLabel("¿Corresponde documentar EIPD?", { exact: true })
-    .selectOption("corresponde");
+    .getByRole("radiogroup", { name: "¿Corresponde documentar EIPD?" })
+    .getByLabel(determinationText["corresponde"], { exact: true })
+    .check();
   await main(page)
     .getByLabel("Fundamento sobre EIPD", { exact: true })
     .fill("[FICTICIA] No sobrescribir");
@@ -2669,8 +2681,9 @@ test("Guardar determinación explica requisitos faltantes y los actualiza sin es
     main(page).getByText(/Para guardar, completa:.*declaración de datos ficticios/)
   ).toBeVisible();
   await main(page)
-    .getByLabel("¿Corresponde documentar EIPD?", { exact: true })
-    .selectOption("corresponde");
+    .getByRole("radiogroup", { name: "¿Corresponde documentar EIPD?" })
+    .getByLabel(determinationText["corresponde"], { exact: true })
+    .check();
   await expect(save).toHaveAccessibleDescription(/fundamento sobre EIPD/);
   await save.scrollIntoViewIfNeeded();
   await expect(save).toHaveText("Guardar");
@@ -2689,8 +2702,9 @@ test("Guardar determinación explica requisitos faltantes y los actualiza sin es
   await expect(save).toBeEnabled();
   await expect(main(page).getByText(/Requisitos completos/)).toBeVisible();
   await main(page)
-    .getByLabel("¿Corresponde documentar infancia y adolescencia?", { exact: true })
-    .selectOption("informacion_insuficiente");
+    .getByRole("radiogroup", { name: "¿Corresponde documentar infancia y adolescencia?" })
+    .getByLabel(determinationText["informacion_insuficiente"], { exact: true })
+    .check();
   await expect(save).toBeDisabled();
   await expect(save).toHaveAccessibleDescription(/fundamento sobre infancia y adolescencia/);
   await main(page)
@@ -2852,8 +2866,9 @@ for (const state of ["pendiente", "corresponde", "no_corresponde", "informacion_
     await expect(availability(page)).toContainText("Sin determinación guardada");
     for (const topic of ["EIPD", "infancia y adolescencia"]) {
       await main(page)
-        .getByLabel(`¿Corresponde documentar ${topic}?`, { exact: true })
-        .selectOption(state);
+        .getByRole("radiogroup", { name: `¿Corresponde documentar ${topic}?` })
+        .getByLabel(determinationText[state], { exact: true })
+        .check();
       if (state !== "pendiente")
         await main(page)
           .getByLabel(`Fundamento sobre ${topic}`, { exact: true })
@@ -2878,8 +2893,9 @@ for (const state of ["pendiente", "corresponde", "no_corresponde", "informacion_
     }
     if (state === "corresponde") {
       await main(page)
-        .getByLabel("¿Corresponde documentar EIPD?", { exact: true })
-        .selectOption("no_corresponde");
+        .getByRole("radiogroup", { name: "¿Corresponde documentar EIPD?" })
+        .getByLabel(determinationText["no_corresponde"], { exact: true })
+        .check();
       await availability(page).getByRole("button", { name: "Completar EIPD", exact: true }).click();
       await expect(page).toHaveURL(/\/licitud\/eipd\?/);
     } else {
@@ -3195,8 +3211,9 @@ test("lote 5: fallo de guardado conserva ambos temas sin confirmación falsa", a
   await enable(page);
   for (const topic of ["EIPD", "infancia y adolescencia"]) {
     await main(page)
-      .getByLabel(`¿Corresponde documentar ${topic}?`, { exact: true })
-      .selectOption("informacion_insuficiente");
+      .getByRole("radiogroup", { name: `¿Corresponde documentar ${topic}?` })
+      .getByLabel(determinationText["informacion_insuficiente"], { exact: true })
+      .check();
     await main(page)
       .getByLabel(`Fundamento sobre ${topic}`, { exact: true })
       .fill(`[FICTICIA] Pendiente ${topic}`);
@@ -3549,8 +3566,9 @@ test("6B disponibilidad de cada tema depende de lo guardado y no del borrador", 
   const header = page.locator("header");
   const eipdGroup = header.locator(".connected-section-tabs");
   await main(page)
-    .getByLabel("¿Corresponde documentar infancia y adolescencia?", { exact: true })
-    .selectOption("corresponde");
+    .getByRole("radiogroup", { name: "¿Corresponde documentar infancia y adolescencia?" })
+    .getByLabel(determinationText["corresponde"], { exact: true })
+    .check();
   await main(page)
     .getByLabel("Fundamento sobre infancia y adolescencia", { exact: true })
     .fill("[FICTICIA] Sin guardar");
@@ -3580,6 +3598,28 @@ test("6B disponibilidad de cada tema depende de lo guardado y no del borrador", 
   expect(calls.filter((call) => call.method !== "GET")).toEqual([]);
 });
 
+test("P2 Determinar aplicabilidad: «Efecto» explica cada respuesta y lo bloqueado va enmarcado", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legal(page);
+  const eipd = main(page).getByRole("radiogroup", { name: "¿Corresponde documentar EIPD?" });
+  const effect = main(page).getByTestId("determination-effect").first();
+  await eipd.getByLabel("Corresponde", { exact: true }).check();
+  await expect(effect).toContainText("Al guardar, se habilita Completar EIPD.");
+  await eipd.getByLabel("No corresponde", { exact: true }).check();
+  await expect(effect).toContainText("queda bloqueada; los documentos anteriores se conservan");
+  await eipd.getByLabel("Pendiente de analizar", { exact: true }).check();
+  await expect(effect).toContainText("queda bloqueada hasta que decidas");
+  // El estado va después de las tarjetas, y lo bloqueado se enmarca con un aviso visible.
+  const status = main(page).getByRole("heading", { name: "Estado de Preparar", exact: true });
+  await expect(status).toBeVisible();
+  await stageTab(page, "Completar EIPD · Bloqueada").click();
+  const panel = main(page).getByTestId("availability-panel");
+  await expect(panel).toContainText("Bloqueada hasta determinar la aplicabilidad");
+  expect(calls.some((v) => v.method !== "GET")).toBe(false);
+  expect(errors).toEqual([]);
+});
 test("6B cargar y fallar la consulta no se presentan como No corresponde", async ({ page }) => {
   determinations[aid] = serverDetermination(1);
   await legal(page);
@@ -4503,8 +4543,9 @@ test("9A dos evaluaciones mantienen dos borradores EIPD con identidad separada",
   await section(page, "Determinar aplicabilidad");
   const active = page.locator("[data-work-pane]:visible");
   await active
-    .getByLabel("¿Corresponde documentar EIPD?", { exact: true })
-    .selectOption("corresponde");
+    .getByRole("radiogroup", { name: "¿Corresponde documentar EIPD?" })
+    .getByLabel(determinationText["corresponde"], { exact: true })
+    .check();
   await active
     .getByLabel("Fundamento sobre EIPD", { exact: true })
     .fill("[FICTICIA] Segunda determinación");
@@ -4593,8 +4634,9 @@ test("9A preparación temporal e infancia se cuentan separadas sin registrar ver
   mode = "9a-child";
   await legal(page);
   await main(page)
-    .getByLabel("¿Corresponde documentar infancia y adolescencia?", { exact: true })
-    .selectOption("corresponde");
+    .getByRole("radiogroup", { name: "¿Corresponde documentar infancia y adolescencia?" })
+    .getByLabel(determinationText["corresponde"], { exact: true })
+    .check();
   await main(page)
     .getByLabel("Fundamento sobre infancia y adolescencia", { exact: true })
     .fill("[FICTICIA] Alcance mixto de prueba");
@@ -4672,8 +4714,9 @@ test("D3 cada pendiente dice qué hacer y se pueden descartar con confirmación"
   mode = "9a-child";
   await legal(page);
   await main(page)
-    .getByLabel("¿Corresponde documentar infancia y adolescencia?", { exact: true })
-    .selectOption("corresponde");
+    .getByRole("radiogroup", { name: "¿Corresponde documentar infancia y adolescencia?" })
+    .getByLabel(determinationText["corresponde"], { exact: true })
+    .check();
   await main(page)
     .getByLabel("Fundamento sobre infancia y adolescencia", { exact: true })
     .fill("[FICTICIA] Alcance mixto D3");
@@ -4790,8 +4833,9 @@ async function twoEipdDrafts(page: Page) {
   await section(page, "Determinar aplicabilidad");
   const active = page.locator("[data-work-pane]:visible");
   await active
-    .getByLabel("¿Corresponde documentar EIPD?", { exact: true })
-    .selectOption("corresponde");
+    .getByRole("radiogroup", { name: "¿Corresponde documentar EIPD?" })
+    .getByLabel(determinationText["corresponde"], { exact: true })
+    .check();
   await active
     .getByLabel("Fundamento sobre EIPD", { exact: true })
     .fill("[FICTICIA] Segunda determinación");
@@ -5051,8 +5095,9 @@ test("9B preparación temporal bloqueada se conserva y se recupera al habilitar 
   mode = "9a-child";
   await legal(page);
   await main(page)
-    .getByLabel("¿Corresponde documentar infancia y adolescencia?", { exact: true })
-    .selectOption("corresponde");
+    .getByRole("radiogroup", { name: "¿Corresponde documentar infancia y adolescencia?" })
+    .getByLabel(determinationText["corresponde"], { exact: true })
+    .check();
   await main(page)
     .getByLabel("Fundamento sobre infancia y adolescencia", { exact: true })
     .fill("[FICTICIA] Infancia 9B");

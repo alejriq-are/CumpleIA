@@ -22,6 +22,15 @@ export const determinationLabels = {
   informacion_insuficiente: "Información insuficiente",
 };
 const registrationDate = formatRegistered;
+// Qué ocurre con el acceso al guardar la respuesta elegida (los documentos anteriores siempre se conservan).
+function determinationEffect(access: string, state: Determination["state"]) {
+  if (state === "corresponde") return `Al guardar, se habilita ${access}.`;
+  if (state === "no_corresponde")
+    return `Al guardar, ${access} queda bloqueada; los documentos anteriores se conservan.`;
+  if (state === "informacion_insuficiente")
+    return `Al guardar, ${access} queda bloqueada hasta contar con la información necesaria.`;
+  return `Al guardar, ${access} queda bloqueada hasta que decidas.`;
+}
 export function ConnectedApplicability({
   organizationId,
   treatmentId,
@@ -240,6 +249,109 @@ export function ConnectedApplicability({
           anteriores se conservan.
         </p>
       )}
+      <div className="rounded border border-blue-200 bg-blue-50 p-4">
+        <p>
+          Si el tratamiento ahora incluye adultos y menores, revisa el RAT y el alcance asociado
+          antes de guardar esta determinación. Incorporar menores no determina por sí solo una EIPD.
+        </p>
+        <button
+          type="button"
+          className="mt-2 rounded border border-blue-400 bg-white px-3 py-2 font-semibold text-blue-800"
+          onClick={() => onOpen("alcance")}
+        >
+          Revisar o actualizar alcance del RAT asociado
+        </button>
+      </div>
+      {(
+        [
+          ["EIPD", eipd, setEipd, "Completar EIPD"],
+          ["infancia y adolescencia", infancia, setInfancia, "Infancia y adolescencia"],
+        ] as const
+      ).map(([label, value, set, access]) => (
+        <fieldset
+          key={label}
+          aria-describedby={editingHelp ? editingHelpId : undefined}
+          disabled={readOnly || saved?.editable === false || busy || loading || !saved}
+          className="space-y-3 rounded-lg border-2 border-slate-300 bg-white p-4"
+        >
+          <legend className="px-1 text-lg font-bold">{label}</legend>
+          <div
+            role="radiogroup"
+            aria-label={`¿Corresponde documentar ${label}?`}
+            aria-describedby={editingHelp ? editingHelpId : undefined}
+            className="flex flex-wrap gap-2"
+          >
+            {Object.entries(determinationLabels).map(([key, text]) => (
+              <label
+                key={key}
+                className={`relative cursor-pointer rounded border px-3 py-2 text-sm font-semibold focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-700 ${
+                  value.state === key
+                    ? "border-blue-800 bg-blue-800 text-white"
+                    : "border-slate-400 bg-white text-slate-900 hover:bg-slate-50"
+                }`}
+              >
+                <input
+                  type="radio"
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                  name={`${id}-${label}`}
+                  value={key}
+                  checked={value.state === key}
+                  onChange={() => {
+                    set({ ...value, state: key as Determination["state"] });
+                    setNotice("");
+                    setQueryNotice("");
+                  }}
+                />
+                {text}
+              </label>
+            ))}
+          </div>
+          <label className="block">
+            Fundamento sobre {label}
+            <textarea
+              aria-label={`Fundamento sobre ${label}`}
+              aria-describedby={editingHelp ? editingHelpId : undefined}
+              className="mt-2 block w-full rounded border p-3"
+              rows={4}
+              value={value.reason}
+              onChange={(e) => {
+                set({ ...value, reason: e.target.value });
+                setNotice("");
+                setQueryNotice("");
+              }}
+            />
+          </label>
+          <p className="rounded bg-slate-100 p-2 text-sm" data-testid="determination-effect">
+            <span className="mr-2 rounded-full border border-slate-400 bg-white px-2 py-0.5 font-semibold">
+              Efecto
+            </span>
+            {determinationEffect(access, value.state)}
+          </p>
+        </fieldset>
+      ))}
+      <p>
+        Contrasta infancia con el alcance del RAT. La presencia de menores no determina por sí sola
+        la necesidad de una EIPD. Cambiar esta determinación conserva documentos y revisiones
+        previos.
+      </p>
+      {dirty && (
+        <p className="rounded bg-amber-50 p-3">
+          Cambios sin guardar. Se conservan al navegar durante esta visita.
+        </p>
+      )}
+      {!fictionShared && (
+        <label className="flex gap-3">
+          <input
+            type="checkbox"
+            aria-describedby={saveDescriptionId}
+            checked={fiction}
+            onChange={(e) => setFiction(e.target.checked)}
+            disabled={readOnly || busy}
+          />
+          Declaro que esta prueba utiliza únicamente datos ficticios.
+        </label>
+      )}
+      <h3 className="pt-2 text-lg font-bold">Estado de Preparar</h3>
       {saved && (
         <section
           aria-label="Estado guardado y borrador de aplicabilidad"
@@ -345,129 +457,6 @@ export function ConnectedApplicability({
           })}
         </section>
       )}
-      <div className="rounded border border-blue-200 bg-blue-50 p-4">
-        <p>
-          Si el tratamiento ahora incluye adultos y menores, revisa el RAT y el alcance asociado
-          antes de guardar esta determinación. Incorporar menores no determina por sí solo una EIPD.
-        </p>
-        <button
-          type="button"
-          className="mt-2 rounded border border-blue-400 bg-white px-3 py-2 font-semibold text-blue-800"
-          onClick={() => onOpen("alcance")}
-        >
-          Revisar o actualizar alcance del RAT asociado
-        </button>
-      </div>
-      {(
-        [
-          ["EIPD", eipd, setEipd],
-          ["infancia y adolescencia", infancia, setInfancia],
-        ] as const
-      ).map(([label, value, set]) => (
-        <fieldset
-          key={label}
-          aria-describedby={editingHelp ? editingHelpId : undefined}
-          disabled={readOnly || saved?.editable === false || busy || loading || !saved}
-          className="space-y-3 rounded-lg border p-4"
-        >
-          <legend className="font-bold">{label}</legend>
-          <label className="block">
-            ¿Corresponde documentar {label}?
-            <select
-              aria-label={`¿Corresponde documentar ${label}?`}
-              aria-describedby={editingHelp ? editingHelpId : undefined}
-              className="mt-2 block w-full rounded border p-3"
-              value={value.state}
-              onChange={(e) => {
-                set({ ...value, state: e.target.value as Determination["state"] });
-                setNotice("");
-                setQueryNotice("");
-              }}
-            >
-              {Object.entries(determinationLabels).map(([key, text]) => (
-                <option key={key} value={key}>
-                  {text}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            Fundamento sobre {label}
-            <textarea
-              aria-label={`Fundamento sobre ${label}`}
-              aria-describedby={editingHelp ? editingHelpId : undefined}
-              className="mt-2 block w-full rounded border p-3"
-              rows={4}
-              value={value.reason}
-              onChange={(e) => {
-                set({ ...value, reason: e.target.value });
-                setNotice("");
-                setQueryNotice("");
-              }}
-            />
-          </label>
-        </fieldset>
-      ))}
-      <section
-        aria-label="Consultar determinación guardada"
-        className="space-y-3 rounded-lg border border-slate-300 bg-slate-50 p-4"
-      >
-        <button
-          type="button"
-          className="rounded border-2 border-blue-800 bg-white px-4 py-3 font-semibold text-blue-900 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50"
-          aria-describedby={queryHelpId}
-          disabled={busy || loading}
-          onClick={() => setManualVersion((v) => v + 1)}
-        >
-          {loading ? "Consultando determinación…" : "Consultar última determinación guardada"}
-        </button>
-        <p id={queryHelpId} className="text-sm text-slate-700">
-          Consulta lo guardado en el servidor para esta evaluación y actualiza los accesos según ese
-          estado. Conserva tus cambios pendientes y no guarda el formulario. No recarga el RAT ni
-          sincroniza otras ventanas.
-        </p>
-        {queryNotice && (
-          <p role="status" className="rounded border border-blue-200 bg-blue-50 p-3">
-            {queryNotice}
-          </p>
-        )}
-        {conflict && (
-          <p className="font-semibold text-amber-900">
-            El guardado fue rechazado. Conservamos tu borrador. Consulta la última determinación
-            para comparar antes de volver a guardar.
-          </p>
-        )}
-        {error && (
-          <>
-            <p role="alert" className="rounded bg-red-50 p-3 text-red-800">
-              {error}
-            </p>
-            <SessionRecovery required={authRequired} />
-          </>
-        )}
-      </section>
-      <p>
-        Contrasta infancia con el alcance del RAT. La presencia de menores no determina por sí sola
-        la necesidad de una EIPD. Cambiar esta determinación conserva documentos y revisiones
-        previos.
-      </p>
-      {dirty && (
-        <p className="rounded bg-amber-50 p-3">
-          Cambios sin guardar. Se conservan al navegar durante esta visita.
-        </p>
-      )}
-      {!fictionShared && (
-        <label className="flex gap-3">
-          <input
-            type="checkbox"
-            aria-describedby={saveDescriptionId}
-            checked={fiction}
-            onChange={(e) => setFiction(e.target.checked)}
-            disabled={readOnly || busy}
-          />
-          Declaro que esta prueba utiliza únicamente datos ficticios.
-        </label>
-      )}
       {saved && !loading && (
         <section
           aria-label="Disponibilidad de formularios"
@@ -531,6 +520,44 @@ export function ConnectedApplicability({
           </button>
         </section>
       )}
+      <section
+        aria-label="Consultar determinación guardada"
+        className="space-y-3 rounded-lg border border-slate-300 bg-slate-50 p-4"
+      >
+        <button
+          type="button"
+          className="rounded border-2 border-blue-800 bg-white px-4 py-3 font-semibold text-blue-900 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50"
+          aria-describedby={queryHelpId}
+          disabled={busy || loading}
+          onClick={() => setManualVersion((v) => v + 1)}
+        >
+          {loading ? "Consultando determinación…" : "Consultar última determinación guardada"}
+        </button>
+        <p id={queryHelpId} className="text-sm text-slate-700">
+          Consulta lo guardado en el servidor para esta evaluación y actualiza los accesos según ese
+          estado. Conserva tus cambios pendientes y no guarda el formulario. No recarga el RAT ni
+          sincroniza otras ventanas.
+        </p>
+        {queryNotice && (
+          <p role="status" className="rounded border border-blue-200 bg-blue-50 p-3">
+            {queryNotice}
+          </p>
+        )}
+        {conflict && (
+          <p className="font-semibold text-amber-900">
+            El guardado fue rechazado. Conservamos tu borrador. Consulta la última determinación
+            para comparar antes de volver a guardar.
+          </p>
+        )}
+        {error && (
+          <>
+            <p role="alert" className="rounded bg-red-50 p-3 text-red-800">
+              {error}
+            </p>
+            <SessionRecovery required={authRequired} />
+          </>
+        )}
+      </section>
       {!editingHelp && (
         <p id={saveHelpId} aria-live="polite" className="text-sm text-slate-700">
           {saveHelp}

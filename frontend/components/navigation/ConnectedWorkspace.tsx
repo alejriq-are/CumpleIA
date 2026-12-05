@@ -1358,6 +1358,7 @@ function AvailabilityPanel({
       className="connected-availability-panel"
       data-testid="availability-panel"
     >
+      <p className="connected-availability-chip">Bloqueada hasta determinar la aplicabilidad</p>
       <h2 id="connected-availability-title" ref={heading} tabIndex={-1}>
         {group.availabilityLabel ?? group.label}
       </h2>
