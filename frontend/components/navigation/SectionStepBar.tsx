@@ -49,8 +49,12 @@ export function SectionStepBar({
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   // El resultado de un guardado pertenece a la sección donde ocurrió.
   useEffect(() => setStatus(null), [current.id, current.step]);
+  // Solo las secciones con pasos (EIPD) distinguen por `step`. En las demás se ignora: la URL
+  // puede arrastrar el `step` de otra sección y, si contara, la barra no hallaría su posición
+  // y propondría volver a la primera sección (el «Siguiente» de Resumen apuntaba a Resumen).
   const index = items.findIndex(
-    (item) => item.id === current.id && (item.step ?? 0) === (current.step ?? 0)
+    (item) =>
+      item.id === current.id && (item.step === undefined || item.step === (current.step ?? 0))
   );
   const previous = index > 0 ? items[index - 1] : null;
   // Fuera de la secuencia (p. ej. «Evaluaciones y creación de borrador») no hay posición,

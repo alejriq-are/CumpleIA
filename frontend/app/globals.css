@@ -20,6 +20,10 @@
   font-weight: 400;
   margin-top: 0.35rem;
 }
+/* Selectores y campos en línea (sin clase `block`): separados del rótulo que los precede. */
+.licitud-ui label > :is(select, input:not([type="checkbox"]):not([type="radio"])):not(.block) {
+  margin-left: 0.6rem;
+}
 .licitud-ui label > span {
   font-weight: 400;
 }

@@ -95,7 +95,7 @@ test("con sesión y el correo correcto se muestra la invitación y se acepta", a
 test("sin sesión pide ingresar y conserva el código para después", async ({ page }) => {
   await open(page, `#codigo=${code}`, { data: { session: null } });
   await expect(page.getByTestId("invitation")).toContainText(
-    "inicia sesión o regístrate con el correo electrónico al que fue enviada"
+    "inicia sesión o regístrate con el mismo correo electrónico al que te invitaron"
   );
   await expect(page.getByRole("link", { name: "Iniciar sesión o registrarme" })).toHaveAttribute(
     "href",

@@ -71,8 +71,8 @@ export function LoginForm() {
           className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-700"
           data-testid="login-invitation-note"
         >
-          Para aceptar la invitación, inicia sesión o regístrate con el correo electrónico al que
-          fue enviada.
+          Para aceptar la invitación, inicia sesión o regístrate con el mismo correo electrónico al
+          que te invitaron.
         </p>
       )}
       {/* Tabs */}

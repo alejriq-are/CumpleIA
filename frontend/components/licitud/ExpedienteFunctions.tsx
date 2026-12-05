@@ -81,6 +81,10 @@ export function ExpedienteFunctions({
   const [form, setForm] = useState<Grant>(empty);
   const [busy, setBusy] = useState(false);
   const [outcomes, setOutcomes] = useState<Outcome[]>([]);
+  // A quién y qué actuación corresponde el resultado mostrado (el formulario se reinicia).
+  const [outcomeFor, setOutcomeFor] = useState<{ subject: string; action: Grant["action"] } | null>(
+    null
+  );
   const scope = useCallback(
     async () => ({ token: await sessionToken(), organizationId, treatmentId, assessmentId }),
     [organizationId, treatmentId, assessmentId]
@@ -215,6 +219,7 @@ export function ExpedienteFunctions({
               if (!history || busy) return;
               setBusy(true);
               setOutcomes([]);
+              setOutcomeFor({ subject: form.subject.trim().toLowerCase(), action: form.action });
               void (async () => {
                 try {
                   const result = await applyGrant(await scope(), history, {
@@ -361,13 +366,21 @@ export function ExpedienteFunctions({
             </fieldset>
           </form>
           {outcomes.length > 0 && (
-            <ul role="status" data-testid="functions-outcomes" className="mt-2 text-sm">
-              {outcomes.map((o) => (
-                <li key={o.label}>
-                  {o.label}: {o.ok ? "registrada" : `no se registró (${o.message})`}
-                </li>
-              ))}
-            </ul>
+            <div role="status" className="mt-2 text-sm">
+              {outcomeFor && (
+                <p className="font-semibold" data-testid="functions-outcomes-for">
+                  Resultado de {outcomeFor.action === "grant" ? "otorgar" : "revocar"} a{" "}
+                  {personLabel(members, outcomeFor.subject)}:
+                </p>
+              )}
+              <ul data-testid="functions-outcomes">
+                {outcomes.map((o) => (
+                  <li key={o.label}>
+                    {o.label}: {o.ok ? "registrada" : `no se registró (${o.message})`}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </details>
       ) : (
