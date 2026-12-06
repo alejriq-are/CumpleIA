@@ -220,7 +220,24 @@ test("crea borrador, abre y guarda LIA y recupera el historial sin activar EIPD"
   await page
     .getByLabel("Medidas 1 — Descripción", { exact: true })
     .fill("[FICTICIA] Control de accesos");
-  await page.getByLabel("Medidas 1 — Riesgos asociados", { exact: true }).fill("R1");
+  const measureRisks = page.getByRole("group", {
+    name: "Medidas 1 — Riesgos asociados",
+    exact: true,
+  });
+  // Selección entre los riesgos registrados: ya no existe un campo de texto libre.
+  await expect(page.getByRole("textbox", { name: "Medidas 1 — Riesgos asociados" })).toHaveCount(0);
+  await measureRisks.getByLabel("R1").check();
+  // Si se renombra el riesgo, el vínculo no desaparece en silencio: queda señalado para corregirlo.
+  await page.getByRole("button", { name: "3. Describir riesgos", exact: true }).click();
+  await page.getByLabel("Riesgos 1 — Identificador del riesgo", { exact: true }).fill("R9");
+  await page.getByRole("button", { name: "5. Medidas de mitigación", exact: true }).click();
+  await expect(measureRisks.getByText("no corresponde a ningún riesgo registrado")).toBeVisible();
+  await expect(measureRisks.getByLabel("R9")).not.toBeChecked();
+  await page.getByRole("button", { name: "3. Describir riesgos", exact: true }).click();
+  await page.getByLabel("Riesgos 1 — Identificador del riesgo", { exact: true }).fill("R1");
+  await page.getByRole("button", { name: "5. Medidas de mitigación", exact: true }).click();
+  await expect(measureRisks.getByLabel("R1")).toBeChecked();
+  await expect(measureRisks.getByText("no corresponde a ningún riesgo registrado")).toHaveCount(0);
   await page.getByRole("button", { name: "7. Riesgo residual y seguimiento", exact: true }).click();
   await page
     .getByRole("region", { name: "Documento EIPD en borrador", exact: true })
@@ -264,7 +281,9 @@ test("crea borrador, abre y guarda LIA y recupera el historial sin activar EIPD"
     "[FICTICIA] Acceso indebido de ensayo"
   );
   await page.getByRole("button", { name: "5. Medidas de mitigación", exact: true }).click();
-  await expect(page.getByLabel("Medidas 1 — Riesgos asociados", { exact: true })).toHaveValue("R1");
+  await expect(
+    page.getByRole("group", { name: "Medidas 1 — Riesgos asociados", exact: true }).getByLabel("R1")
+  ).toBeChecked();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true
   );

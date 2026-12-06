@@ -186,7 +186,10 @@ test("formulario y cliente reales registran una negativa en API aislada", async 
       .getByLabel("Riesgos 1 — Análisis de impacto", { exact: true })
       .fill("PRUEBA: impacto integrado");
     await page.getByRole("button", { name: "Añadir medidas", exact: true }).click();
-    await page.getByLabel("Medidas 1 — Riesgos asociados", { exact: true }).fill("R-PRUEBA");
+    await page
+      .getByRole("group", { name: "Medidas 1 — Riesgos asociados", exact: true })
+      .getByLabel("R-PRUEBA")
+      .check();
     await page
       .getByLabel("Medidas 1 — Análisis de eficacia", { exact: true })
       .fill("PRUEBA: eficacia integrada");

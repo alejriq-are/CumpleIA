@@ -502,9 +502,12 @@ test("documento completo persiste análisis, relaciones, fuentes, consulta y evi
     ["Descripción", "PRUEBA: medida"],
     ["Análisis de eficacia", "PRUEBA: eficacia"],
     ["Análisis de implementación", "PRUEBA: implementar"],
-    ["Riesgos asociados", "R-1"],
   ])
     await page.getByLabel("Medidas 1 — " + label, { exact: true }).fill(value);
+  await page
+    .getByRole("group", { name: "Medidas 1 — Riesgos asociados", exact: true })
+    .getByLabel("R-1")
+    .check();
   await page.getByLabel("Medidas 1 — Medida implementada", { exact: true }).selectOption("no");
   await page
     .getByLabel("Fuentes del documento — Estado de identificación", { exact: true })

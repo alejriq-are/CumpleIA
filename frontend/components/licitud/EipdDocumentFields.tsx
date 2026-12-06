@@ -2,7 +2,7 @@
 import { documentDisclosureClass } from "./document-focus";
 import type { RiskEvaluation, Annex } from "@/lib/api/assessment-support";
 import { EipdRiskTable } from "./EipdRiskTable";
-import { useEffect, useId, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { eipdStepLabels } from "@/lib/licitud/eipd-steps";
 import { documentFields, type Fields } from "@/lib/licitud/eipd-document";
 type Value = Record<string, unknown>;
@@ -38,6 +38,90 @@ function choiceHelp(value: unknown): string {
   );
 }
 
+type RiskOption = { code: string; description: string };
+const RiskOptionsContext = createContext<RiskOption[]>([]);
+// Los riesgos ya registrados en el documento son la única fuente de códigos válidos para las medidas.
+function documentRiskOptions(value: Value): RiskOption[] {
+  const seen = new Set<string>();
+  const options: RiskOption[] = [];
+  for (const risk of Array.isArray(value.risks) ? (value.risks as Value[]) : []) {
+    const code = typeof risk.risk_id === "string" ? risk.risk_id.trim() : "";
+    if (!code || seen.has(code)) continue;
+    seen.add(code);
+    const description = typeof risk.description === "string" ? risk.description.trim() : "";
+    options.push({ code, description });
+  }
+  return options;
+}
+function RiskSelector({
+  label,
+  value,
+  onChange,
+  describedBy,
+}: {
+  label: string;
+  value: unknown;
+  onChange: (v: string[]) => void;
+  describedBy?: string;
+}) {
+  const options = useContext(RiskOptionsContext);
+  const selected = Array.isArray(value)
+    ? (value as unknown[]).filter((x): x is string => typeof x === "string")
+    : [];
+  const known = new Set(options.map((option) => option.code));
+  // Códigos guardados que ya no corresponden a ningún riesgo: se muestran para poder quitarlos.
+  const orphans = selected.filter((code) => !known.has(code.trim()));
+  const toggle = (code: string, on: boolean) =>
+    onChange(on ? [...selected, code] : selected.filter((item) => item.trim() !== code));
+  return (
+    <fieldset
+      aria-label={label}
+      aria-describedby={describedBy}
+      className="space-y-2 rounded border p-3"
+    >
+      <legend>{label}</legend>
+      {options.length === 0 && orphans.length === 0 && (
+        <p className="text-sm">
+          Aún no hay riesgos registrados con identificador. Primero describe los riesgos en el paso
+          3 y asígnales un código; después podrás elegirlos aquí.
+        </p>
+      )}
+      {options.map(({ code, description }) => (
+        <label key={code} className="flex items-start gap-2 font-normal">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={selected.some((item) => item.trim() === code)}
+            onChange={(e) => toggle(code, e.target.checked)}
+          />
+          <span>
+            <strong>{code}</strong>
+            {description
+              ? ` — ${description.length > 90 ? `${description.slice(0, 90)}…` : description}`
+              : ""}
+          </span>
+        </label>
+      ))}
+      {orphans.map((code) => (
+        <label
+          key={`sin-riesgo-${code}`}
+          className="flex items-start gap-2 rounded border border-amber-600 bg-amber-50 p-2 font-normal text-amber-950"
+        >
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked
+            onChange={() => onChange(selected.filter((item) => item !== code))}
+          />
+          <span>
+            <strong>{code}</strong> — no corresponde a ningún riesgo registrado. Desmárcalo para
+            quitarlo o corrige el identificador del riesgo en el paso 3.
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
 function CodesInput({
   label,
   value,
@@ -218,6 +302,25 @@ function Controls({
                 Limpiar {label.toLowerCase()}
               </button>
             </fieldset>
+          );
+        if (key === "risk_ids" && f.kind === "codes")
+          return (
+            <div key={key} className="space-y-1">
+              <RiskSelector
+                label={label}
+                value={v}
+                onChange={set}
+                describedBy={f.help ? `${controlId}-${key}-field-help` : undefined}
+              />
+              {f.help && (
+                <span
+                  id={`${controlId}-${key}-field-help`}
+                  className="mt-1 block text-sm font-normal text-slate-700"
+                >
+                  {f.help}
+                </span>
+              )}
+            </div>
           );
         return (
           <label key={key} className="block">
@@ -419,16 +522,19 @@ export function EipdDocumentFields({
   const [localStep, setStep] = useState(0);
   const step = activeStep ?? localStep;
   const groups = eipdGroups;
+  const riskOptions = documentRiskOptions(value);
   if (guided)
     return (
       <section className="space-y-4" aria-label="Secciones del análisis EIPD">
         {activeStep === undefined && <EipdSteps step={step} onChange={setStep} />}
         <p>{groups[step].description}</p>
-        <Controls
-          fields={Object.fromEntries(groups[step].keys.map((key) => [key, documentFields[key]]))}
-          value={value}
-          onChange={onChange}
-        />
+        <RiskOptionsContext.Provider value={riskOptions}>
+          <Controls
+            fields={Object.fromEntries(groups[step].keys.map((key) => [key, documentFields[key]]))}
+            value={value}
+            onChange={onChange}
+          />
+        </RiskOptionsContext.Provider>
       </section>
     );
   return (
@@ -438,7 +544,9 @@ export function EipdDocumentFields({
         Son declaraciones documentales de prueba. Identificar fuentes no las verifica ni acepta la
         política; completar campos no habilita EIPD.
       </p>
-      <Controls fields={documentFields} value={value} onChange={onChange} />
+      <RiskOptionsContext.Provider value={riskOptions}>
+        <Controls fields={documentFields} value={value} onChange={onChange} />
+      </RiskOptionsContext.Provider>
     </details>
   );
 }

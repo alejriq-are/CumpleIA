@@ -120,7 +120,11 @@ export const documentFields: Fields = {
       description: { label: "Descripción" },
       effectiveness_analysis: { label: "Análisis de eficacia" },
       implementation_analysis: { label: "Análisis de implementación" },
-      risk_ids: { label: "Riesgos asociados", kind: "codes" },
+      risk_ids: {
+        label: "Riesgos asociados",
+        kind: "codes",
+        help: "Marca los riesgos que esta medida busca mitigar. Las opciones son los riesgos que ya registraste en el paso 3, Describir riesgos; no se escriben a mano.",
+      },
       implemented: { label: "Medida implementada", fields: responseFields, response: true },
       evidence: evidences,
     },
