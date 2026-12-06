@@ -238,7 +238,7 @@ test("crea borrador, abre y guarda LIA y recupera el historial sin activar EIPD"
   await page.getByRole("button", { name: "5. Medidas de mitigación", exact: true }).click();
   await expect(measureRisks.getByLabel("R1")).toBeChecked();
   await expect(measureRisks.getByText("no corresponde a ningún riesgo registrado")).toHaveCount(0);
-  await page.getByRole("button", { name: "7. Riesgo residual y seguimiento", exact: true }).click();
+  await page.getByRole("button", { name: "6. Riesgo residual y seguimiento", exact: true }).click();
   await page
     .getByRole("region", { name: "Documento EIPD en borrador", exact: true })
     .getByLabel("Nivel del riesgo residual", { exact: true })
@@ -704,32 +704,56 @@ test("fuentes vacias no aparecen al navegar y borrador incompleto conserva datos
   await page.evaluate((tid) => (window as any).flow(tid), treatment);
   await page.getByRole("tab", { name: "Completar datos", exact: true }).click();
   await page.getByRole("button", { name: "Documentar EIPD", exact: true }).click();
-  await page.getByRole("button", { name: "6. Fuentes y evidencias", exact: true }).click();
+  await page
+    .getByRole("button", { name: "7. Normativa y consulta a la Agencia", exact: true })
+    .click();
   await expect(
-    editor.getByLabel("Fuentes del documento — Fuentes 1 — Referencia de la fuente", {
-      exact: true,
-    })
+    editor.getByLabel(
+      "Normativa y orientaciones consultadas — Fuentes 1 — Referencia de la fuente",
+      {
+        exact: true,
+      }
+    )
   ).toHaveCount(0);
   await expect(
-    editor.getByRole("button", { name: "Añadir consulta a la autoridad — evidencias", exact: true })
+    editor.getByRole("button", {
+      name: "Añadir consulta a la agencia de protección de datos personales — evidencias",
+      exact: true,
+    })
   ).toBeHidden();
   await editor
-    .getByLabel("Consulta a la autoridad — Estado de consulta", { exact: true })
+    .getByLabel("Consulta a la Agencia de Protección de Datos Personales — Estado de consulta", {
+      exact: true,
+    })
     .selectOption("en_curso");
   await expect(
-    editor.getByRole("button", { name: "Añadir consulta a la autoridad — evidencias", exact: true })
+    editor.getByRole("button", {
+      name: "Añadir consulta a la agencia de protección de datos personales — evidencias",
+      exact: true,
+    })
   ).toBeVisible();
   await editor
-    .getByLabel("Consulta a la autoridad — Referencia de consulta", { exact: true })
+    .getByLabel(
+      "Consulta a la Agencia de Protección de Datos Personales — Referencia de consulta",
+      { exact: true }
+    )
     .fill("SIMULADA-CONSULTA-001");
   await editor
-    .getByLabel("Consulta a la autoridad — Estado de consulta", { exact: true })
+    .getByLabel("Consulta a la Agencia de Protección de Datos Personales — Estado de consulta", {
+      exact: true,
+    })
     .selectOption("no_solicitada");
   await expect(
-    editor.getByLabel("Consulta a la autoridad — Referencia de consulta", { exact: true })
+    editor.getByLabel(
+      "Consulta a la Agencia de Protección de Datos Personales — Referencia de consulta",
+      { exact: true }
+    )
   ).toHaveValue("SIMULADA-CONSULTA-001");
   await page
-    .getByRole("button", { name: "Añadir fuentes del documento — evidencias", exact: true })
+    .getByRole("button", {
+      name: "Añadir normativa y orientaciones consultadas — evidencias",
+      exact: true,
+    })
     .click();
   await page.getByRole("button", { name: "Guardar borrador EIPD", exact: true }).click();
   await expect(
@@ -739,15 +763,22 @@ test("fuentes vacias no aparecen al navegar y borrador incompleto conserva datos
   expect(saved.official_sources.evidence).toEqual([]);
   expect(saved.agency_consultation.consultation_reference).toBe("SIMULADA-CONSULTA-001");
   await page
-    .getByRole("button", { name: "Añadir fuentes del documento — evidencias", exact: true })
+    .getByRole("button", {
+      name: "Añadir normativa y orientaciones consultadas — evidencias",
+      exact: true,
+    })
     .click();
   await editor
-    .getByLabel("Fuentes del documento — Evidencias 1 — Referencia", { exact: true })
+    .getByLabel("Normativa y orientaciones consultadas — Evidencias 1 — Referencia", {
+      exact: true,
+    })
     .fill("SIMULADA-PARCIAL-001");
   await page.getByRole("button", { name: "Guardar borrador EIPD", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("rechazado");
   await expect(
-    editor.getByLabel("Fuentes del documento — Evidencias 1 — Referencia", { exact: true })
+    editor.getByLabel("Normativa y orientaciones consultadas — Evidencias 1 — Referencia", {
+      exact: true,
+    })
   ).toHaveValue("SIMULADA-PARCIAL-001");
 });
 
@@ -810,10 +841,10 @@ test("paso 4 de EIPD conserva borradores al navegar y el aviso de base precede G
     page.getByRole("button", { name: "5. Medidas de mitigación", exact: true })
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "6. Fuentes y evidencias", exact: true })
+    page.getByRole("button", { name: "6. Riesgo residual y seguimiento", exact: true })
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "7. Riesgo residual y seguimiento", exact: true })
+    page.getByRole("button", { name: "7. Normativa y consulta a la Agencia", exact: true })
   ).toBeVisible();
   await page
     .getByRole("button", { name: "1. Tratamiento y alcance de la EIPD", exact: true })

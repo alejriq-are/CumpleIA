@@ -194,10 +194,15 @@ test("formulario y cliente reales registran una negativa en API aislada", async 
       .getByLabel("Medidas 1 — Análisis de eficacia", { exact: true })
       .fill("PRUEBA: eficacia integrada");
     await page
-      .getByRole("button", { name: "Añadir fuentes del documento — fuentes", exact: true })
+      .getByRole("button", {
+        name: "Añadir normativa y orientaciones consultadas — fuentes",
+        exact: true,
+      })
       .click();
     await page
-      .getByLabel("Fuentes del documento — Fuentes 1 — Referencia de la fuente", { exact: true })
+      .getByLabel("Normativa y orientaciones consultadas — Fuentes 1 — Referencia de la fuente", {
+        exact: true,
+      })
       .fill("PRUEBA: fuente ficticia integrada");
     await page
       .getByRole("button", { name: "Registrar nueva versión documental ficticia", exact: true })

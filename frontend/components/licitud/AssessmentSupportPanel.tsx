@@ -49,7 +49,7 @@ const annexSections: Record<string, string> = {
   necesidad: "Necesidad y proporcionalidad",
   riesgos: "Riesgos",
   medidas: "Medidas",
-  fuentes: "Fuentes y evidencias",
+  fuentes: "Normativa y consulta a la Agencia",
   seguimiento: "Seguimiento",
 };
 const matrixLevelClasses: Record<string, string> = {

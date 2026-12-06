@@ -5,6 +5,6 @@ export const eipdStepLabels = [
   "Describir riesgos",
   "Valorar riesgos",
   "Medidas de mitigación",
-  "Fuentes y evidencias",
   "Riesgo residual y seguimiento",
+  "Normativa y consulta a la Agencia",
 ] as const;
