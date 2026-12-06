@@ -6048,3 +6048,20 @@ test("desde una etapa bloqueada, volver a Preparar o al Resumen funciona al prim
   await expect(stageTab(page, "Resumen de la evaluación")).toHaveAttribute("aria-current", "page");
   expect(calls.filter((call) => call.method !== "GET")).toEqual([]);
 });
+test("R2 a 390 la cabecera es compacta y conserva el aviso de guardado", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await legalEntry(page);
+  await section(page, "Resumen de la evaluación");
+  const names = page.locator(".connected-context-names");
+  const box = await names.boundingBox();
+  expect(box?.height ?? 999).toBeLessThan(40);
+  const badge = page.locator(".connected-evaluation-badge");
+  await expect(badge).toBeVisible();
+  // La etiqueta de estado no queda cortada con puntos suspensivos.
+  expect(await badge.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  // El aviso sigue en la página para lectores de pantalla.
+  await expect(page.getByText("Guarda cada formulario antes de recargar.")).toHaveCount(1);
+  const top = (await main(page).boundingBox())?.y ?? 999;
+  // Local ~211 px, CI ~241 px (fuentes distintas); antes de R2 superaba los 300 px.
+  expect(top).toBeLessThan(280);
+});

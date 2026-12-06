@@ -245,12 +245,23 @@
   .connected-context-brief {
     display: contents;
   }
+  /* R2: una sola línea para los nombres (completos en «Ver contexto completo»). */
   .connected-context-names {
     flex-basis: 100%;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    gap: 4px;
   }
   .connected-context-name {
-    white-space: normal;
+    white-space: nowrap;
+  }
+  .connected-evaluation-badge {
+    flex: 1 1 0;
+    min-width: 10.5rem;
+    font-size: 0.8125rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 2px 6px;
   }
 }
 
