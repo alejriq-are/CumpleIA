@@ -242,6 +242,7 @@ function Controls({
           return (
             <fieldset key={key} className="space-y-3 rounded border p-3">
               <legend>{label}</legend>
+              {f.help && <p className="text-sm text-slate-700">{f.help}</p>}
               <Controls
                 fields={{ status: f.fields.status }}
                 value={current}
@@ -253,7 +254,7 @@ function Controls({
                 key={showDetails ? "con-antecedentes" : "sin-antecedentes"}
                 className="space-y-3"
               >
-                <summary>Antecedentes y evidencias de consulta a la autoridad</summary>
+                <summary>Antecedentes y evidencias de la consulta a la Agencia</summary>
                 <p>
                   Completa estos antecedentes cuando exista una consulta. Los datos guardados
                   permanecen visibles aunque cambies su estado.
@@ -274,6 +275,7 @@ function Controls({
           return (
             <fieldset key={key} className="space-y-3 rounded border p-3">
               <legend>{label}</legend>
+              {f.help && <p className="text-sm text-slate-700">{f.help}</p>}
               <Controls
                 fields={f.fields}
                 value={(v as Value) || {}}
@@ -451,13 +453,7 @@ export const eipdGroups: { title: string; description: string; keys: string[] }[
   {
     title: `6. ${eipdStepLabels[5]}`,
     description:
-      "Conserva referencias, revisión de aplicabilidad y evidencias. Documenta una consulta a la autoridad solo si corresponde a los antecedentes del caso.",
-    keys: ["official_sources", "agency_consultation", "evidence"],
-  },
-  {
-    title: `7. ${eipdStepLabels[6]}`,
-    description:
-      "Explica qué riesgo permanece después de las medidas, las limitaciones y el plan de seguimiento. Esta conclusión no aprueba ni activa EIPD.",
+      "Explica qué riesgo permanece después de las medidas, las limitaciones y el plan de seguimiento. Esta conclusión no aprueba ni activa EIPD. Si consultas a la Agencia en Normativa y consulta a la Agencia y sus recomendaciones cambian el riesgo, vuelve aquí a actualizar la conclusión.",
     keys: [
       "residual_risk_summary",
       "residual_risk_rationale",
@@ -465,6 +461,12 @@ export const eipdGroups: { title: string; description: string; keys: string[] }[
       "limitations_analysis",
       "follow_up_plan",
     ],
+  },
+  {
+    title: `7. ${eipdStepLabels[6]}`,
+    description:
+      "Registra la normativa y las orientaciones oficiales que consultaste y, si corresponde, la consulta a la Agencia de Protección de Datos Personales. Ninguno de los dos registros acredita cumplimiento. Una evidencia es una referencia escrita en este formulario; un anexo es un archivo que subes en Preparar, Anexos de respaldo.",
+    keys: ["official_sources", "agency_consultation", "evidence"],
   },
 ];
 
@@ -522,7 +524,7 @@ export function EipdDocumentFields({
       <section className="space-y-4" aria-label="Secciones del análisis EIPD">
         {activeStep === undefined && <EipdSteps step={step} onChange={setStep} />}
         <p>{groups[step].description}</p>
-        {step === 6 && valuation !== undefined && (
+        {groups[step].keys.includes("residual_risk_level") && valuation !== undefined && (
           <ResidualRiskOverview value={value} valuation={valuation} />
         )}
         <RiskOptionsContext.Provider value={riskOptions}>

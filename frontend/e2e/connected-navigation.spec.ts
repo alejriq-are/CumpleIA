@@ -4558,8 +4558,8 @@ for (const width of [320, 390, 865, 1100, 1280, 1920]) {
       "Describir riesgos",
       "Valorar riesgos",
       "Medidas de mitigación",
-      "Fuentes y evidencias",
       "Riesgo residual y seguimiento",
+      "Normativa y consulta a la Agencia",
     ];
     await expect(
       page.locator("header").getByRole("button", { name: "Secciones", exact: true })

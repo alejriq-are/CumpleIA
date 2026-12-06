@@ -510,16 +510,21 @@ test("documento completo persiste análisis, relaciones, fuentes, consulta y evi
     .check();
   await page.getByLabel("Medidas 1 — Medida implementada", { exact: true }).selectOption("no");
   await page
-    .getByLabel("Fuentes del documento — Estado de identificación", { exact: true })
+    .getByLabel("Normativa y orientaciones consultadas — Estado de identificación", { exact: true })
     .selectOption("identificado");
   await page
-    .getByLabel("Fuentes del documento — Fecha de consulta", { exact: true })
+    .getByLabel("Normativa y orientaciones consultadas — Fecha de consulta", { exact: true })
     .fill("2026-10-16");
   await page
-    .getByLabel("Fuentes del documento — Análisis de aplicabilidad", { exact: true })
+    .getByLabel("Normativa y orientaciones consultadas — Análisis de aplicabilidad", {
+      exact: true,
+    })
     .fill("PRUEBA: alcance de la fuente");
   await page
-    .getByRole("button", { name: "Añadir fuentes del documento — fuentes", exact: true })
+    .getByRole("button", {
+      name: "Añadir normativa y orientaciones consultadas — fuentes",
+      exact: true,
+    })
     .click();
   for (const [label, value] of [
     ["Referencia de la fuente", "PRUEBA-FUENTE-FICTICIA"],
@@ -527,13 +532,17 @@ test("documento completo persiste análisis, relaciones, fuentes, consulta y evi
     ["Análisis de revisión", "PRUEBA: revisar"],
   ])
     await page
-      .getByLabel("Fuentes del documento — Fuentes 1 — " + label, { exact: true })
+      .getByLabel("Normativa y orientaciones consultadas — Fuentes 1 — " + label, { exact: true })
       .fill(value);
   await page
-    .getByLabel("Fuentes del documento — Fuentes 1 — Aplicabilidad", { exact: true })
+    .getByLabel("Normativa y orientaciones consultadas — Fuentes 1 — Aplicabilidad", {
+      exact: true,
+    })
     .selectOption("pendiente");
   await page
-    .getByLabel("Consulta a la autoridad — Estado de consulta", { exact: true })
+    .getByLabel("Consulta a la Agencia de Protección de Datos Personales — Estado de consulta", {
+      exact: true,
+    })
     .selectOption("en_curso");
   for (const label of [
     "Análisis de consulta",
@@ -543,16 +552,21 @@ test("documento completo persiste análisis, relaciones, fuentes, consulta y evi
     "Análisis de reevaluación",
   ])
     await page
-      .getByLabel("Consulta a la autoridad — " + label, { exact: true })
+      .getByLabel("Consulta a la Agencia de Protección de Datos Personales — " + label, {
+        exact: true,
+      })
       .fill("PRUEBA: " + label);
   await page
-    .getByLabel("Consulta a la autoridad — Recomendaciones abordadas", { exact: true })
+    .getByLabel(
+      "Consulta a la Agencia de Protección de Datos Personales — Recomendaciones abordadas",
+      { exact: true }
+    )
     .selectOption("no");
   for (const prefix of [
     "Riesgos 1 — Evidencias",
     "Medidas 1 — Evidencias",
-    "Fuentes del documento — Evidencias",
-    "Consulta a la autoridad — Evidencias",
+    "Normativa y orientaciones consultadas — Evidencias",
+    "Consulta a la Agencia de Protección de Datos Personales — Evidencias",
     "Evidencias",
   ]) {
     await page.getByRole("button", { name: "Añadir " + prefix.toLowerCase(), exact: true }).click();
@@ -676,9 +690,13 @@ test("añade y quita filas y limpia secciones sin arrastrar campos eliminados", 
   await page.getByLabel("Riesgos 1 — Descripción", { exact: true }).fill("PRUEBA: quitar");
   await page.getByRole("button", { name: "Quitar riesgos 1", exact: true }).click();
   await page
-    .getByLabel("Fuentes del documento — Análisis de aplicabilidad", { exact: true })
+    .getByLabel("Normativa y orientaciones consultadas — Análisis de aplicabilidad", {
+      exact: true,
+    })
     .fill("PRUEBA: quitar");
-  await page.getByRole("button", { name: "Limpiar fuentes del documento", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Limpiar normativa y orientaciones consultadas", exact: true })
+    .click();
   await page
     .getByRole("button", { name: "Registrar nueva versión documental ficticia", exact: true })
     .click();

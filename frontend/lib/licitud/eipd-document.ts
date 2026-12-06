@@ -142,7 +142,8 @@ export const documentFields: Fields = {
   limitations_analysis: { label: "Limitaciones del análisis" },
   follow_up_plan: { label: "Plan de seguimiento" },
   official_sources: {
-    label: "Fuentes del documento",
+    label: "Normativa y orientaciones consultadas",
+    help: "Anota qué normas u orientaciones oficiales consultaste para esta EIPD, en qué versión y fecha, y si aplican a este caso. Si no identificaste ninguna, puedes declararlo como «No identificadas» y explicar la búsqueda. Es un registro de lo consultado; no acredita cumplimiento ni valida la fuente.",
     fields: {
       status: {
         label: "Estado de identificación",
@@ -174,7 +175,8 @@ export const documentFields: Fields = {
     },
   },
   agency_consultation: {
-    label: "Consulta a la autoridad",
+    label: "Consulta a la Agencia de Protección de Datos Personales",
+    help: "La ley permite consultar a la Agencia de Protección de Datos Personales cuando el resultado de la evaluación muestre que el tratamiento es de alto riesgo, para obtener recomendaciones (art. 15 ter). Es facultativo. Si no consultaste, elige «No solicitada» y explica por qué; si consultaste, registra la consulta, la respuesta y cómo abordaste las recomendaciones.",
     fields: {
       status: {
         label: "Estado de consulta",

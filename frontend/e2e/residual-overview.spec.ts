@@ -5,8 +5,8 @@ let bundle: string;
 test.beforeAll(async () => {
   bundle = await browserBundle(
     `import React from "react";import {createRoot} from "react-dom/client";import {EipdDocumentFields} from ${JSON.stringify(path.resolve("components/licitud/EipdDocumentFields.tsx"))};
-function App({initial,valuation,hasValuation}){const [v,setV]=React.useState(initial);const props={value:v,onChange:setV,guided:true,activeStep:6};if(hasValuation)props.valuation=valuation;return React.createElement(EipdDocumentFields,props)}
-window.renderStep=(initial,valuation,hasValuation)=>createRoot(document.getElementById("root")).render(React.createElement(App,{initial,valuation,hasValuation}));`
+function App({initial,valuation,hasValuation,step}){const [v,setV]=React.useState(initial);const props={value:v,onChange:setV,guided:true,activeStep:step};if(hasValuation)props.valuation=valuation;return React.createElement(EipdDocumentFields,props)}
+window.renderStep=(initial,valuation,hasValuation,step=5)=>createRoot(document.getElementById("root")).render(React.createElement(App,{initial,valuation,hasValuation,step}));`
   );
 });
 const doc = {
@@ -36,7 +36,7 @@ const valuation = (current: boolean) => ({
     activation: "deshabilitada",
   },
 });
-async function setup(page: Page, initial: unknown, valuation?: unknown, provided = true) {
+async function setup(page: Page, initial: unknown, valuation?: unknown, provided = true, step = 5) {
   await page.setContent(
     '<main class="licitud-ui" style="max-width:1200px;margin:auto;padding:16px"><div id="root"></div></main>'
   );
@@ -45,8 +45,9 @@ async function setup(page: Page, initial: unknown, valuation?: unknown, provided
     await page.addStyleTag({ path: process.env.CUMPLEIA_PREVIEW_CSS });
   await page.addScriptTag({ content: bundle });
   await page.evaluate(
-    ({ initial, valuation, provided }) => (window as any).renderStep(initial, valuation, provided),
-    { initial, valuation, provided }
+    ({ initial, valuation, provided, step }) =>
+      (window as any).renderStep(initial, valuation, provided, step),
+    { initial, valuation, provided, step }
   );
 }
 const level = (page: Page) => page.getByLabel("Nivel del riesgo residual", { exact: true });
@@ -119,6 +120,41 @@ test("sin consulta de valoración no aparece la tabla ni los avisos", async ({ p
 test("sin riesgos registrados lo explica", async ({ page }) => {
   await setup(page, { schema_version: 1, risks: [], measures: [] }, valuation(true));
   await expect(page.getByText("Aún no hay riesgos registrados", { exact: false })).toBeVisible();
+});
+test("el último paso reúne la normativa consultada y la consulta a la Agencia, con su ayuda", async ({
+  page,
+}) => {
+  await setup(page, doc, valuation(true), true, 6);
+  // La conclusión del residual y su tabla viven en el paso anterior.
+  await expect(overview(page)).toHaveCount(0);
+  await expect(level(page)).toHaveCount(0);
+  await expect(
+    page.getByText("Normativa y orientaciones consultadas", { exact: true })
+  ).toBeVisible();
+  await expect(
+    page.getByText("Consulta a la Agencia de Protección de Datos Personales", { exact: true })
+  ).toBeVisible();
+  await expect(page.getByText("Es facultativo.", { exact: false })).toBeVisible();
+  await expect(page.getByText("«No identificadas»", { exact: false })).toBeVisible();
+  await expect(
+    page.getByLabel(
+      "Consulta a la Agencia de Protección de Datos Personales — Estado de consulta",
+      {
+        exact: true,
+      }
+    )
+  ).toBeVisible();
+  await expect(page.getByText("Consulta a la autoridad", { exact: false })).toHaveCount(0);
+});
+test("el paso del residual ya no contiene la normativa ni la consulta", async ({ page }) => {
+  await setup(page, doc, valuation(true));
+  await expect(level(page)).toBeVisible();
+  await expect(
+    page.getByText("Normativa y orientaciones consultadas", { exact: true })
+  ).toHaveCount(0);
+  await expect(
+    page.getByText("vuelve aquí a actualizar la conclusión", { exact: false })
+  ).toBeVisible();
 });
 for (const width of [1280, 390, 320]) {
   test(`la tabla se desplaza dentro de su región sin desbordar la página a ${width}px`, async ({
