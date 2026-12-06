@@ -7,9 +7,13 @@ import {
   personLabel,
   useOrganizationMembers,
 } from "@/components/organizacion/useOrganizationMembers";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import type { RegisteredVersion, VersionScope } from "@/lib/api/eipd-versions";
+import {
+  FooterAction,
+  footerButtonClass as footerButton,
+} from "@/components/navigation/FooterActions";
 import { documentNavigationButtonClass as button, focusDocumentSection } from "./document-focus";
 
 type Review = {
@@ -82,6 +86,7 @@ export function EipdVersionReviews({
   showActionMenu?: boolean;
   adjacentActions?: ReactNode;
 }) {
+  const reviewFormId = useId();
   const history = useRef<HTMLDetailsElement>(null);
   const administration = useRef<HTMLDetailsElement>(null);
 
@@ -318,6 +323,7 @@ export function EipdVersionReviews({
             {state.refreshRequired && " El historial cambió. Consulta de nuevo antes de registrar."}
           </p>
           <form
+            id={reviewFormId}
             className="space-y-2"
             onSubmit={(e) => {
               e.preventDefault();
@@ -389,9 +395,10 @@ export function EipdVersionReviews({
                 Declaro datos ficticios para esta revisión
               </label>
             )}
-            <button
-              type="submit"
+            <FooterAction
+              formId={reviewFormId}
               className={button}
+              barClassName={footerButton}
               disabled={
                 busy ||
                 !!state.refreshRequired ||
@@ -404,7 +411,7 @@ export function EipdVersionReviews({
               }
             >
               {state.reviews.length ? "Registrar reconsideración" : "Registrar revisión"}
-            </button>
+            </FooterAction>
           </form>
           <details ref={history}>
             <summary>Historial de facultades del expediente</summary>

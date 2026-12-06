@@ -8,7 +8,11 @@ import {
   personLabel,
   useOrganizationMembers,
 } from "@/components/organizacion/useOrganizationMembers";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
+import {
+  FooterAction,
+  footerButtonClass as footerButton,
+} from "@/components/navigation/FooterActions";
 import { apiFetch } from "@/lib/api/client";
 import type { VersionScope } from "@/lib/api/eipd-versions";
 import { documentDisclosureClass, documentNavigationButtonClass as button } from "./document-focus";
@@ -103,6 +107,7 @@ export function BaseFundamentoReviews({
   const [outcome, setOutcome] = useState<Outcome>("requiere_cambios");
   const [facultyAction, setFacultyAction] = useState<Faculty["action"]>("grant");
   const [observations, setObservations] = useState<string[]>([]);
+  const reviewFormId = useId();
   const form = useRef<HTMLFormElement>(null);
   const facultyForm = useRef<HTMLFormElement>(null);
   const operation = useBaseOperation();
@@ -260,6 +265,7 @@ export function BaseFundamentoReviews({
           <BaseFundamentoRequirements material={version.bundle} requirements={requirements} />
           {(state.can_review || reviewDirty) && (
             <form
+              id={reviewFormId}
               ref={form}
               className="space-y-2"
               onChange={() => setReviewDirty(true)}
@@ -430,9 +436,13 @@ export function BaseFundamentoReviews({
                     para esta revisión
                   </label>
                 )}
-                <button
+                <FooterAction
+                  formId={reviewFormId}
                   className={button}
+                  barClassName={footerButton}
                   disabled={
+                    busy ||
+                    !!request.pending ||
                     needsRefresh ||
                     !state.can_review ||
                     (outcome === "favorable" && !state.can_favorable)
@@ -441,7 +451,7 @@ export function BaseFundamentoReviews({
                   {state.reviews.length
                     ? "Registrar reconsideración de Base y fundamento"
                     : "Registrar revisión de Base y fundamento"}
-                </button>
+                </FooterAction>
               </fieldset>
             </form>
           )}
