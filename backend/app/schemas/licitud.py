@@ -15,6 +15,7 @@ from pydantic import (
     Field,
     HttpUrl,
     field_validator,
+    model_serializer,
     model_validator,
 )
 
@@ -529,6 +530,10 @@ class SpecialScopeV1(LegalAssessmentScopeIn):
 # Resolucion EIPD: contratos documentales; sin persistencia ni habilitacion de gates.
 
 
+EipdRiskResidualLevelV1 = Literal["bajo", "medio", "alto", "muy_alto", "sin_resolver"]
+_RISK_RESIDUAL_FIELDS = ("residual_level", "residual_follow_up")
+
+
 class EipdRiskV1(BaseModel):
     model_config = ConfigDict(extra="forbid")
     risk_id: str | None = None
@@ -536,7 +541,34 @@ class EipdRiskV1(BaseModel):
     impact_analysis: str | None = None
     initial_assessment_analysis: str | None = None
     residual_assessment_analysis: str | None = None
+    # Conclusion residual por riesgo (opcional). Mientras estos campos esten vacios se
+    # omiten al serializar, para que documentos, hashes y versiones anteriores no cambien.
+    residual_level: EipdRiskResidualLevelV1 | None = None
+    residual_follow_up: str | None = None
     evidence: list[ContractEvidenceV1] = Field(default_factory=list)
+
+    @model_serializer(mode="wrap")
+    def _omit_empty_residual(self, handler):
+        data = handler(self)
+        for name in _RISK_RESIDUAL_FIELDS:
+            if data.get(name) is None:
+                data.pop(name, None)
+        return data
+
+
+def derive_global_residual_level_v1(risks):
+    """Conclusion global = el peor residual por riesgo, o None en el modo anterior.
+
+    El modo con conclusion por riesgo se activa cuando algun riesgo tiene
+    `residual_level`. Un riesgo sin nivel o `sin_resolver` se trata como Alto: sin
+    medidas de control y mitigacion valoradas se asume el residual alto.
+    """
+    if not any(r.residual_level is not None for r in risks):
+        return None
+    worst = any(
+        r.residual_level in (None, "sin_resolver", "alto", "muy_alto") for r in risks
+    )
+    return "alto" if worst else "no_alto"
 
 
 class EipdMeasureV1(BaseModel):
@@ -614,6 +646,14 @@ class EipdResolutionAssessmentV1(BaseModel):
     agency_consultation: EipdAgencyConsultationV1 | None = None
     evidence: list[ContractEvidenceV1] = Field(default_factory=list)
     notes: str | None = None
+
+    @model_validator(mode="after")
+    def _derive_global_residual(self):
+        # Con conclusion por riesgo, la global es calculada: el servidor es la autoridad.
+        derived = derive_global_residual_level_v1(self.risks)
+        if derived is not None:
+            self.residual_risk_level = derived
+        return self
 
 
 class EipdResolutionContextBindingV1(BaseModel):

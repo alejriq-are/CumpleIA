@@ -32,6 +32,7 @@ from app.schemas.licitud import (
     SensitiveConsentAssessmentV1,
     SensitiveRightsExceptionAssessmentV1,
     SpecialConditionsV1,
+    derive_global_residual_level_v1,
 )
 
 
@@ -362,6 +363,18 @@ def _evaluate_eipd_resolution_document(
         ):
             text(root + "." + name, getattr(risk, name))
         evidence(root + ".evidence", risk.evidence)
+        if derive_global_residual_level_v1(document.risks) is not None:
+            # Conclusion residual por riesgo: solo cuando el documento la usa.
+            applies(root + ".residual_level")
+            if risk.residual_level in (None, "sin_resolver"):
+                issue(root + ".residual_level", "riesgo_residual_sin_resolver")
+            elif risk.residual_level in ("alto", "muy_alto"):
+                issue(
+                    root + ".residual_level",
+                    "riesgo_residual_alto",
+                    "requiere_revision",
+                )
+            text(root + ".residual_follow_up", risk.residual_follow_up)
         risk_ids.append(
             canonicalize_text_v1(risk.risk_id) if present(risk.risk_id) else None
         )
