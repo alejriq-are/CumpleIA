@@ -36,7 +36,7 @@ probar documentación infantil. Estas comprobaciones de fixtures NO constituyen
 reglas de autorización ni sustituyen el alcance estructurado del servidor.
 
 Referencias revisadas: artículos 15 ter y 16 quáter incorporados por Ley 21.719,
-texto con vigencia desde el 1/12/2026, Biblioteca del Congreso Nacional:
+texto de la Ley 21.719 (entrada en vigencia: 15/10/2027), Biblioteca del Congreso Nacional:
 https://www.bcn.cl/leychile/Navegar?idNorma=1209272&idVersion=2026-12-01
 No se presume publicada ni se inventa una lista orientativa de la Agencia.
 

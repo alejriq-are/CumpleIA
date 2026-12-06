@@ -358,11 +358,11 @@ export function NavigationPrototype() {
               </p>
               <a
                 className="mt-2 inline-block text-blue-800 underline"
-                href="https://www.bcn.cl/leychile/Navegar?idNorma=1209272&idVersion=2026-12-01"
+                href="https://www.bcn.cl/leychile/Navegar?idNorma=1209272"
                 target="_blank"
                 rel="noreferrer"
               >
-                Consultar Ley 21.719 · texto con vigencia desde el 1 de diciembre de 2026
+                Consultar Ley 21.719 · entrada en vigencia: 15 de octubre de 2027
               </a>
             </details>
           </>

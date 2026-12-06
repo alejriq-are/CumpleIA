@@ -3541,9 +3541,7 @@ test("6A enlace anterior conserva IDs y nombre único del inventario", async ({ 
   await expect(
     main(page).getByRole("heading", { name: "Inventario de tratamientos", exact: true })
   ).toBeVisible();
-  await expect(page.getByTestId("connected-destination")).toHaveText(
-    "Inventario de tratamientos › Inventario de tratamientos"
-  );
+  await expect(page.getByTestId("connected-destination")).toHaveText("Inventario de tratamientos");
   await section(page, "Información general");
   await expect(
     main(page).getByRole("heading", { name: "Información general", exact: true })
@@ -6064,4 +6062,20 @@ test("R2 a 390 la cabecera es compacta y conserva el aviso de guardado", async (
   const top = (await main(page).boundingBox())?.y ?? 999;
   // Local ~211 px, CI ~241 px (fuentes distintas); antes de R2 superaba los 300 px.
   expect(top).toBeLessThan(280);
+});
+test("R3 Mi organización no repite el título en la miga y la ficha distingue etiqueta de dato", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await mod(page, "Mi organización");
+  await expect(page.getByTestId("connected-destination")).toHaveText("Mi organización");
+  const identity = main(page).getByRole("region", { name: "Usuario de esta sesión", exact: true });
+  const label = await identity.getByText("Correo de acceso", { exact: true }).evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { weight: Number(s.fontWeight), size: parseFloat(s.fontSize) };
+  });
+  const value = await identity
+    .getByText("persona.prueba@example.test", { exact: true })
+    .evaluate((el) => Number(getComputedStyle(el).fontWeight));
+  expect(value).toBeGreaterThan(label.weight);
 });
