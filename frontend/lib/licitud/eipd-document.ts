@@ -199,7 +199,7 @@ export const documentFields: Fields = {
       evidence: evidences,
     },
   },
-  evidence: evidences,
+  evidence: { label: "Otros respaldos", item: evidence },
 };
 const rootFields: Fields = {
   document_reference: { label: "Referencia" },

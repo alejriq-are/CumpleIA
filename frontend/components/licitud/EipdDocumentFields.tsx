@@ -465,7 +465,7 @@ export const eipdGroups: { title: string; description: string; keys: string[] }[
   {
     title: `7. ${eipdStepLabels[6]}`,
     description:
-      "Registra la normativa y las orientaciones oficiales que consultaste y, si corresponde, la consulta a la Agencia de Protección de Datos Personales. Ninguno de los dos registros acredita cumplimiento. Una evidencia es una referencia escrita en este formulario; un anexo es un archivo que subes en Preparar, Anexos de respaldo.",
+      "Registra la normativa y las orientaciones oficiales que consultaste y, si corresponde, la consulta a la Agencia de Protección de Datos Personales. Ninguno de los dos registros acredita cumplimiento. «Otros respaldos» es una referencia escrita en este formulario; un anexo es un archivo que subes en Preparar, Anexos de respaldo.",
     keys: ["official_sources", "agency_consultation", "evidence"],
   },
 ];

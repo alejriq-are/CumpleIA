@@ -567,7 +567,7 @@ test("documento completo persiste análisis, relaciones, fuentes, consulta y evi
     "Medidas 1 — Evidencias",
     "Normativa y orientaciones consultadas — Evidencias",
     "Consulta a la Agencia de Protección de Datos Personales — Evidencias",
-    "Evidencias",
+    "Otros respaldos",
   ]) {
     await page.getByRole("button", { name: "Añadir " + prefix.toLowerCase(), exact: true }).click();
     await page.getByLabel(prefix + " 1 — Tipo de evidencia", { exact: true }).fill("PRUEBA");
