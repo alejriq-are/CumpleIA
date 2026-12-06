@@ -1081,8 +1081,10 @@ export function ChildEipdHistory({
                     Revisión del documento · versión de infancia {selected.version}
                   </h3>
                   <form
+                    id="child-review-form"
                     onSubmit={(e) => {
                       e.preventDefault();
+                      if (!editable || busy || !fictitious || !access.canReview) return;
                       void write("review");
                     }}
                   >
@@ -1147,7 +1149,13 @@ export function ChildEipdHistory({
                           onChange={(e) => setReference(e.target.value)}
                         />
                       </label>
-                      <button type="submit">Registrar revisión ficticia</button>
+                      <FooterAction
+                        formId="child-review-form"
+                        barClassName={footerButton}
+                        disabled={!editable || busy || !fictitious || !access.canReview}
+                      >
+                        Registrar revisión ficticia
+                      </FooterAction>
                     </fieldset>
                     {!fictitious && (
                       <p data-testid="review-needs-fictitious" className="text-sm">
