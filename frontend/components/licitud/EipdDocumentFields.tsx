@@ -2,6 +2,7 @@
 import { documentDisclosureClass } from "./document-focus";
 import type { RiskEvaluation, Annex } from "@/lib/api/assessment-support";
 import { EipdRiskTable } from "./EipdRiskTable";
+import { CodeChecklist, type CodeOption } from "./CodeChecklist";
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { eipdStepLabels } from "@/lib/licitud/eipd-steps";
 import { documentFields, type Fields } from "@/lib/licitud/eipd-document";
@@ -38,7 +39,7 @@ function choiceHelp(value: unknown): string {
   );
 }
 
-type RiskOption = { code: string; description: string };
+type RiskOption = CodeOption;
 const RiskOptionsContext = createContext<RiskOption[]>([]);
 // Los riesgos ya registrados en el documento son la única fuente de códigos válidos para las medidas.
 function documentRiskOptions(value: Value): RiskOption[] {
@@ -65,61 +66,20 @@ function RiskSelector({
   describedBy?: string;
 }) {
   const options = useContext(RiskOptionsContext);
-  const selected = Array.isArray(value)
-    ? (value as unknown[]).filter((x): x is string => typeof x === "string")
-    : [];
-  const known = new Set(options.map((option) => option.code));
-  // Códigos guardados que ya no corresponden a ningún riesgo: se muestran para poder quitarlos.
-  const orphans = selected.filter((code) => !known.has(code.trim()));
-  const toggle = (code: string, on: boolean) =>
-    onChange(on ? [...selected, code] : selected.filter((item) => item.trim() !== code));
   return (
-    <fieldset
-      aria-label={label}
-      aria-describedby={describedBy}
-      className="space-y-2 rounded border p-3"
-    >
-      <legend>{label}</legend>
-      {options.length === 0 && orphans.length === 0 && (
-        <p className="text-sm">
-          Aún no hay riesgos registrados con identificador. Primero describe los riesgos en el paso
-          3 y asígnales un código; después podrás elegirlos aquí.
-        </p>
-      )}
-      {options.map(({ code, description }) => (
-        <label key={code} className="flex items-start gap-2 font-normal">
-          <input
-            type="checkbox"
-            className="mt-1"
-            checked={selected.some((item) => item.trim() === code)}
-            onChange={(e) => toggle(code, e.target.checked)}
-          />
-          <span>
-            <strong>{code}</strong>
-            {description
-              ? ` — ${description.length > 90 ? `${description.slice(0, 90)}…` : description}`
-              : ""}
-          </span>
-        </label>
-      ))}
-      {orphans.map((code) => (
-        <label
-          key={`sin-riesgo-${code}`}
-          className="flex items-start gap-2 rounded border border-amber-600 bg-amber-50 p-2 font-normal text-amber-950"
-        >
-          <input
-            type="checkbox"
-            className="mt-1"
-            checked
-            onChange={() => onChange(selected.filter((item) => item !== code))}
-          />
-          <span>
-            <strong>{code}</strong> — no corresponde a ningún riesgo registrado. Desmárcalo para
-            quitarlo o corrige el identificador del riesgo en el paso 3.
-          </span>
-        </label>
-      ))}
-    </fieldset>
+    <CodeChecklist
+      label={label}
+      options={options}
+      selected={
+        Array.isArray(value)
+          ? (value as unknown[]).filter((x): x is string => typeof x === "string")
+          : []
+      }
+      onChange={onChange}
+      describedBy={describedBy}
+      emptyText="Aún no hay riesgos registrados con identificador. Primero describe los riesgos en el paso 3 y asígnales un código; después podrás elegirlos aquí."
+      orphanText="no corresponde a ningún riesgo registrado. Desmárcalo para quitarlo o corrige el identificador del riesgo en el paso 3."
+    />
   );
 }
 function CodesInput({

@@ -13,6 +13,7 @@ test.beforeAll(async () => {
  import {AssessmentSupportPanel} from ${JSON.stringify(path.resolve("components/licitud/AssessmentSupportPanel.tsx"))};
  const root=createRoot(document.getElementById("root"));let key=0;
  const row={status:"borrador",eipd_resolution_assessment:{risks:[{risk_id:"R1"}],measures:[{measure_id:"M1",risk_ids:["R1"]}]}};
+ window.setDoc=(doc)=>{row.eipd_resolution_assessment=doc};
  window.show=(mode="risks",readOnly=false,keep=false)=>root.render(React.createElement(AssessmentSupportPanel,{key:keep?key:++key,organizationId:${JSON.stringify(org)},treatmentId:${JSON.stringify(tid)},assessmentId:${JSON.stringify(aid)},token:async()=>"PRUEBA",row,readOnly,blocked:false,refreshVersion:0,mode,hidden:false,onSaved:()=>{},onLoaded:()=>{},onDirty:()=>{}}));
  `);
 });
@@ -142,24 +143,44 @@ test("conserva valoración fundamentada y la recupera sin presumir residual veri
     /pérdida de control/
   );
 });
+test("sin riesgos ni medidas guardados los vínculos explican qué falta y no piden texto", async ({
+  page,
+}) => {
+  await setup(page, "annexes");
+  await page.evaluate(() => {
+    (window as any).setDoc({ risks: [], measures: [] });
+    (window as any).show("annexes");
+  });
+  await page.getByText("Vínculos opcionales con riesgos y medidas", { exact: true }).click();
+  await expect(
+    page
+      .getByRole("group", { name: "Riesgos vinculados (opcional)", exact: true })
+      .getByText("aún no tiene riesgos guardados")
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole("group", { name: "Medidas vinculadas (opcional)", exact: true })
+      .getByText("aún no tiene medidas guardadas")
+  ).toBeVisible();
+  await expect(page.getByRole("textbox", { name: /vinculad/i })).toHaveCount(0);
+});
 test("requiere declaración ficticia, guarda anexo y descarga exactamente sus bytes", async ({
   page,
 }) => {
   const { writes } = await setup(page, "annexes");
   await page.getByLabel("Referencia del anexo (SIMULADA-)", { exact: true }).fill("SIMULADA-A1");
-  const riskLink = page.getByLabel("Códigos de riesgos vinculados (opcional; ejemplo: R1)", {
-    exact: true,
-  });
-  const measureLink = page.getByLabel("Códigos de medidas vinculadas (opcional; ejemplo: M1)", {
+  const riskLink = page.getByRole("group", { name: "Riesgos vinculados (opcional)", exact: true });
+  const measureLink = page.getByRole("group", {
+    name: "Medidas vinculadas (opcional)",
     exact: true,
   });
   await expect(riskLink).toBeHidden();
   await page.getByText("Vínculos opcionales con riesgos y medidas", { exact: true }).click();
-  await riskLink.fill("R1");
-  await measureLink.fill("M1");
+  await riskLink.getByLabel("R1").check();
+  await measureLink.getByLabel("M1").check();
   await page.getByLabel("Sección relacionada", { exact: true }).selectOption("base");
-  await expect(riskLink).toHaveValue("R1");
-  await expect(measureLink).toHaveValue("M1");
+  await expect(riskLink.getByLabel("R1")).toBeChecked();
+  await expect(measureLink.getByLabel("M1")).toBeChecked();
   await page
     .getByLabel("Descripción del anexo", { exact: true })
     .fill("[FICTICIA] Matriz de permisos");
@@ -246,11 +267,13 @@ for (const [filename, size, reason] of [
     await page.getByLabel("Sección relacionada", { exact: true }).selectOption("medidas");
     await page.getByText("Vínculos opcionales con riesgos y medidas", { exact: true }).click();
     await page
-      .getByLabel("Códigos de riesgos vinculados (opcional; ejemplo: R1)", { exact: true })
-      .fill("R1");
+      .getByRole("group", { name: "Riesgos vinculados (opcional)", exact: true })
+      .getByLabel("R1")
+      .check();
     await page
-      .getByLabel("Códigos de medidas vinculadas (opcional; ejemplo: M1)", { exact: true })
-      .fill("M1");
+      .getByRole("group", { name: "Medidas vinculadas (opcional)", exact: true })
+      .getByLabel("M1")
+      .check();
     const input = page.getByLabel("Archivo ficticio PDF o TXT", { exact: true });
     await input.setInputFiles({
       name: filename,
@@ -282,11 +305,15 @@ for (const [filename, size, reason] of [
     );
     await expect(page.getByLabel("Sección relacionada", { exact: true })).toHaveValue("medidas");
     await expect(
-      page.getByLabel("Códigos de riesgos vinculados (opcional; ejemplo: R1)", { exact: true })
-    ).toHaveValue("R1");
+      page
+        .getByRole("group", { name: "Riesgos vinculados (opcional)", exact: true })
+        .getByLabel("R1")
+    ).toBeChecked();
     await expect(
-      page.getByLabel("Códigos de medidas vinculadas (opcional; ejemplo: M1)", { exact: true })
-    ).toHaveValue("M1");
+      page
+        .getByRole("group", { name: "Medidas vinculadas (opcional)", exact: true })
+        .getByLabel("M1")
+    ).toBeChecked();
     await expect(
       page.getByLabel("Confirmo que el archivo y sus datos son ficticios")
     ).toBeChecked();
@@ -432,9 +459,7 @@ for (const width of [1280, 390, 320]) {
     await page.getByLabel("Sección relacionada", { exact: true }).focus();
     await page.keyboard.press("Tab");
     await expect(disclosure).toBeFocused();
-    const risks = page.getByLabel("Códigos de riesgos vinculados (opcional; ejemplo: R1)", {
-      exact: true,
-    });
+    const risks = page.getByRole("group", { name: "Riesgos vinculados (opcional)", exact: true });
     for (let cycle = 0; cycle < 3; cycle++) {
       await page.keyboard.down("Space");
       await expect(risks).toBeVisible();
@@ -443,14 +468,14 @@ for (const width of [1280, 390, 320]) {
       await page.keyboard.up("Space");
       await expect(risks).toBeVisible();
       await expect(disclosure).toBeFocused();
-      if (cycle === 0) await risks.fill("R1");
+      if (cycle === 0) await risks.getByLabel("R1").check();
       await disclosure.focus();
       await page.keyboard.press("Space");
       await expect(risks).toBeHidden();
     }
     await page.keyboard.press("Enter");
     await expect(risks).toBeVisible();
-    await expect(risks).toHaveValue("R1");
+    await expect(risks.getByLabel("R1")).toBeChecked();
     await disclosure.click();
     await expect(risks).toBeHidden();
     await page.getByLabel("Archivo ficticio PDF o TXT", { exact: true }).setInputFiles({
