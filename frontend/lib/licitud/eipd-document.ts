@@ -123,7 +123,7 @@ export const documentFields: Fields = {
       risk_ids: {
         label: "Riesgos asociados",
         kind: "codes",
-        help: "Marca los riesgos que esta medida busca mitigar. Las opciones son los riesgos que ya registraste en el paso 3, Describir riesgos; no se escriben a mano.",
+        help: "Marca los riesgos que esta medida busca mitigar. Las opciones son los riesgos que ya registraste en la sección Describir riesgos; no se escriben a mano.",
       },
       implemented: { label: "Medida implementada", fields: responseFields, response: true },
       evidence: evidences,

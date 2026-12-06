@@ -81,8 +81,8 @@ function RiskSelector({
       }
       onChange={onChange}
       describedBy={describedBy}
-      emptyText="Aún no hay riesgos registrados con identificador. Primero describe los riesgos en el paso 3 y asígnales un código; después podrás elegirlos aquí."
-      orphanText="no corresponde a ningún riesgo registrado. Desmárcalo para quitarlo o corrige el identificador del riesgo en el paso 3."
+      emptyText="Aún no hay riesgos registrados con identificador. Primero descríbelos en la sección Describir riesgos y asígnales un código; después podrás elegirlos aquí."
+      orphanText="no corresponde a ningún riesgo registrado. Desmárcalo para quitarlo o corrige el identificador del riesgo en la sección Describir riesgos."
     />
   );
 }

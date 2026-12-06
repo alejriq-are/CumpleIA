@@ -25,8 +25,9 @@ export function ResidualRiskOverview({
         Riesgo residual de cada riesgo (solo lectura)
       </h3>
       <p className="text-sm">
-        Es un resumen de lo guardado en los pasos anteriores; no se edita aquí. La conclusión
-        general está más abajo. Los niveles son orientativos y no autorizan el tratamiento.{" "}
+        Es un resumen de lo guardado en Describir riesgos, Valorar riesgos y Medidas de mitigación;
+        no se edita aquí. La conclusión general está más abajo. Los niveles son orientativos y no
+        autorizan el tratamiento.{" "}
         {current
           ? `Valoración guardada, revisión ${current.revision}.`
           : valuation
@@ -35,8 +36,8 @@ export function ResidualRiskOverview({
       </p>
       {list.length === 0 ? (
         <p>
-          Aún no hay riesgos registrados. Descríbelos en el paso 3 y asígnales un código; después
-          aparecerán aquí.
+          Aún no hay riesgos registrados. Descríbelos en la sección Describir riesgos y asígnales un
+          código; después aparecerán aquí.
         </p>
       ) : (
         <div
@@ -56,7 +57,7 @@ export function ResidualRiskOverview({
                   "Residual previsto",
                   "Residual actual verificado",
                   "Medidas asociadas (implementación declarada)",
-                  "Análisis residual del paso 3",
+                  "Análisis del riesgo residual (Describir riesgos)",
                 ].map((title) => (
                   <th key={title} scope="col" className={cell}>
                     {title}
@@ -104,6 +105,13 @@ export function ResidualRiskOverview({
             </tbody>
           </table>
         </div>
+      )}
+      {list.length > 0 && (
+        <p className="text-sm">
+          «Análisis del riesgo residual» se completa dentro de cada riesgo, en la sección Describir
+          riesgos de Completar EIPD. Aquí solo se indica si ya tiene texto; no se muestra ni se
+          evalúa su contenido.
+        </p>
       )}
     </section>
   );
