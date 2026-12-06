@@ -2038,17 +2038,30 @@ test("2c-2c la barra Anterior · Guardar · Siguiente queda visible al pie de la
   await expect(bar.getByRole("button", { name: /^Siguiente: / })).toBeInViewport();
   expect(errors).toEqual([]);
 });
-test("2c-2c «Ver última versión registrada» va arriba del paso de la EIPD", async ({ page }) => {
+test("2c-2c los pasos de la EIPD muestran una línea de estado y las versiones solo en el último", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await legal(page);
   await enable(page);
   await section(page, "Tratamiento y alcance de la EIPD");
-  const panel = main(page).getByTestId("last-version");
-  const actions = main(page).getByRole("complementary", { name: /^Acciones y requisitos: / });
-  await expect(panel).toBeVisible();
-  const a = await panel.boundingBox();
-  const b = await actions.boundingBox();
-  expect(a!.y).toBeLessThan(b!.y);
+  await expect(main(page).getByTestId("last-version")).toHaveCount(0);
+  await expect(main(page).getByTestId("versions-status")).toContainText(
+    "Estás editando el borrador."
+  );
+  await expect(
+    main(page).getByRole("region", { name: "Versiones del documento EIPD", exact: true })
+  ).toHaveCount(0);
+  await expect(
+    main(page).getByRole("region", { name: "Registrar versión EIPD", exact: true })
+  ).toHaveCount(0);
+  await main(page).getByRole("button", { name: "Ver versiones", exact: true }).click();
+  await expect(
+    main(page).getByRole("heading", { name: "Normativa y consulta a la Agencia", exact: true })
+  ).toBeVisible();
+  await expect(
+    main(page).getByRole("region", { name: "Registrar versión EIPD", exact: true })
+  ).toBeVisible();
   expect(errors).toEqual([]);
 });
 test("2c-2d el resumen repetido de Base y fundamento queda plegado en el espacio conectado", async ({

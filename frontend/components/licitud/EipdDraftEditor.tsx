@@ -292,6 +292,8 @@ export function EipdDraftEditor({
                     : undefined
           }
           sourceRevision={baseline + String(refreshVersion)}
+          summary={activeStep !== eipdStepLabels.length - 1}
+          onShowVersions={() => changeStep(eipdStepLabels.length - 1)}
           onPending={setVersionPending}
           onLock={setVersionLock}
           draftDirty={dirty}

@@ -235,7 +235,8 @@ export function AssessmentFlow({
   }
   // «Ver última versión registrada» va siempre arriba del paso. En Infancia y Preparar el
   // contenido se dibuja más abajo (ChildAdolescentPage), por eso allí se coloca antes de él.
-  const lastDocument = navigation && tab === "completar" ? documentOfSection(section) : null;
+  const lastDocument =
+    navigation && tab === "completar" && section !== "eipd" ? documentOfSection(section) : null;
   const lastVersionPanel =
     navigation && lastDocument ? (
       <LastVersionPanel
