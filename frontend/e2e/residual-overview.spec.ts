@@ -63,6 +63,17 @@ test("muestra el residual, las medidas y su implementación de cada riesgo", asy
   await expect(rows.filter({ hasText: "R2" })).toContainText("M2: No");
   await expect(rows.filter({ hasText: "R2" })).toContainText("Sin registrar");
   await expect(page.getByText("Valoración guardada, revisión 2.")).toBeVisible();
+  await expect(
+    overview(page).getByRole("columnheader", {
+      name: "Análisis del riesgo residual (Describir riesgos)",
+      exact: true,
+    })
+  ).toBeVisible();
+  await expect(
+    page.getByText("se completa dentro de cada riesgo, en la sección Describir riesgos", {
+      exact: false,
+    })
+  ).toBeVisible();
 });
 test("«No alto» con un riesgo alto avisa cuál; «Alto» lo respeta; no bloquea", async ({ page }) => {
   await setup(page, doc, valuation(true));
