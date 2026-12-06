@@ -8,7 +8,11 @@ import {
   personLabel,
   useOrganizationMembers,
 } from "@/components/organizacion/useOrganizationMembers";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import {
+  FooterAction,
+  footerButtonClass as footerButton,
+} from "@/components/navigation/FooterActions";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import type { RegisteredVersion, VersionScope } from "@/lib/api/eipd-versions";
 import {
@@ -104,6 +108,7 @@ export function EipdVersionDecisions({
   scope: () => Promise<VersionScope>;
   onLock: (locked: boolean) => void;
 }) {
+  const decisionFormId = useId();
   const [state, setState] = useState<DecisionState | null>(null);
   const members = useOrganizationMembers(version.organization_id, !!state?.may_manage);
   const [busy, setBusy] = useState(false);
@@ -369,10 +374,12 @@ export function EipdVersionDecisions({
           )}
           {(state.can_decide || dirty) && (
             <form
+              id={decisionFormId}
               className="space-y-2"
               onSubmit={(e) => {
                 e.preventDefault();
                 if (
+                  busy ||
                   !state.can_decide ||
                   !state.authority_id ||
                   refreshRequired ||
@@ -451,9 +458,14 @@ export function EipdVersionDecisions({
                     Declaro datos ficticios para esta decisión
                   </label>
                 )}
-                <button
+                <FooterAction
+                  formId={decisionFormId}
                   className={button}
+                  barClassName={footerButton}
                   disabled={
+                    busy ||
+                    !!pending ||
+                    facultyUncertain ||
                     refreshRequired ||
                     !state.can_decide ||
                     !state.authority_id ||
@@ -466,7 +478,7 @@ export function EipdVersionDecisions({
                   {state.decisions.length
                     ? "Registrar reconsideración de la decisión"
                     : "Registrar decisión"}
-                </button>
+                </FooterAction>
               </fieldset>
             </form>
           )}
