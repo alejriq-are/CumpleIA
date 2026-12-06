@@ -1,6 +1,10 @@
 "use client";
 import { useFictionDeclaration } from "@/components/navigation/FictionDeclaration";
 import {
+  FooterAction,
+  footerButtonClass as footerButton,
+} from "@/components/navigation/FooterActions";
+import {
   documentDisclosureClass,
   documentNavigationButtonClass,
   focusDocumentSection,
@@ -51,6 +55,8 @@ export function OrganizationAcceptancePanel({
   const historyHeading = useRef<HTMLHeadingElement>(null);
   const decisionHeading = useRef<HTMLHeadingElement>(null);
   const choiceHelpId = useId();
+  const facultyFormId = useId();
+  const decisionFormId = useId();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null),
     [target, setTarget] = useState("");
   const [action, setAction] = useState<Designation["action"]>("otorgar"),
@@ -338,8 +344,10 @@ export function OrganizationAcceptancePanel({
           )}
           <div hidden={(guided && !facultyOpen) || !!onManageFunctions}>
             <form
+              id={facultyFormId}
               onSubmit={(e) => {
                 e.preventDefault();
+                if (disabled || !snapshot.state.may_designate) return;
                 void write("faculty");
               }}
             >
@@ -411,13 +419,21 @@ export function OrganizationAcceptancePanel({
                     onChange={(e) => setEvidence(e.target.value)}
                   />
                 </label>
-                <button type="submit">Registrar facultad ficticia</button>
+                <FooterAction
+                  formId={facultyFormId}
+                  barClassName={footerButton}
+                  disabled={disabled || !snapshot.state.may_designate}
+                >
+                  Registrar facultad ficticia
+                </FooterAction>
               </fieldset>
             </form>
           </div>
           <form
+            id={decisionFormId}
             onSubmit={(e) => {
               e.preventDefault();
+              if (disabled || own?.action !== "otorgar") return;
               void write("decision");
             }}
           >
@@ -469,7 +485,13 @@ export function OrganizationAcceptancePanel({
                   onChange={(e) => setActa(e.target.value)}
                 />
               </label>
-              <button type="submit">Registrar decisión documental ficticia</button>
+              <FooterAction
+                formId={decisionFormId}
+                barClassName={footerButton}
+                disabled={disabled || own?.action !== "otorgar"}
+              >
+                Registrar decisión documental ficticia
+              </FooterAction>
             </fieldset>
           </form>
           <h4 ref={historyHeading} tabIndex={-1} className="scroll-mt-80">
