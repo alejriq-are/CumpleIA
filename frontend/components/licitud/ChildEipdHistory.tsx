@@ -19,6 +19,10 @@ import { VersionPicker } from "./VersionPicker";
 import { legalBases, type Assessment } from "@/lib/api/licitud";
 import type { ChildAssessment } from "@/lib/api/child-adolescent";
 import { liaFields } from "@/lib/licitud/lia-fields";
+import {
+  FooterAction,
+  footerButtonClass as footerButton,
+} from "@/components/navigation/FooterActions";
 import { ApiError } from "@/lib/api/client";
 import type { ChildPolicy, ChildResolution, ResolutionDraft } from "@/lib/api/child-eipd";
 import type { ChildReviewEvent, ReviewOutcome } from "@/lib/api/child-review-v2";
@@ -569,8 +573,10 @@ export function ChildEipdHistory({
               </p>
             )}
             <form
+              id="child-register-form"
               onSubmit={(e) => {
                 e.preventDefault();
+                if (!editable || busy || !fictitious || preparationBlocked) return;
                 void write("resolution");
               }}
             >
@@ -629,7 +635,13 @@ export function ChildEipdHistory({
                 </p>
                 <EipdDocumentFields value={document} onChange={setDocument} />
                 {view === "all" ? (
-                  <button type="submit">{documentLabels.registerChild}</button>
+                  <FooterAction
+                    formId="child-register-form"
+                    barClassName={footerButton}
+                    disabled={!editable || busy || !fictitious || preparationBlocked}
+                  >
+                    {documentLabels.registerChild}
+                  </FooterAction>
                 ) : (
                   <>
                     <button
@@ -788,13 +800,21 @@ export function ChildEipdHistory({
                         >
                           Volver a completar documento
                         </button>
-                        <button
-                          type="submit"
+                        <FooterAction
+                          formId="child-register-form"
                           className="rounded bg-blue-800 px-4 py-2 text-white disabled:opacity-50"
-                          disabled={reviewed !== fingerprint || !draft.reference.trim()}
+                          barClassName={footerButton}
+                          disabled={
+                            !editable ||
+                            busy ||
+                            !fictitious ||
+                            preparationBlocked ||
+                            reviewed !== fingerprint ||
+                            !draft.reference.trim()
+                          }
                         >
                           {documentLabels.registerChild}
-                        </button>
+                        </FooterAction>
                       </aside>
                     )}
                   </>
