@@ -2059,9 +2059,11 @@ test("2c-2c los pasos de la EIPD muestran una línea de estado y las versiones s
   await expect(
     main(page).getByRole("heading", { name: "Normativa y consulta a la Agencia", exact: true })
   ).toBeVisible();
-  await expect(
-    main(page).getByRole("region", { name: "Registrar versión EIPD", exact: true })
-  ).toBeVisible();
+  const register = main(page).getByRole("region", { name: "Registrar versión EIPD", exact: true });
+  await expect(register).toBeVisible();
+  const actions = main(page).getByRole("complementary", { name: /^Acciones y requisitos: / });
+  await expect(actions).toBeVisible();
+  expect((await register.boundingBox())!.y).toBeLessThan((await actions.boundingBox())!.y);
   expect(errors).toEqual([]);
 });
 test("2c-2d el resumen repetido de Base y fundamento queda plegado en el espacio conectado", async ({

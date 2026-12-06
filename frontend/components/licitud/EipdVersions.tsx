@@ -108,6 +108,8 @@ type Props = {
   /** Edición del borrador: solo una línea de estado; el detalle va en el último paso. */
   summary?: boolean;
   onShowVersions?: () => void;
+  /** Contenido que va después del bloque de versiones (acciones y pendientes). */
+  trailing?: ReactNode;
 };
 // A context-keyed instance keeps request IDs and preparations isolated to their evaluation.
 export function EipdVersions(props: Props) {
@@ -136,6 +138,7 @@ function VersionsPanel({
   canCopy = false,
   summary = false,
   onShowVersions,
+  trailing,
 }: Props) {
   const id = useId();
   const [preview, setPreview] = useState<VersionPreview | null>(null);
@@ -306,6 +309,7 @@ function VersionsPanel({
           )}
         </p>
         {children}
+        {trailing}
       </>
     );
   }
@@ -635,45 +639,60 @@ function VersionsPanel({
               </p>
             </details>
             {onCopy && (
-              <button
-                type="button"
-                className={button}
-                disabled={disabled || !canCopy}
-                onClick={() => setConfirmCopy(true)}
-              >
-                Preparar borrador desde esta versión EIPD
-              </button>
-            )}
-            {confirmCopy && onCopy && (
-              <div className="space-y-2 rounded border border-amber-400 bg-amber-50 p-3">
-                <p>
-                  Se reemplazarán los campos del borrador en esta pestaña con una copia del
-                  documento de esta versión.{" "}
-                  {draftDirty && "Hay cambios sin guardar que se reemplazarán."} El original, el
-                  borrador del servidor y las versiones registradas no cambian. No se copian
-                  decisiones ni se declara vigente una valoración histórica.
-                </p>
-                <button
-                  type="button"
-                  className={button}
-                  disabled={disabled || !canCopy}
-                  onClick={() => {
-                    if (!canCopy) return;
-                    onCopy(editableEipd(detail.bundle.saved_assessment.eipd_resolution_assessment));
-                    setPreview(null);
-                    setReviewed(false);
-                    setConfirmCopy(false);
-                    setMessage(
-                      "Copia preparada en el borrador de esta pestaña. Revísala y guárdala explícitamente antes de registrar otra versión."
-                    );
-                  }}
-                >
-                  Reemplazar borrador con esta copia
-                </button>
-                <button type="button" className={button} onClick={() => setConfirmCopy(false)}>
-                  Conservar mi borrador actual
-                </button>
-              </div>
+              <details className="rounded border border-slate-300 bg-white p-3">
+                <summary className={documentDisclosureClass}>
+                  Usar esta versión como punto de partida del borrador
+                </summary>
+                <div className="mt-2 space-y-2">
+                  {
+                    <button
+                      type="button"
+                      className={button}
+                      disabled={disabled || !canCopy}
+                      onClick={() => setConfirmCopy(true)}
+                    >
+                      Preparar borrador desde esta versión EIPD
+                    </button>
+                  }
+                  {confirmCopy && onCopy && (
+                    <div className="space-y-2 rounded border border-amber-400 bg-amber-50 p-3">
+                      <p>
+                        Se reemplazarán los campos del borrador en esta pestaña con una copia del
+                        documento de esta versión.{" "}
+                        {draftDirty && "Hay cambios sin guardar que se reemplazarán."} El original,
+                        el borrador del servidor y las versiones registradas no cambian. No se
+                        copian decisiones ni se declara vigente una valoración histórica.
+                      </p>
+                      <button
+                        type="button"
+                        className={button}
+                        disabled={disabled || !canCopy}
+                        onClick={() => {
+                          if (!canCopy) return;
+                          onCopy(
+                            editableEipd(detail.bundle.saved_assessment.eipd_resolution_assessment)
+                          );
+                          setPreview(null);
+                          setReviewed(false);
+                          setConfirmCopy(false);
+                          setMessage(
+                            "Copia preparada en el borrador de esta pestaña. Revísala y guárdala explícitamente antes de registrar otra versión."
+                          );
+                        }}
+                      >
+                        Reemplazar borrador con esta copia
+                      </button>
+                      <button
+                        type="button"
+                        className={button}
+                        onClick={() => setConfirmCopy(false)}
+                      >
+                        Conservar mi borrador actual
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </details>
             )}
           </article>
         )}
@@ -858,6 +877,7 @@ function VersionsPanel({
           </section>
         )}
       </section>
+      {!consultationOnly && trailing}
     </>
   );
 }

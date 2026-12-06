@@ -226,6 +226,10 @@ test("registro explícito, consulta histórica y copia confirmada sin otra escri
     page.getByRole("button", { name: "Consultar versión EIPD 1", exact: true })
   ).toBeHidden();
   await expect(page.getByRole("article")).toContainText("Contenido guardado");
+  await expect(
+    page.getByRole("button", { name: "Preparar borrador desde esta versión EIPD" })
+  ).toBeHidden();
+  await page.getByText("Usar esta versión como punto de partida del borrador").click();
   await page.getByRole("button", { name: "Preparar borrador desde esta versión EIPD" }).click();
   await page.getByRole("button", { name: "Conservar mi borrador actual" }).click();
   expect(await page.evaluate(() => (window as any).copied)).toBeUndefined();

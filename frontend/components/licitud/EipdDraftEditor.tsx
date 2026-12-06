@@ -302,6 +302,80 @@ export function EipdDraftEditor({
             setPreview(false);
             setMessage("");
           }}
+          trailing={
+            <>
+              {!ratingStep && (
+                <DocumentCapabilities
+                  object={
+                    row
+                      ? `Borrador EIPD general · evaluación n.º ${row.version}`
+                      : "Documento EIPD general sin consultar"
+                  }
+                  actions={[
+                    {
+                      action: "Editar y guardar borrador",
+                      state: !row ? "pending" : disabled ? "blocked" : "available",
+                      reason:
+                        editingHelp ||
+                        "Actualiza este documento; no crea una versión documental registrada.",
+                    },
+                    {
+                      action: "Registrar revisión o decisión documental",
+                      state: "available",
+                      reason:
+                        "Se hace sobre una versión ya registrada, en Documentos guardados. Esta pantalla solo edita el borrador.",
+                    },
+                    {
+                      action: "Confirmar o activar EIPD",
+                      state: "soon",
+                      reason:
+                        "Guardar el borrador o registrar una versión no confirma ni activa la EIPD.",
+                    },
+                  ]}
+                />
+              )}
+              <section
+                hidden={ratingStep}
+                aria-label="Diagnóstico del documento EIPD"
+                className="space-y-2 rounded border p-3"
+              >
+                <h3 className="font-semibold">Pendientes del contenido guardado</h3>
+                {!diagnostic ? (
+                  <p>Diagnóstico no disponible. No se presume que el documento esté preparado.</p>
+                ) : (
+                  <>
+                    {!diagnostic.rat_context_current && (
+                      <p>
+                        El contexto RAT cambió o no puede verificarse. Revisa las diferencias antes
+                        de continuar.
+                      </p>
+                    )}
+                    <p>
+                      {diagnostic.eipd_resolution
+                        ? diagnostic.eipd_resolution.result === "completo"
+                          ? "Campos documentales evaluados como completos; falta revisión jurídica y no habilita EIPD."
+                          : "El documento conserva faltantes o requiere revisión."
+                        : "No hay un diagnóstico general aplicable a este documento; revisa los requisitos específicos, incluido infancia cuando corresponda."}
+                    </p>
+                    {diagnostic.eipd_resolution && (
+                      <EipdPendingContent
+                        issues={diagnostic.eipd_resolution.issues}
+                        saved={row?.eipd_resolution_assessment ?? {}}
+                        onComplete={(root) => {
+                          const target = eipdGroups.findIndex((group) => group.keys.includes(root));
+                          if (target >= 0) changeStep(target);
+                        }}
+                      />
+                    )}
+                  </>
+                )}
+                <p>
+                  Activación EIPD: bloqueada. Los niveles de la valoración son orientativos y
+                  requieren revisión humana; no equivalen a aprobación jurídica.
+                </p>
+              </section>
+            </>
+          }
         >
           {row && (
             <form
@@ -459,76 +533,6 @@ export function EipdDraftEditor({
               )}
             </form>
           )}
-          {!ratingStep && (
-            <DocumentCapabilities
-              object={
-                row
-                  ? `Borrador EIPD general · evaluación n.º ${row.version}`
-                  : "Documento EIPD general sin consultar"
-              }
-              actions={[
-                {
-                  action: "Editar y guardar borrador",
-                  state: !row ? "pending" : disabled ? "blocked" : "available",
-                  reason:
-                    editingHelp ||
-                    "Actualiza este documento; no crea una versión documental registrada.",
-                },
-                {
-                  action: "Registrar revisión o decisión documental",
-                  state: "available",
-                  reason:
-                    "Se hace sobre una versión ya registrada, en Documentos guardados. Esta pantalla solo edita el borrador.",
-                },
-                {
-                  action: "Confirmar o activar EIPD",
-                  state: "soon",
-                  reason:
-                    "Guardar el borrador o registrar una versión no confirma ni activa la EIPD.",
-                },
-              ]}
-            />
-          )}
-          <section
-            hidden={ratingStep}
-            aria-label="Diagnóstico del documento EIPD"
-            className="space-y-2 rounded border p-3"
-          >
-            <h3 className="font-semibold">Pendientes del contenido guardado</h3>
-            {!diagnostic ? (
-              <p>Diagnóstico no disponible. No se presume que el documento esté preparado.</p>
-            ) : (
-              <>
-                {!diagnostic.rat_context_current && (
-                  <p>
-                    El contexto RAT cambió o no puede verificarse. Revisa las diferencias antes de
-                    continuar.
-                  </p>
-                )}
-                <p>
-                  {diagnostic.eipd_resolution
-                    ? diagnostic.eipd_resolution.result === "completo"
-                      ? "Campos documentales evaluados como completos; falta revisión jurídica y no habilita EIPD."
-                      : "El documento conserva faltantes o requiere revisión."
-                    : "No hay un diagnóstico general aplicable a este documento; revisa los requisitos específicos, incluido infancia cuando corresponda."}
-                </p>
-                {diagnostic.eipd_resolution && (
-                  <EipdPendingContent
-                    issues={diagnostic.eipd_resolution.issues}
-                    saved={row?.eipd_resolution_assessment ?? {}}
-                    onComplete={(root) => {
-                      const target = eipdGroups.findIndex((group) => group.keys.includes(root));
-                      if (target >= 0) changeStep(target);
-                    }}
-                  />
-                )}
-              </>
-            )}
-            <p>
-              Activación EIPD: bloqueada. Los niveles de la valoración son orientativos y requieren
-              revisión humana; no equivalen a aprobación jurídica.
-            </p>
-          </section>
         </EipdVersions>
       </div>
     </section>
