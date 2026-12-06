@@ -1,5 +1,9 @@
 "use client";
 import { VersionPicker } from "./VersionPicker";
+import {
+  FooterAction,
+  footerButtonClass as footerButton,
+} from "@/components/navigation/FooterActions";
 import { useFictionDeclaration } from "@/components/navigation/FictionDeclaration";
 import { PersonName } from "@/components/organizacion/PersonName";
 import { formatDateTime, formatRegistered } from "@/lib/licitud/format-date";
@@ -677,9 +681,24 @@ function VersionsPanel({
             </button>
           )}
           {preview && !pending && (
-            <div
+            <form
+              id="eipd-register-form"
               className="space-y-3 rounded border bg-white p-3"
               aria-label="Vista previa para registrar versión EIPD"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (running.current) return;
+                if (disabled || !canRegister || !reason.trim() || !fictitious || !reviewed) return;
+                const body: VersionRequest = {
+                  request_id: crypto.randomUUID(),
+                  data_kind: "ficticios",
+                  expected_source_hash: preview.source_hash,
+                  expected_latest_version: preview.latest_version,
+                  reason: reason.trim(),
+                };
+                setPending(body);
+                void action(() => send(body));
+              }}
             >
               <h4 className="text-lg font-semibold">
                 Vista previa del contenido guardado para registrar
@@ -725,25 +744,14 @@ function VersionsPanel({
                 Registrar conserva esta versión exacta. Las versiones anteriores no se reemplazan.
                 La confirmación y activación EIPD permanecen bloqueadas.
               </p>
-              <button
-                type="button"
+              <FooterAction
+                formId="eipd-register-form"
                 className={button}
+                barClassName={footerButton}
                 disabled={disabled || !canRegister || !reason.trim() || !fictitious || !reviewed}
-                onClick={() => {
-                  if (running.current) return;
-                  const body: VersionRequest = {
-                    request_id: crypto.randomUUID(),
-                    data_kind: "ficticios",
-                    expected_source_hash: preview.source_hash,
-                    expected_latest_version: preview.latest_version,
-                    reason: reason.trim(),
-                  };
-                  setPending(body);
-                  void action(() => send(body));
-                }}
               >
                 Registrar versión documental EIPD
-              </button>
+              </FooterAction>
               <button
                 type="button"
                 className={button}
@@ -757,7 +765,7 @@ function VersionsPanel({
               >
                 Cancelar preparación de registro
               </button>
-            </div>
+            </form>
           )}
           {pending && (
             <div className="space-y-3 rounded border border-amber-400 bg-amber-50 p-3">
