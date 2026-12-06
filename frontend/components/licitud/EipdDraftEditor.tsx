@@ -371,6 +371,7 @@ export function EipdDraftEditor({
                   }}
                   guided
                   activeStep={activeStep}
+                  valuation={valuation}
                 />
                 <label className="block">
                   Notas del borrador EIPD (opcional)
