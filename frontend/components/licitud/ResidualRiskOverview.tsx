@@ -1,7 +1,7 @@
 "use client";
 import type { RiskEvaluation } from "@/lib/api/assessment-support";
 import { Level } from "./EipdRiskTable";
-import { residualRows } from "@/lib/licitud/residual-check";
+import { residualLevelLabels, residualRows } from "@/lib/licitud/residual-check";
 
 type Value = Record<string, unknown>;
 
@@ -57,7 +57,7 @@ export function ResidualRiskOverview({
                   "Residual previsto",
                   "Residual actual verificado",
                   "Medidas asociadas (implementación declarada)",
-                  "Análisis del riesgo residual (Describir riesgos)",
+                  "Conclusión de este riesgo",
                 ].map((title) => (
                   <th key={title} scope="col" className={cell}>
                     {title}
@@ -98,7 +98,9 @@ export function ResidualRiskOverview({
                       : "Sin medidas asociadas"}
                   </td>
                   <td className={cell}>
-                    {row.hasResidualAnalysis ? "Registrado" : "Sin registrar"}
+                    {row.conclusion
+                      ? (residualLevelLabels[row.conclusion] ?? row.conclusion)
+                      : "Sin concluir"}
                   </td>
                 </tr>
               ))}
@@ -108,9 +110,8 @@ export function ResidualRiskOverview({
       )}
       {list.length > 0 && (
         <p className="text-sm">
-          «Análisis del riesgo residual» se completa dentro de cada riesgo, en la sección Describir
-          riesgos de Completar EIPD. Aquí solo se indica si ya tiene texto; no se muestra ni se
-          evalúa su contenido.
+          La conclusión de cada riesgo se registra en las fichas «Conclusión residual por riesgo»,
+          más abajo. Esta tabla solo resume lo guardado y la valoración; no decide el nivel.
         </p>
       )}
     </section>

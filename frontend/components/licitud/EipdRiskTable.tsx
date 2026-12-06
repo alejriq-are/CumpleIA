@@ -5,6 +5,7 @@ import {
   type Annex,
   levelLabels,
 } from "@/lib/api/assessment-support";
+import { residualLevelLabels } from "@/lib/licitud/residual-check";
 type Value = Record<string, unknown>;
 function rows(value: unknown): Value[] {
   return Array.isArray(value)
@@ -335,8 +336,17 @@ export function EipdRiskTable({
                 <Description title="Análisis inicial del documento">
                   {text(risk.initial_assessment_analysis)}
                 </Description>
-                <Description title="Análisis residual del documento">
+                <Description title="Conclusión residual de este riesgo">
+                  {risk.residual_level
+                    ? (residualLevelLabels[String(risk.residual_level)] ??
+                      String(risk.residual_level))
+                    : "Sin concluir"}
+                </Description>
+                <Description title="Fundamento del residual del documento">
                   {text(risk.residual_assessment_analysis)}
+                </Description>
+                <Description title="Seguimiento de este riesgo">
+                  {text(risk.residual_follow_up)}
                 </Description>
                 <Description title="Acción de tratamiento">{text(rating?.action)}</Description>
                 <Description title="Responsable">{text(rating?.owner_reference)}</Description>

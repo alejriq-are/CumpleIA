@@ -8,6 +8,15 @@ export type ResidualRow = {
   residual: string | null;
   measures: { id: string; implemented: string }[];
   hasResidualAnalysis: boolean;
+  /** Conclusión escrita para este riesgo en la ficha; null si aún no se concluyó. */
+  conclusion: string | null;
+};
+export const residualLevelLabels: Record<string, string> = {
+  bajo: "Bajo",
+  medio: "Medio",
+  alto: "Alto",
+  muy_alto: "Muy alto",
+  sin_resolver: "Sin resolver",
 };
 
 const order = ["bajo", "medio", "alto", "muy_alto"];
@@ -51,6 +60,7 @@ export function residualRows(value: Value, valuation?: RiskEvaluation | null): R
             })
         : [],
       hasResidualAnalysis: Boolean(str(risk.residual_assessment_analysis)),
+      conclusion: str(risk.residual_level) || null,
     };
   });
 }
@@ -65,6 +75,7 @@ export function effectiveResidual(row: ResidualRow): string | null {
  * No cambian ni bloquean nada: señalan qué revisar.
  */
 export function residualLevelWarnings(value: Value, valuation?: RiskEvaluation | null): string[] {
+  if (globalResidual(value) !== null) return perRiskWarnings(value, valuation);
   const chosen = str(value.residual_risk_level);
   if (chosen !== "no_alto" && chosen !== "alto") return [];
   const list = residualRows(value, valuation);
@@ -96,4 +107,56 @@ export function residualLevelWarnings(value: Value, valuation?: RiskEvaluation |
       ];
   }
   return [];
+}
+
+// Un riesgo sin nivel, «sin resolver», alto o muy alto hace que la conclusión global sea Alto.
+const heavy = ["sin_resolver", "alto", "muy_alto"];
+/**
+ * Conclusión global calculada: el peor de los riesgos. Devuelve null en el modo anterior
+ * (ningún riesgo tiene nivel), donde la conclusión global sigue siendo manual. Debe coincidir
+ * con la regla del servidor, que es quien la fija al guardar.
+ */
+export function globalResidual(value: Value): "no_alto" | "alto" | null {
+  const list = rows(value.risks);
+  if (!list.some((risk) => str(risk.residual_level))) return null;
+  return list.some((risk) => !str(risk.residual_level) || heavy.includes(str(risk.residual_level)))
+    ? "alto"
+    : "no_alto";
+}
+/** Riesgos que determinan que la conclusión global sea Alto. */
+export function globalDrivers(value: Value): { riskId: string; reason: string }[] {
+  return rows(value.risks).flatMap((risk, index) => {
+    const level = str(risk.residual_level);
+    if (level && !heavy.includes(level)) return [];
+    const riskId = str(risk.risk_id) || `Riesgo ${index + 1} sin identificador`;
+    const reason = !level
+      ? "sin concluir"
+      : level === "sin_resolver"
+        ? "sin resolver"
+        : (residualLevelLabels[level] ?? level).toLowerCase();
+    return [{ riskId, reason }];
+  });
+}
+/** Avisos por riesgo cuando su conclusión es menor que la valoración guardada. */
+function perRiskWarnings(value: Value, valuation?: RiskEvaluation | null): string[] {
+  const list = residualRows(value, valuation);
+  const out: string[] = [];
+  list.forEach((row, index) => {
+    const level = row.conclusion;
+    if (!level || !["bajo", "medio", "alto", "muy_alto"].includes(level)) return;
+    const name = row.riskId || `Riesgo ${index + 1}`;
+    if (!valuation?.current) {
+      if (level === "bajo" || level === "medio")
+        out.push(
+          `${name}: concluiste «${residualLevelLabels[level]}», pero no hay una valoración vigente. Completa y guarda Valorar riesgos antes de concluir.`
+        );
+      return;
+    }
+    const reference = effectiveResidual(row);
+    if (reference && order.indexOf(level) < order.indexOf(reference))
+      out.push(
+        `${name}: concluiste «${residualLevelLabels[level]}», pero la valoración guardada muestra «${residualLevelLabels[reference]}».`
+      );
+  });
+  return out;
 }
