@@ -9,6 +9,7 @@ import { SaveFeedback } from "./SaveFeedback";
 import { RiskMatrixEditor } from "./RiskMatrixEditor";
 import { TextField, textClass } from "./risk-fields";
 import { SavedRiskRelations } from "./SavedRiskRelations";
+import { CodeChecklist, type CodeOption } from "./CodeChecklist";
 import { ApiError } from "@/lib/api/client";
 import {
   supportApi,
@@ -75,13 +76,18 @@ export function AssessmentSupportPanel(props: Props) {
       reference: "",
       description: "",
       section: "fuentes",
-      risk_ids: "",
-      measure_ids: "",
+      risk_ids: [] as string[],
+      measure_ids: [] as string[],
     }),
     [file, setFile] = useState<File | null>(null),
     [fictitious, setFictitious, fictionShared] = useFictionDeclaration();
   const analysisDirty = Boolean(baseline && JSON.stringify(analysis) !== baseline),
-    annexDirty = Boolean(file || Object.entries(annex).some(([key, v]) => key !== "section" && v));
+    annexDirty = Boolean(
+      file ||
+      Object.entries(annex).some(
+        ([key, v]) => key !== "section" && (Array.isArray(v) ? v.length > 0 : v)
+      )
+    );
   const fileInput = useRef<HTMLInputElement>(null);
   const fileHelpId = useId();
   const saveHelpId = useId();
@@ -231,14 +237,6 @@ export function AssessmentSupportPanel(props: Props) {
                 s,
                 {
                   ...annex,
-                  risk_ids: annex.risk_ids
-                    .split(/[,\n]/)
-                    .map((v) => v.trim())
-                    .filter(Boolean),
-                  measure_ids: annex.measure_ids
-                    .split(/[,\n]/)
-                    .map((v) => v.trim())
-                    .filter(Boolean),
                 },
                 file,
                 id
@@ -253,8 +251,8 @@ export function AssessmentSupportPanel(props: Props) {
           reference: "",
           description: "",
           section: "fuentes",
-          risk_ids: "",
-          measure_ids: "",
+          risk_ids: [],
+          measure_ids: [],
         });
         setFictitious(false);
       }
@@ -318,6 +316,19 @@ export function AssessmentSupportPanel(props: Props) {
     for (const item of documentRisks as { risk_id?: string; description?: string }[])
       if (item.risk_id && typeof item.description === "string")
         riskDescriptions[item.risk_id] = item.description;
+  const documentOptions = (list: "risks" | "measures", idKey: string): CodeOption[] => {
+    const rows = props.row?.eipd_resolution_assessment?.[list];
+    const seen = new Set<string>();
+    const options: CodeOption[] = [];
+    for (const item of Array.isArray(rows) ? (rows as Record<string, unknown>[]) : []) {
+      const code = typeof item[idKey] === "string" ? (item[idKey] as string).trim() : "";
+      if (!code || seen.has(code)) continue;
+      seen.add(code);
+      const description = typeof item.description === "string" ? item.description.trim() : "";
+      options.push({ code, description });
+    }
+    return options;
+  };
   return (
     <section
       id={props.panelId ?? "licitud-support-panel"}
@@ -741,19 +752,25 @@ export function AssessmentSupportPanel(props: Props) {
                 </summary>
                 <p className="text-sm">
                   Completa estos vínculos solo si el archivo respalda riesgos o medidas específicos.
-                  Son independientes de la sección elegida; puedes dejarlos vacíos. Usa códigos ya
-                  guardados en esta evaluación, un código por línea, no descripciones. Cambiar la
-                  sección conserva los vínculos que hayas escrito.
+                  Son independientes de la sección elegida; puedes dejarlos sin marcar. Las opciones
+                  son los riesgos y medidas ya guardados en esta evaluación. Cambiar la sección
+                  conserva los vínculos que hayas marcado.
                 </p>
-                <TextField
-                  label="Códigos de riesgos vinculados (opcional; ejemplo: R1)"
-                  value={annex.risk_ids}
+                <CodeChecklist
+                  label="Riesgos vinculados (opcional)"
+                  options={documentOptions("risks", "risk_id")}
+                  selected={annex.risk_ids}
                   onChange={(risk_ids) => setAnnex((v) => ({ ...v, risk_ids }))}
+                  emptyText="Esta evaluación aún no tiene riesgos guardados con identificador. Guarda el borrador EIPD con riesgos para poder vincularlos."
+                  orphanText="ya no corresponde a un riesgo guardado. Desmárcalo para quitarlo."
                 />
-                <TextField
-                  label="Códigos de medidas vinculadas (opcional; ejemplo: M1)"
-                  value={annex.measure_ids}
+                <CodeChecklist
+                  label="Medidas vinculadas (opcional)"
+                  options={documentOptions("measures", "measure_id")}
+                  selected={annex.measure_ids}
                   onChange={(measure_ids) => setAnnex((v) => ({ ...v, measure_ids }))}
+                  emptyText="Esta evaluación aún no tiene medidas guardadas con identificador. Guarda el borrador EIPD con medidas para poder vincularlas."
+                  orphanText="ya no corresponde a una medida guardada. Desmárcalo para quitarlo."
                 />
               </details>
               <label className="block">

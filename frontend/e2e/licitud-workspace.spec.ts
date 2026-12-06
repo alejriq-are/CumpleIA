@@ -333,8 +333,9 @@ test("crea borrador, abre y guarda LIA y recupera el historial sin activar EIPD"
       .fill("[FICTICIA] Matriz de acceso para R1");
     await support.getByText("Vínculos opcionales con riesgos y medidas", { exact: true }).click();
     await support
-      .getByLabel("Códigos de riesgos vinculados (opcional; ejemplo: R1)", { exact: true })
-      .fill("R1");
+      .getByRole("group", { name: "Riesgos vinculados (opcional)", exact: true })
+      .getByLabel("R1")
+      .check();
     await support.getByLabel("Archivo ficticio PDF o TXT", { exact: true }).setInputFiles({
       name: "matriz-ensayo.txt",
       mimeType: "text/plain",
