@@ -39,7 +39,7 @@ function Description({ title, children }: { title: string; children: React.React
     </div>
   );
 }
-function Level({ level, stale, none }: { level?: string; stale?: boolean; none?: boolean }) {
+export function Level({ level, stale, none }: { level?: string; stale?: boolean; none?: boolean }) {
   const style: Record<string, string> = {
     bajo: "bg-green-50 text-green-950 border-green-600",
     medio: "bg-amber-50 text-amber-950 border-amber-600",

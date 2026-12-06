@@ -3,7 +3,9 @@ import { documentDisclosureClass } from "./document-focus";
 import type { RiskEvaluation, Annex } from "@/lib/api/assessment-support";
 import { EipdRiskTable } from "./EipdRiskTable";
 import { CodeChecklist, type CodeOption } from "./CodeChecklist";
-import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
+import { ResidualRiskOverview } from "./ResidualRiskOverview";
+import { residualLevelWarnings } from "@/lib/licitud/residual-check";
+import { createContext, Fragment, useContext, useEffect, useId, useRef, useState } from "react";
 import { eipdStepLabels } from "@/lib/licitud/eipd-steps";
 import { documentFields, type Fields } from "@/lib/licitud/eipd-document";
 type Value = Record<string, unknown>;
@@ -41,6 +43,8 @@ function choiceHelp(value: unknown): string {
 
 type RiskOption = CodeOption;
 const RiskOptionsContext = createContext<RiskOption[]>([]);
+// Aviso que se muestra bajo «Nivel del riesgo residual» cuando contradice la valoración guardada.
+const LevelNoticeContext = createContext<string[]>([]);
 // Los riesgos ya registrados en el documento son la única fuente de códigos válidos para las medidas.
 function documentRiskOptions(value: Value): RiskOption[] {
   const seen = new Set<string>();
@@ -80,6 +84,24 @@ function RiskSelector({
       emptyText="Aún no hay riesgos registrados con identificador. Primero describe los riesgos en el paso 3 y asígnales un código; después podrás elegirlos aquí."
       orphanText="no corresponde a ningún riesgo registrado. Desmárcalo para quitarlo o corrige el identificador del riesgo en el paso 3."
     />
+  );
+}
+function LevelNotice() {
+  const warnings = useContext(LevelNoticeContext);
+  if (!warnings.length) return null;
+  return (
+    <div
+      aria-live="polite"
+      className="space-y-1 rounded border border-amber-600 bg-amber-50 p-3 text-amber-950"
+    >
+      {warnings.map((text) => (
+        <p key={text}>{text}</p>
+      ))}
+      <p className="text-sm">
+        Es un aviso para revisar; no bloquea el guardado. Corrige la valoración, la conclusión o
+        explica la diferencia en el fundamento.
+      </p>
+    </div>
   );
 }
 function CodesInput({
@@ -282,8 +304,8 @@ function Controls({
               )}
             </div>
           );
-        return (
-          <label key={key} className="block">
+        const field = (
+          <label className="block">
             {label}
             {f.required ? " *" : ""}
             {f.choices ? (
@@ -363,6 +385,14 @@ function Controls({
             )}
             {f.kind === "codes" && !f.help && <span>Un código por línea.</span>}
           </label>
+        );
+        return key === "residual_risk_level" ? (
+          <div key={key} className="space-y-2">
+            {field}
+            <LevelNotice />
+          </div>
+        ) : (
+          <Fragment key={key}>{field}</Fragment>
         );
       })}
     </div>
@@ -473,27 +503,38 @@ export function EipdDocumentFields({
   onChange,
   guided = false,
   activeStep,
+  valuation,
 }: {
   value: Value;
   onChange: (v: Value) => void;
   guided?: boolean;
   activeStep?: number;
+  // undefined: la valoración aún no se consultó (o no aplica); null: consultada y sin valoración.
+  valuation?: RiskEvaluation | null;
 }) {
   const [localStep, setStep] = useState(0);
   const step = activeStep ?? localStep;
   const groups = eipdGroups;
   const riskOptions = documentRiskOptions(value);
+  const levelWarnings = valuation === undefined ? [] : residualLevelWarnings(value, valuation);
   if (guided)
     return (
       <section className="space-y-4" aria-label="Secciones del análisis EIPD">
         {activeStep === undefined && <EipdSteps step={step} onChange={setStep} />}
         <p>{groups[step].description}</p>
+        {step === 6 && valuation !== undefined && (
+          <ResidualRiskOverview value={value} valuation={valuation} />
+        )}
         <RiskOptionsContext.Provider value={riskOptions}>
-          <Controls
-            fields={Object.fromEntries(groups[step].keys.map((key) => [key, documentFields[key]]))}
-            value={value}
-            onChange={onChange}
-          />
+          <LevelNoticeContext.Provider value={levelWarnings}>
+            <Controls
+              fields={Object.fromEntries(
+                groups[step].keys.map((key) => [key, documentFields[key]])
+              )}
+              value={value}
+              onChange={onChange}
+            />
+          </LevelNoticeContext.Provider>
         </RiskOptionsContext.Provider>
       </section>
     );
