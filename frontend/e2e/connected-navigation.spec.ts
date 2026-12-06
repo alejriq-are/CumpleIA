@@ -1968,6 +1968,12 @@ test("barra Anterior y Siguiente recorre las secciones y la guía explica la act
   const guide = page.getByTestId("section-guide");
   await guide.getByText("Guía de esta sección").click();
   await expect(guide).toContainText("no acredita cumplimiento");
+  // Panel de apoyo: estado de cambios, guía y espacio de Ayuda (sin contenido jurídico).
+  const panel = page.getByTestId("section-side-panel");
+  await expect(panel.getByTestId("section-status")).toContainText("Cambios por guardar: ninguno.");
+  await expect(panel.getByTestId("section-help")).toContainText(
+    "La ayuda de esta sección estará disponible próximamente."
+  );
   await bar.getByRole("button", { name: /^Siguiente: / }).click();
   await expect(page.getByTestId("connected-destination")).toContainText("Determinar aplicabilidad");
   await expect(bar).toContainText("Sección 2 de");
@@ -2166,6 +2172,9 @@ test("la barra guarda la base y fundamento y «Guardar y continuar» avanza solo
     .getByRole("textbox", { name: "Fundamento", exact: true })
     .fill("[FICTICIA] Desde la barra");
   await expect(page.getByTestId("step-bar-note")).toContainText("cambios sin guardar");
+  await expect(page.getByTestId("section-status")).toContainText(
+    "Cambios por guardar: 1 formulario."
+  );
   await expect(save).toBeEnabled();
   await expect(bar.getByRole("button", { name: /^Siguiente: / })).toHaveCount(0);
   // Un rechazo del servidor no cambia de sección ni pierde lo escrito.
