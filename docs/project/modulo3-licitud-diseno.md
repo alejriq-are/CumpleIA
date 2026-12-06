@@ -486,7 +486,7 @@ API ni flujo productivo.
 ### 15.6 Detección estructurada de condiciones especiales v1
 
 Referencia: [texto oficial BCN de Ley 21.719](https://www.bcn.cl/leychile/navegar?idNorma=1209272),
-artículos 16 a 16 sexies del régimen previsto para diciembre de 2026.
+artículos 16 a 16 sexies del régimen que entra en vigencia el 15 de octubre de 2027.
 La revisión distingue datos sensibles, salud/perfil biológico, identificación
 biométrica, infancia/adolescencia, finalidades de investigación y geolocalización.
 Estos grupos no se tratarán como autorizaciones intercambiables. Los hechos,
@@ -1692,7 +1692,7 @@ consentimiento por el de LIA dentro de `confirm_legal_assessment_v1`.
 
 Referencia normativa de esta revisión: [Ley 21.719, texto oficial BCN](https://www.bcn.cl/leychile/navegar?idNorma=1209272),
 artículo 15 ter incorporado a la Ley 19.628, texto del régimen previsto para
-el 1 de diciembre de 2026. El precepto considera alto riesgo y contempla
+el 15 de octubre de 2027. El precepto considera alto riesgo y contempla
 supuestos de evaluación sistemática con automatización y efectos jurídicos
 significativos, procesamiento masivo, monitoreo sistemático de espacios públicos
 y datos sensibles/especialmente protegidos bajo excepciones al consentimiento.

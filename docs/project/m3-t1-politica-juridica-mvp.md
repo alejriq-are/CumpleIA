@@ -26,7 +26,7 @@ El texto consolidado diferencia infancia, adolescencia y datos sensibles de
 adolescentes menores de 16, considerando interés superior, autonomía progresiva
 y autorizaciones. No se reduce todo tratamiento de menores de 16 a una única
 regla de consentimiento parental. El régimen reformado consultado conserva la
-entrada en vigor calculada al 01/12/2026; se debe revalidar antes del piloto.
+entrada en vigor el 15/10/2027 (fecha confirmada por la usuaria el 5-dic-2026); se debe revalidar antes del piloto.
 Fuente: [S2, artículo 16 quáter y primero transitorio](https://www.bcn.cl/leychile/navegar?i=1209272).
 
 ## Política propuesta para aceptar, sin activación

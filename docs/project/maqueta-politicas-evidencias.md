@@ -37,8 +37,9 @@ datos ni lógica de estos módulos: todo el contenido es ficticio, está en memo
    Evidencias falta definir la unidad (por política o evidencia, o por organización).
 2. **Numeración.** El contrato y el glosario usan «Registro N»; la app usa «Revisión n.º N» y
    «Decisión n.º N» (la maqueta ya lo hace así).
-3. **Vigencia.** El contrato deja abierta la fecha (1-dic-2026 o dic-2027). La postergación al
-   **15-oct-2027** (Ley 21.855) debe contrastarse con el texto oficial antes de fijar fechas en pantalla.
+3. **Vigencia.** El contrato deja abierta la fecha (1-dic-2026 o dic-2027). La usuaria confirmó el
+   5-dic-2026 que la entrada en vigencia es el **15-oct-2027** (postergación por Ley 21.855); ya se
+   aplicó en README, CLAUDE.md, el enlace del prototipo y los documentos de diseño. Contrastar con el texto oficial BCN.
 4. **IA de redacción (RF-POL-16, hito H6).** Debe alinearse con la propuesta de IA y RAG (sesión
    especial de la semana del 7 al 11 de diciembre).
 5. Se mantienen las reglas no negociables del contrato (sección 4): RLS desde la primera migración,

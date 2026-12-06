@@ -38,7 +38,7 @@ atribuyen al derecho chileno el texto europeo ni declaran validez jurídica auto
 
 Fuente oficial contrastada: [Ley 21.719, BCN](https://www.bcn.cl/leychile/navegar?i=1209272),
 artículos 12 y 13 d), definición de consentimiento y deberes relacionados.
-El régimen reformado tiene vigencia diferida al 01/12/2026; no presentarlo como
+El régimen reformado tiene vigencia diferida al 15/10/2027 (fecha confirmada por la usuaria el 5-dic-2026); no presentarlo como
 vigente al día de esta revisión. [Fecha de vigencia, BCN](https://www.bcn.cl/balance-legislativo/detalle/ficha_LEY_21719_2024-12-13).
 Distinguir normativa vigente y preparación para la reforma en ayudas y revisión.
 La ley no impone un formulario llamado LIA: su estructura es una herramienta de

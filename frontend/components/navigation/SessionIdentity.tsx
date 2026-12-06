@@ -33,17 +33,19 @@ export function SessionIdentity({
           <dl className={compact ? "flex flex-wrap gap-x-6 gap-y-1" : "space-y-2"}>
             {person.full_name?.trim() && (
               <div>
-                <dt className="font-semibold">Nombre</dt>
-                <dd className="break-words">{person.full_name}</dd>
+                <dt className="text-sm font-normal text-slate-700">Nombre</dt>
+                <dd className="break-words font-semibold">{person.full_name}</dd>
               </div>
             )}
             <div>
-              <dt className="font-semibold">Correo de acceso</dt>
-              <dd className="break-all">{person.email}</dd>
+              <dt className="text-sm font-normal text-slate-700">Correo de acceso</dt>
+              <dd className="break-all font-semibold">{person.email}</dd>
             </div>
             <div>
-              <dt className="font-semibold">Rol en esta organización</dt>
-              <dd>{role ? (roleNames[role] ?? "Rol no identificado") : "Sin rol consultado"}</dd>
+              <dt className="text-sm font-normal text-slate-700">Rol en esta organización</dt>
+              <dd className="font-semibold">
+                {role ? (roleNames[role] ?? "Rol no identificado") : "Sin rol consultado"}
+              </dd>
             </div>
           </dl>
           <details>

@@ -8,7 +8,7 @@ Este archivo no contiene estado, roles activos ni autorizaciones: solo contexto 
 ## Producto
 
 **CumpleIA** es un SaaS multi-tenant para que PYMEs chilenas cumplan la Ley N° 21.719
-de Protección de Datos Personales (vigente desde el 1 de diciembre de 2026).
+de Protección de Datos Personales (entrada en vigencia: 15 de octubre de 2027).
 Segmento: micro y pequeña empresa. Prioridades: simple, económico, autoservicio.
 
 ## Stack

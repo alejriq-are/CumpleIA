@@ -28,7 +28,7 @@ Existen además dos fuentes legítimas para resolver el punto de los plazos que 
 - La política de gobernanza interna de cada organización, que define cómo esa organización resuelve sus propias brechas.
 - Los instructivos y ordenanzas del Consejo Directivo de la Agencia de Protección de Datos Personales, creada por la Ley 21.719.
 
-Se verificó el estado de esta segunda fuente: la Ley 21.719 fue publicada el 13 de diciembre de 2024 y entra en vigencia el 1 de diciembre de 2026. El Consejo Directivo (tres integrantes) se encontraba en proceso de ratificación en el Senado a mayo de 2026, con asunción de funciones esperada para octubre de 2026. Es decir, a la fecha de este ADR la fuente existe legalmente pero no tiene contenido publicado todavía.
+Se verificó el estado de esta segunda fuente: la Ley 21.719 fue publicada el 13 de diciembre de 2024 y, según la fecha confirmada por la usuaria el 5-dic-2026, entra en vigencia el 15 de octubre de 2027 (este ADR indicaba originalmente el 1 de diciembre de 2026). El Consejo Directivo (tres integrantes) se encontraba en proceso de ratificación en el Senado a mayo de 2026, con asunción de funciones esperada para octubre de 2026. Es decir, a la fecha de este ADR la fuente existe legalmente pero no tiene contenido publicado todavía.
 
 ## Decisión
 
@@ -63,5 +63,5 @@ Se implementa como variación del reporte según el nivel de riesgo ya calculado
 
 ## Fuentes consultadas
 
-- Ley 21.719 y creación de la Agencia de Protección de Datos Personales, Chile: publicación 13-dic-2024, entrada en vigencia 1-dic-2026.
+- Ley 21.719 y creación de la Agencia de Protección de Datos Personales, Chile: publicación 13-dic-2024, entrada en vigencia 15-oct-2027 (corregida el 5-dic-2026; antes 1-dic-2026).
 - Estado del Consejo Directivo (ratificación en Senado, asunción estimada octubre 2026).

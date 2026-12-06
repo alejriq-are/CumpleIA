@@ -857,7 +857,9 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                 </button>
               )}
               <span data-testid="connected-destination" className="min-w-0 flex-1 truncate">
-                {modules.find((v) => v.id === location.module)?.title} › {displayTitle}
+                {modules.find((v) => v.id === location.module)?.title === displayTitle
+                  ? displayTitle
+                  : `${modules.find((v) => v.id === location.module)?.title} › ${displayTitle}`}
               </span>
               <button
                 id="connected-context-trigger"

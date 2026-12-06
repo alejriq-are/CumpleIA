@@ -1,6 +1,6 @@
 # CumpleIA
 
-SaaS para la adecuación de PYMEs chilenas a la **Ley N° 21.719** de Protección de Datos Personales (vigente desde el 1 de diciembre de 2026).
+SaaS para la adecuación de PYMEs chilenas a la **Ley N° 21.719** de Protección de Datos Personales (entrada en vigencia: 15 de octubre de 2027).
 
 Automatiza el "sprint de adecuación": diagnóstico, inventario de tratamientos (RAT), bases de licitud, generación de documentos y carpeta de evidencia inmutable. Diseñado para micro y pequeña empresa: **simple, económico y autoservicio**.
 
