@@ -196,16 +196,15 @@ async def test_who_can_emit_follows_functions_and_current_role(
             await db.commit()
 
 
-async def test_names_only_when_the_reader_can_see_people(
+async def test_names_and_emails_are_visible_to_any_member(
     review_case, profile_a_id, _session_factory
 ):
     state, v, actor, *_ = review_case
     org = state[3]
-    # A es Propietaria: administra personas y ve los nombres.
     report = await fetch(state)
     assert report["generated_by"]["id"] == str(profile_a_id)
-    assert report["generated_by"]["name"]
-    assert doc(report, "eipd")["latest_version"]["by"]["name"]
+    assert report["generated_by"]["email"]
+    assert doc(report, "eipd")["latest_version"]["by"]["email"]
 
     async def set_role(role):
         async with _session_factory() as db:
@@ -218,18 +217,20 @@ async def test_names_only_when_the_reader_can_see_people(
             )
             await db.commit()
 
-    await set_role("editor")
+    await set_role("viewer")
     try:
-        # Editora: no administra personas, se informa solo el identificador.
+        # Un Lector tambien ve quienes actuaron (nombre si existe, y correo).
         report = await fetch(state)
-        assert report["generated_by"]["name"] is None
-        assert doc(report, "eipd")["latest_version"]["by"]["name"] is None
-        assert doc(report, "eipd")["latest_version"]["by"]["id"] == str(profile_a_id)
+        by = doc(report, "eipd")["latest_version"]["by"]
+        assert by["id"] == str(profile_a_id)
+        assert by["email"]
+        assert report["generated_by"]["email"]
     finally:
         await set_role("owner")
     async with _session_factory() as db:
-        assert await client_report._names(db, {actor}, False) == {}
-        assert (await client_report._names(db, {actor}, True))[actor]
+        people = await client_report._names(db, {actor})
+        assert people[actor][1]
+        assert await client_report._names(db, set()) == {}
 
 
 async def test_report_is_closed_to_non_fictitious_environments(

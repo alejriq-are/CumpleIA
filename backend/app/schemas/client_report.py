@@ -13,8 +13,9 @@ class Closed(BaseModel):
 
 class ReportPerson(Closed):
     id: UUID
-    # Solo se informa el nombre cuando quien consulta puede ver personas de la organizacion.
+    # Nombre cuando existe y correo de quien actuo en el expediente (lo ve cualquier miembro).
     name: str | None = None
+    email: str | None = None
 
 
 class ReportVersion(Closed):
