@@ -1,5 +1,6 @@
 "use client";
 import { HistoryTimeline } from "./HistoryTimeline";
+import { ClientReportPanel } from "@/components/informe/ClientReportPanel";
 import { BaseFundamentoHistory, BaseFundamentoRegister } from "./BaseFundamentoVersions";
 import { documentDisclosureClass, documentNavigationButtonClass } from "./document-focus";
 import type { WorkState } from "@/components/navigation/work-unit-state";
@@ -771,11 +772,17 @@ export function AssessmentFlow({
           </ul>
         )}
         {navigation && tab === "historial" && (
-          <HistoryTimeline
-            organizationId={organizationId}
-            scope={baseScope}
-            reloadKey={[organizationId, treatmentId, assessmentId, refreshVersion].join("|")}
-          />
+          <>
+            <HistoryTimeline
+              organizationId={organizationId}
+              scope={baseScope}
+              reloadKey={[organizationId, treatmentId, assessmentId, refreshVersion].join("|")}
+            />
+            <ClientReportPanel
+              key={[organizationId, treatmentId, assessmentId, refreshVersion].join("|")}
+              scope={baseScope}
+            />
+          </>
         )}
       </section>
       <AssessmentSupportPanel
