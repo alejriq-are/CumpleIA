@@ -134,3 +134,58 @@ export async function loadClientReport(s: ReportScope): Promise<ClientReport> {
   validateDocuments(v.documents);
   return v;
 }
+
+// Listado de expedientes vigentes con el estado registrado de cada documento (solo lectura).
+export type ReportListItem = {
+  treatment_id: string;
+  treatment_name: string;
+  assessment_id: string;
+  assessment_version: number;
+  assessment_status: string;
+  legal_basis: string | null;
+  can_emit: boolean;
+  documents: ReportDocument[];
+};
+export type ClientReportList = {
+  schema_version: 1;
+  organization_id: string;
+  generated_at: string;
+  items: ReportListItem[];
+  data_provenance: "no_verificada";
+  notice: "Esto no acredita cumplimiento";
+  activation: "deshabilitada";
+  can_confirm: false;
+  authorizes_action: false;
+};
+export async function loadClientReportList(s: {
+  organizationId: string;
+  token: string;
+}): Promise<ClientReportList> {
+  if (!uuid.test(s.organizationId)) throw new ApiError(400, "Organización no válida");
+  const v = await apiFetch<ClientReportList>("/licitud/client-reports/v1", {
+    ...s,
+    cache: "no-store",
+  });
+  requireValid(
+    v &&
+      v.schema_version === 1 &&
+      v.organization_id === s.organizationId &&
+      v.can_confirm === false &&
+      v.authorizes_action === false &&
+      v.activation === "deshabilitada" &&
+      v.data_provenance === "no_verificada" &&
+      v.notice === "Esto no acredita cumplimiento" &&
+      Number.isFinite(Date.parse(v.generated_at)) &&
+      Array.isArray(v.items)
+  );
+  for (const item of v.items) {
+    requireValid(
+      uuid.test(item.treatment_id) &&
+        uuid.test(item.assessment_id) &&
+        typeof item.treatment_name === "string" &&
+        typeof item.can_emit === "boolean"
+    );
+    validateDocuments(item.documents);
+  }
+  return v;
+}
