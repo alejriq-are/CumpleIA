@@ -10,8 +10,8 @@ from datetime import UTC, datetime
 from fastapi import HTTPException
 from sqlalchemy import select
 
-from app.db.models import Membership, Profile, Treatment, UserRole
-from app.schemas.client_report import ClientReportOutV1
+from app.db.models import LegalAssessment, Membership, Profile, Treatment, UserRole
+from app.schemas.client_report import ClientReportListOutV1, ClientReportOutV1
 from app.services import assessment_support as support
 from app.services import (
     base_fundamento_decisions,
@@ -224,13 +224,8 @@ async def _can_emit(db, org, aid, actor):
     )
 
 
-async def build(db, org, tid, aid, profile):
-    support.gate()
-    row = await licitud.get_legal_assessment_v1(db, org, tid, aid)
-    await db.refresh(row)
-    name = await db.scalar(select(Treatment.name).where(Treatment.id == tid))
-    see_people = await has_permission(db, profile, Permission.manage_members, org)
-
+async def _documents(db, org, tid, aid, extra_ids, see_people, compare_draft):
+    """Estado por documento y eventos de un expediente, con los nombres que se pueden ver."""
     eipd = await _flow(
         db,
         org,
@@ -266,7 +261,7 @@ async def build(db, org, tid, aid, profile):
             for e in await acceptance.history(db, org, tid, aid, latest_child.id)
         ]
 
-    ids = {profile.id}
+    ids = set(extra_ids)
     for rows, *_ in (eipd, base):
         ids |= {r.created_by for r in rows}
     ids |= {
@@ -335,7 +330,11 @@ async def build(db, org, tid, aid, profile):
         decision,
         reviews,
         decisions,
-        await _draft_changes(db, org, tid, aid, latest),
+        (
+            await _draft_changes(db, org, tid, aid, latest)
+            if compare_draft
+            else "no_evaluado"
+        ),
     )
     rows, latest, review, decision, reviews, decisions = base
     add(
@@ -361,6 +360,19 @@ async def build(db, org, tid, aid, profile):
         "no_evaluado",
     )
     events.sort(key=lambda e: e["at"], reverse=True)
+    return documents, events, people
+
+
+async def build(db, org, tid, aid, profile):
+    support.gate()
+    row = await licitud.get_legal_assessment_v1(db, org, tid, aid)
+    await db.refresh(row)
+    name = await db.scalar(select(Treatment.name).where(Treatment.id == tid))
+    see_people = await has_permission(db, profile, Permission.manage_members, org)
+
+    documents, events, people = await _documents(
+        db, org, tid, aid, {profile.id}, see_people, True
+    )
 
     evaluation = (await support.snapshot(db, org, tid, aid)).get("risk_evaluation")
     readiness = await licitud.get_legal_assessment_readiness_v1(db, org, tid, aid)
@@ -387,4 +399,59 @@ async def build(db, org, tid, aid, profile):
             risk_section=_risk_section(row, evaluation),
             events=events,
         )
+    )
+
+
+async def build_list(db, org, profile):
+    """Listado de expedientes vigentes con el estado de cada documento (solo lectura)."""
+    support.gate()
+    see_people = await has_permission(db, profile, Permission.manage_members, org)
+    rows = (
+        await db.execute(
+            select(
+                LegalAssessment.id,
+                LegalAssessment.treatment_id,
+                LegalAssessment.version,
+                LegalAssessment.status,
+                LegalAssessment.legal_basis,
+                Treatment.name,
+            )
+            .join(Treatment, Treatment.id == LegalAssessment.treatment_id)
+            .where(
+                LegalAssessment.organization_id == org,
+                LegalAssessment.replaced_at.is_(None),
+            )
+            .order_by(Treatment.name, LegalAssessment.version)
+        )
+    ).all()
+    membership = await db.scalar(
+        select(Membership).where(
+            Membership.organization_id == org, Membership.profile_id == profile.id
+        )
+    )
+    role_ok = membership is not None and membership.role in EMIT_ROLES
+    with_function = set()
+    if role_ok:
+        with_function = {
+            r["assessment_id"]
+            for r in await member_functions.member_functions(db, org)
+            if r["profile_id"] == profile.id and r["state"] == "vigente"
+        }
+    items = []
+    for aid, tid, version, status, basis, name in rows:
+        documents, _, _ = await _documents(db, org, tid, aid, set(), see_people, False)
+        items.append(
+            dict(
+                treatment_id=tid,
+                treatment_name=name,
+                assessment_id=aid,
+                assessment_version=version,
+                assessment_status=status,
+                legal_basis=basis,
+                can_emit=aid in with_function,
+                documents=documents,
+            )
+        )
+    return ClientReportListOutV1.model_validate(
+        dict(organization_id=org, generated_at=datetime.now(UTC), items=items)
     )

@@ -148,3 +148,28 @@ class ClientReportOutV1(Closed):
     authorizes_action: Literal[False] = False
     # Reservado para cuando exista registro de emision; hoy no se registra.
     emission_recorded: Literal[False] = False
+
+
+class ReportListItem(Closed):
+    treatment_id: UUID
+    treatment_name: str
+    assessment_id: UUID
+    assessment_version: int
+    assessment_status: str
+    legal_basis: str | None
+    can_emit: bool
+    documents: list[ReportDocument]
+
+
+class ClientReportListOutV1(Closed):
+    """Estado registrado de cada documento de cada expediente vigente de la organizacion."""
+
+    schema_version: Literal[1] = 1
+    organization_id: UUID
+    generated_at: datetime
+    items: list[ReportListItem]
+    data_provenance: Literal["no_verificada"] = "no_verificada"
+    notice: Literal["Esto no acredita cumplimiento"] = "Esto no acredita cumplimiento"
+    activation: Literal["deshabilitada"] = "deshabilitada"
+    can_confirm: Literal[False] = False
+    authorizes_action: Literal[False] = False

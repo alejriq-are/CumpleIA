@@ -165,6 +165,13 @@ async def test_who_can_emit_follows_functions_and_current_role(
         )
     assert (await fetch(state))["can_emit"] is True
     async with _session_factory() as db:
+        original = await db.scalar(
+            text(
+                "SELECT role FROM memberships "
+                "WHERE organization_id=:o AND profile_id=:p"
+            ),
+            {"o": org, "p": profile_a_id},
+        )
         await db.execute(
             text(
                 "UPDATE memberships SET role='viewer' "
@@ -181,10 +188,10 @@ async def test_who_can_emit_follows_functions_and_current_role(
         async with _session_factory() as db:
             await db.execute(
                 text(
-                    "UPDATE memberships SET role='editor' "
+                    "UPDATE memberships SET role=:r "
                     "WHERE organization_id=:o AND profile_id=:p"
                 ),
-                {"o": org, "p": profile_a_id},
+                {"o": org, "p": profile_a_id, "r": original},
             )
             await db.commit()
 
@@ -193,15 +200,36 @@ async def test_names_only_when_the_reader_can_see_people(
     review_case, profile_a_id, _session_factory
 ):
     state, v, actor, *_ = review_case
+    org = state[3]
+    # A es Propietaria: administra personas y ve los nombres.
     report = await fetch(state)
-    # A no administra personas: se informa el identificador, no el nombre.
     assert report["generated_by"]["id"] == str(profile_a_id)
-    assert report["generated_by"]["name"] is None
-    assert doc(report, "eipd")["latest_version"]["by"]["name"] is None
+    assert report["generated_by"]["name"]
+    assert doc(report, "eipd")["latest_version"]["by"]["name"]
+
+    async def set_role(role):
+        async with _session_factory() as db:
+            await db.execute(
+                text(
+                    "UPDATE memberships SET role=:r "
+                    "WHERE organization_id=:o AND profile_id=:p"
+                ),
+                {"o": org, "p": profile_a_id, "r": role},
+            )
+            await db.commit()
+
+    await set_role("editor")
+    try:
+        # Editora: no administra personas, se informa solo el identificador.
+        report = await fetch(state)
+        assert report["generated_by"]["name"] is None
+        assert doc(report, "eipd")["latest_version"]["by"]["name"] is None
+        assert doc(report, "eipd")["latest_version"]["by"]["id"] == str(profile_a_id)
+    finally:
+        await set_role("owner")
     async with _session_factory() as db:
         assert await client_report._names(db, {actor}, False) == {}
-        names = await client_report._names(db, {actor}, True)
-        assert names[actor]
+        assert (await client_report._names(db, {actor}, True))[actor]
 
 
 async def test_report_is_closed_to_non_fictitious_environments(
@@ -218,3 +246,71 @@ async def test_report_is_closed_to_non_fictitious_environments(
 async def test_membership_roles_used_for_emission_are_the_documented_ones():
     assert client_report.EMIT_ROLES == (UserRole.owner, UserRole.admin, UserRole.editor)
     assert Membership.__tablename__ == "memberships"
+
+
+def list_url():
+    return "/licitud/client-reports/v1"
+
+
+async def test_list_shows_state_per_document_and_who_can_emit(
+    review_case, profile_a_id
+):
+    state, v, actor, auth, factory = review_case
+    org, tid, aid = state[3], state[0], UUID(state[1]["id"])
+    async with versions.cases.client(state) as http:
+        response = await http.get(list_url())
+        assert response.status_code == 200, response.text
+        body = response.json()
+    item = next(i for i in body["items"] if i["assessment_id"] == str(aid))
+    assert item["treatment_id"] == str(tid) and item["treatment_name"]
+    states = {d["key"]: d["state"] for d in item["documents"]}
+    assert states == {
+        "eipd": "version_registrada",
+        "base": "sin_version",
+        "infancia": "sin_version",
+    }
+    # El listado no compara borradores: eso es del informe de un expediente.
+    assert {d["draft_changes"] for d in item["documents"]} == {"no_evaluado"}
+    assert item["can_emit"] is False
+    assert body["organization_id"] == str(org) and body["can_confirm"] is False
+    assert body["activation"] == "deshabilitada" and body["authorizes_action"] is False
+    async with review.runtime(factory, auth) as db:
+        await review_service.designate(
+            db,
+            org,
+            tid,
+            aid,
+            actor,
+            EipdReviewAuthority(**review.faculty(profile_a_id)),
+        )
+    async with versions.cases.client(state) as http:
+        body = (await http.get(list_url())).json()
+    assert next(i for i in body["items"] if i["assessment_id"] == str(aid))["can_emit"]
+
+
+async def test_list_reflects_review_and_decision_per_document(decision_case):
+    case = decision_case
+    state = case[0]
+    granted = await review.grant(case)
+    reviewed = await review.record(case, review.body(UUID(granted["id"])))
+    authority = await grant_decision(
+        case, compatibility_reason="[FICTICIA] Compatibilidad documentada"
+    )
+    await record_decision(case, payload(authority, expected_review_id=reviewed["id"]))
+    async with versions.cases.client(state) as http:
+        body = (await http.get(list_url())).json()
+    item = next(i for i in body["items"] if i["assessment_id"] == state[1]["id"])
+    eipd = next(d for d in item["documents"] if d["key"] == "eipd")
+    assert eipd["state"] == "con_decision"
+    assert eipd["latest_review"]["outcome"] == reviewed["outcome"]
+    other = [d["state"] for d in item["documents"] if d["key"] != "eipd"]
+    assert other == ["sin_version", "sin_version"]
+
+
+async def test_list_is_closed_to_non_fictitious_environments(review_case, monkeypatch):
+    state, *_ = review_case
+    monkeypatch.setattr(
+        support, "get_settings", lambda: SimpleNamespace(environment="production")
+    )
+    async with versions.cases.client(state) as http:
+        assert (await http.get(list_url())).status_code == 409

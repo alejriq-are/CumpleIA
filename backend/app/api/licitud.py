@@ -29,7 +29,7 @@ from app.schemas.child_review_v2 import (
     ReviewOutV2,
     ReviewStateV2,
 )
-from app.schemas.client_report import ClientReportOutV1
+from app.schemas.client_report import ClientReportListOutV1, ClientReportOutV1
 from app.schemas.eipd_child_persistence import (
     ChildPolicyOutV1,
     ChildResolutionCreateV4,
@@ -594,6 +594,16 @@ async def consultar_expediente_mvp(
     db: AsyncSession = Depends(get_db),
 ):
     return await mvp_dossier.build(db, x_organization_id, treatment_id, assessment_id)
+
+
+@router.get("/client-reports/v1", response_model=ClientReportListOutV1)
+async def listar_informes_cliente(
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    """Estado de cada documento de los expedientes vigentes (solo lectura)."""
+    return await client_report.build_list(db, x_organization_id, profile)
 
 
 @router.get(
