@@ -58,3 +58,4 @@ Si el inicio de sesión falla con 401 «Token inválido o expirado» y el log de
 ## Regla operativa aprendida
 
 El proyecto ya sufrió casos donde CI verde no detectaba un fallo real porque ciertos tests usaban un rol que bypassaba RLS. Por eso, cambios sensibles a tenant deben probarse con el rol restringido real y, cuando corresponda, con dos usuarios/dos organizaciones.
+
