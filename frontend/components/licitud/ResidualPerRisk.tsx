@@ -1,5 +1,5 @@
 "use client";
-import { useId } from "react";
+import { useEffect, useId } from "react";
 import type { RiskEvaluation } from "@/lib/api/assessment-support";
 import {
   effectiveResidual,
@@ -11,7 +11,6 @@ import {
 
 type Value = Record<string, unknown>;
 const levels = ["bajo", "medio", "alto", "muy_alto", "sin_resolver"];
-const inherentLevels = ["bajo", "medio", "alto", "muy_alto"];
 function text(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
@@ -30,16 +29,42 @@ export function ResidualPerRisk({
   const id = useId();
   const risks = Array.isArray(value.risks) ? (value.risks as Value[]) : [];
   const reference = residualRows(value, valuation);
-  // Sin riesgos registrados, la tabla resumen ya lo explica.
-  if (!risks.length) return null;
+  // El nivel inherente se define en Valorar riesgos: aquí solo se copia al documento, sin
+  // pedirlo de nuevo. Solo cuando hay una valoración vigente con ese nivel.
+  function withInherent(list: Value[]): Value[] {
+    return list.map((risk, i) => {
+      const fromValuation = reference[i]?.inherent;
+      return fromValuation && risk.inherent_level !== fromValuation
+        ? { ...risk, inherent_level: fromValuation }
+        : risk;
+    });
+  }
   function update(index: number, patch: Value) {
-    const next = {
+    const edited = {
       ...value,
       risks: risks.map((risk, i) => (i === index ? { ...risk, ...patch } : risk)),
     };
+    // Escribir fundamento o seguimiento no activa el modo por riesgo: solo un nivel lo activa.
+    if (globalResidual(edited) === null) return onChange(edited);
+    const next = { ...edited, risks: withInherent(edited.risks) };
+    onChange({ ...next, residual_risk_level: globalResidual(next) });
+  }
+  // Con el documento ya en modo por riesgo, mantiene el inherente al día con la valoración
+  // vigente. Un documento anterior no cambia hasta que se concluya un riesgo.
+  const outOfSync = risks.some((risk, i) => {
+    const fromValuation = reference[i]?.inherent;
+    return Boolean(fromValuation) && risk.inherent_level !== fromValuation;
+  });
+  const perRiskMode = globalResidual(value) !== null;
+  useEffect(() => {
+    if (!outOfSync || !perRiskMode) return;
+    const next = { ...value, risks: withInherent(risks) };
     const computed = globalResidual(next);
     onChange(computed ? { ...next, residual_risk_level: computed } : next);
-  }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [outOfSync, perRiskMode]);
+  // Sin riesgos registrados, la tabla resumen ya lo explica.
+  if (!risks.length) return null;
   return (
     <section aria-label="Conclusión residual por riesgo" className="space-y-3">
       <h3 className="text-lg font-semibold">Conclusión residual por riesgo</h3>
@@ -49,9 +74,9 @@ export function ResidualPerRisk({
       </p>
       <p className="rounded border border-slate-300 bg-slate-50 p-3 text-sm">
         Un riesgo «Sin resolver» o sin concluir cuenta en la conclusión global con su nivel
-        inherente: mientras no haya medidas de control y mitigación valoradas, el residual es igual
-        al inherente. Si tampoco declaras el nivel inherente, se asume Alto. La conclusión global es
-        el nivel más alto entre los riesgos.
+        inherente, el de Valorar riesgos: mientras no haya medidas de control y mitigación
+        valoradas, el residual es igual al inherente. Si ese riesgo no tiene nivel inherente
+        valorado, se asume Alto. La conclusión global es el nivel más alto entre los riesgos.
       </p>
       {risks.map((risk, index) => {
         const code = text(risk.risk_id).trim();
@@ -59,8 +84,7 @@ export function ResidualPerRisk({
         const row = reference[index];
         const level = text(risk.residual_level);
         const suggested = row ? effectiveResidual(row) : null;
-        const inherent = text(risk.inherent_level);
-        const suggestedInherent = row?.inherent ?? null;
+        const inherentShown = row?.inherent ?? (text(risk.inherent_level) || null);
         const counts = effectiveRiskLevel(risk);
         return (
           <fieldset key={index} className="space-y-3 rounded border p-3">
@@ -77,39 +101,19 @@ export function ResidualPerRisk({
                   }.`
                 : "Este riesgo no tiene una valoración vigente de referencia."}
             </p>
-            <label className="block">
-              Nivel inherente de {name}
-              <select
-                aria-label={`Nivel inherente de ${name}`}
-                aria-describedby={`${id}-${index}-inherent`}
-                className="block w-full rounded border p-2"
-                value={inherent}
-                onChange={(e) => update(index, { inherent_level: e.target.value || null })}
-              >
-                <option value="">Sin declarar</option>
-                {inherentLevels.map((code) => (
-                  <option key={code} value={code}>
-                    {residualLevelLabels[code]}
-                  </option>
-                ))}
-              </select>
-              <span
-                id={`${id}-${index}-inherent`}
-                className="mt-1 block text-sm font-normal text-slate-700"
-              >
-                Nivel del riesgo antes de cualquier medida. Se usa como nivel de este riesgo
-                mientras su residual esté sin resolver o sin concluir.
-              </span>
-            </label>
-            {suggestedInherent && inherent !== suggestedInherent && (
-              <button
-                type="button"
-                aria-label={`Usar el nivel inherente de la valoración para ${name}`}
-                onClick={() => update(index, { inherent_level: suggestedInherent })}
-              >
-                Usar el nivel inherente de la valoración ({residualLevelLabels[suggestedInherent]})
-              </button>
-            )}
+            <p className="text-sm" aria-label={`Nivel inherente de ${name}`}>
+              <strong>Nivel inherente:</strong>{" "}
+              {inherentShown
+                ? `${residualLevelLabels[inherentShown]}${
+                    valuation?.current ? " (según Valorar riesgos)." : "."
+                  }`
+                : "sin valorar."}{" "}
+              {!valuation?.current && inherentShown
+                ? "La valoración guardada ya no está vigente o no se consultó: se conserva el último nivel copiado; revísalo en Valorar riesgos."
+                : !inherentShown
+                  ? "Este riesgo no tiene nivel inherente valorado; mientras no lo valores en Valorar riesgos y no concluyas su residual, cuenta como Alto."
+                  : "Se define en Valorar riesgos; aquí no se edita."}
+            </p>
             <label className="block">
               Nivel residual de {name}
               <select
