@@ -12,9 +12,51 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # ── Qué áreas cambió el PR ──────────────────────────────────────────────────
+  # Decide qué jobs hacen falta. Ante la duda corre todo (ver .github/scripts/ci-areas.sh).
+  # En push a main siempre corre todo; solo los PR pueden omitir jobs.
+  changes:
+    name: Áreas modificadas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      backend: ${{ steps.areas.outputs.backend }}
+      frontend: ${{ steps.areas.outputs.frontend }}
+      eipd: ${{ steps.areas.outputs.eipd }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Autoprueba de la clasificación
+        run: bash .github/scripts/test-ci-areas.sh
+
+      - name: Clasificar archivos modificados
+        id: areas
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          todo() { printf 'backend=true\nfrontend=true\neipd=true\n'; }
+          if [ "$EVENT" != "pull_request" ]; then
+            todo >> "$GITHUB_OUTPUT"
+          elif files="$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)')"; then
+            printf '%s\n' "$files" | bash .github/scripts/ci-areas.sh >> "$GITHUB_OUTPUT"
+          else
+            echo "No se pudo leer la lista de archivos: se corre todo."
+            todo >> "$GITHUB_OUTPUT"
+          fi
+          cat "$GITHUB_OUTPUT"
+
   # ── Backend Python ──────────────────────────────────────────────────────────
   backend:
     name: Backend (Python 3.12)
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
 
     services:
@@ -110,6 +152,8 @@ jobs:
   # ── Frontend Node.js ────────────────────────────────────────────────────────
   frontend:
     name: Frontend (Node.js 22)
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
 
     defaults:
@@ -153,6 +197,8 @@ jobs:
   # Recorrido real de componentes/cliente/API/DB; sin secretos ni sesion operativa.
   eipd-integration:
     name: EIPD integrada (datos ficticios)
+    needs: changes
+    if: needs.changes.outputs.eipd == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
