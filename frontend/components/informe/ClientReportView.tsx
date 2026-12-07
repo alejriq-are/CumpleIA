@@ -3,58 +3,13 @@
 // Informe para el cliente con los registros reales del expediente. Solo lectura: no guarda, no
 // emite ni decide nada. Cada documento muestra su propio estado registrado (EIPD, Base y
 // fundamento, Infancia) y nunca se afirma más de lo que hay.
-import { globalDrivers, globalResidual, residualLevelLabels } from "@/lib/licitud/residual-check";
+import { globalDrivers, globalResidual } from "@/lib/licitud/residual-check";
+import { documentState, kindMarks, level, outcome, personLabel } from "@/lib/informe/report-labels";
 import { formatDateTime } from "@/lib/licitud/format-date";
-import type {
-  ClientReport,
-  ReportDocument,
-  ReportDocumentState,
-  ReportPerson,
-} from "@/lib/api/client-report";
-import { Chip, Notice, Table, type Tone } from "@/components/navigation/MaquetaParts";
-
-const level = (value?: string | null) =>
-  value ? (residualLevelLabels[value] ?? value) : "Sin resolver";
-const outcomeLabels: Record<string, string> = {
-  favorable: "Favorable",
-  requiere_cambios: "Requiere cambios",
-  no_continuar: "No continuar",
-  desfavorable: "Desfavorable",
-  acepta: "Acepta",
-  rechaza: "Rechaza",
-};
-const outcome = (value: string) => outcomeLabels[value] ?? value.replaceAll("_", " ");
-const outcomeTone = (value: string): Tone =>
-  ["favorable", "acepta"].includes(value)
-    ? "ok"
-    : ["no_continuar", "desfavorable", "rechaza"].includes(value)
-      ? "bad"
-      : "warn";
-const kindMarks = { registro: "●", revision: "◆", decision: "■" } as const;
-
-/** Nombre (si existe) y correo; si no hay ninguno, se dice. */
-export function personLabel(person: ReportPerson | null | undefined): string {
-  if (!person) return "Persona no identificada";
-  if (person.name && person.email) return `${person.name} (${person.email})`;
-  return person.name ?? person.email ?? "Persona no identificada";
-}
-
-/** Estado de un documento según lo registrado; nunca afirma más de lo que hay. */
-export function documentState(doc: ReportDocument): { label: string; tone: Tone } {
-  const states: Record<ReportDocumentState, () => { label: string; tone: Tone }> = {
-    sin_version: () => ({ label: "Sin versión registrada", tone: "" }),
-    version_registrada: () => ({ label: "Versión registrada, sin revisar", tone: "info" }),
-    con_revision: () => ({
-      label: `Revisión: ${outcome(doc.latest_review?.outcome ?? "sin dato").toLowerCase()}, falta decisión`,
-      tone: outcomeTone(doc.latest_review?.outcome ?? ""),
-    }),
-    con_decision: () => ({
-      label: `Decisión: ${outcome(doc.latest_decision?.outcome ?? "sin dato").toLowerCase()}`,
-      tone: outcomeTone(doc.latest_decision?.outcome ?? ""),
-    }),
-  };
-  return states[doc.state]();
-}
+import { useState } from "react";
+import type { ClientReport } from "@/lib/api/client-report";
+import { buildReportHtml, reportDigest, reportFileName } from "@/lib/informe/report-html";
+import { Chip, Notice, Table } from "@/components/navigation/MaquetaParts";
 
 function Documents({ report }: { report: ClientReport }) {
   return (
@@ -241,6 +196,41 @@ function Events({ report }: { report: ClientReport }) {
   );
 }
 
+function DownloadButton({ report }: { report: ClientReport }) {
+  const [failed, setFailed] = useState(false);
+  async function download() {
+    setFailed(false);
+    try {
+      const html = buildReportHtml(report, await reportDigest(report));
+      const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = reportFileName(report);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setFailed(true);
+    }
+  }
+  return (
+    <div className="space-y-1">
+      <button
+        type="button"
+        onClick={() => void download()}
+        className="rounded border border-blue-800 bg-blue-800 px-3 py-2 text-sm font-semibold !text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+      >
+        Descargar informe (HTML)
+      </button>
+      <p className="text-sm">
+        Un solo archivo que se abre sin conexión. No registra quién lo emitió ni cuándo.
+      </p>
+      {failed && <p role="alert">No se pudo preparar la descarga. Intenta de nuevo.</p>}
+    </div>
+  );
+}
+
 export function ClientReportView({ report }: { report: ClientReport }) {
   const t = report.treatment;
   const sensitive = t.categories.some((c) => c.is_sensitive);
@@ -289,6 +279,7 @@ export function ClientReportView({ report }: { report: ClientReport }) {
             ? "Tienes la función de revisar o decidir en este expediente: puedes emitir este informe."
             : `No puedes emitir este informe: ${report.emit_blocked_reason ?? "falta la función de revisar o decidir"}. Puedes leerlo.`}
         </p>
+        {report.can_emit && <DownloadButton report={report} />}
       </footer>
     </article>
   );

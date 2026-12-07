@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { browserBundle } from "./helpers/browser-bundle";
 import path from "node:path";
+import { readFile } from "node:fs/promises";
 let bundle: string;
 const org = "a0000000-0000-0000-0000-000000000001",
   tid = "a0000000-0000-0000-0000-000000000002",
@@ -145,7 +146,7 @@ test.beforeAll(async () => {
 createRoot(document.getElementById("root")).render(React.createElement(ClientReportPanel,{scope:async()=>({organizationId:${JSON.stringify(org)},treatmentId:${JSON.stringify(tid)},assessmentId:${JSON.stringify(aid)},token:"PRUEBA"})}));`
   );
 });
-async function setup(page: Page, value: any, status = 200) {
+async function setup(page: Page, value: any, status = 200, secure = false) {
   await page.route("http://test.invalid/**", (route) =>
     route.fulfill({
       status,
@@ -153,9 +154,15 @@ async function setup(page: Page, value: any, status = 200) {
       headers: { "Access-Control-Allow-Origin": "*" },
     })
   );
-  await page.setContent(
-    '<main style="max-width:1200px;margin:auto;padding:16px"><div id="root"></div></main>'
-  );
+  const shell =
+    '<main style="max-width:1200px;margin:auto;padding:16px"><div id="root"></div></main>';
+  if (secure) {
+    // localhost es un contexto seguro: ahí existe la huella SHA-256 del navegador.
+    await page.route("http://localhost:3999/informe", (route) =>
+      route.fulfill({ contentType: "text/html", body: shell })
+    );
+    await page.goto("http://localhost:3999/informe");
+  } else await page.setContent(shell);
   await page.addScriptTag({ content: bundle });
   if (process.env.CUMPLEIA_PREVIEW_CSS)
     await page.addStyleTag({ path: process.env.CUMPLEIA_PREVIEW_CSS });
@@ -275,4 +282,87 @@ test("un fallo al actualizar retira el informe anterior", async ({ page }) => {
   await open(page);
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(page.getByRole("article")).toHaveCount(0);
+});
+
+async function downloadHtml(page: Page, value: any = report(), secure = true) {
+  await setup(page, value, 200, secure);
+  await open(page);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Descargar informe (HTML)" }).click();
+  const file = await download;
+  const html = await readFile((await file.path())!, "utf8");
+  return { file, html };
+}
+test("descarga un HTML autónomo con el mismo contenido que la pantalla", async ({ page }) => {
+  const { file, html } = await downloadHtml(page);
+  expect(file.suggestedFilename()).toBe(
+    "informe-ficticio-remuneraciones-del-personal-a0000000-2026-12-07.html"
+  );
+  // Autónomo: sin scripts, enlaces, imágenes, marcos ni cargas externas; con política que las impide.
+  expect(html).toMatch(
+    /Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"/
+  );
+  expect(html).not.toMatch(
+    /<script|<link|<img|<iframe|<object|<embed|\ssrc=|\shref=|@import|url\(/i
+  );
+  // Mismo contenido que la pantalla: estado por documento, versiones, riesgos, medidas y registros.
+  for (const text of [
+    "Informe para el cliente",
+    "Esto no acredita cumplimiento",
+    "Datos no verificados",
+    "Documento EIPD:",
+    "Decisión: acepta",
+    "Versión registrada, sin revisar",
+    "Sin versión registrada",
+    "Persona de prueba (persona.prueba@example.test)",
+    "Valoración de riesgos: revisión 3",
+    "Conclusión residual global: Medio",
+    "R2: sin concluir, nivel inherente medio",
+    "[FICTICIA] Acceso por perfiles",
+    "Decisión: acepta",
+    "Emitido el",
+    "Alicia Prueba (alicia.prueba@example.test)",
+    "No disponible en esta etapa",
+  ])
+    expect(html).toContain(text);
+  // La huella identifica el contenido; la descarga no afirma que registre la emisión.
+  expect(html).toMatch(/Huella del contenido \(SHA-256\): <code>[0-9a-f]{64}<\/code>/);
+  expect(html).toContain("no registra su emisión");
+  // Lo que dice la pantalla también está en el archivo.
+  await expect(page.getByText("Valoración de riesgos: revisión 3")).toBeVisible();
+});
+test("el texto del informe se escapa y el archivo no ejecuta nada", async ({ page, context }) => {
+  const v = report();
+  v.treatment.name = '[FICTICIO] <img src=x onerror="window.bad=true"> Nombre';
+  v.risk_section.risks[0].description = "<script>window.bad=true</script> Acceso & más";
+  v.events[0].text = '"><svg onload="window.bad=true">';
+  const { html } = await downloadHtml(page, v);
+  expect(html).not.toContain("<script");
+  expect(html).not.toContain("<img");
+  expect(html).not.toContain("<svg");
+  expect(html).toContain("&lt;script&gt;window.bad=true&lt;/script&gt; Acceso &amp; más");
+  const opened = await context.newPage();
+  const requests: string[] = [];
+  opened.on("request", (r) => {
+    if (!r.url().startsWith("data:") && !r.url().startsWith("about:")) requests.push(r.url());
+  });
+  await opened.setContent(html);
+  expect(await opened.evaluate(() => Boolean((window as any).bad))).toBe(false);
+  expect(requests).toEqual([]);
+  await expect(opened.getByText("Esto no acredita cumplimiento").first()).toBeVisible();
+});
+test("sin función para emitir no se ofrece la descarga", async ({ page }) => {
+  const v = report();
+  v.can_emit = false;
+  v.emit_blocked_reason = "no tienes la función de revisar ni de decidir en este expediente";
+  await setup(page, v);
+  await open(page);
+  await expect(page.getByText(/No puedes emitir este informe/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Descargar informe/ })).toHaveCount(0);
+});
+
+test("sin contexto seguro la descarga sigue y dice que no hay huella", async ({ page }) => {
+  const { html } = await downloadHtml(page, report(), false);
+  expect(html).toContain("Huella del contenido no disponible en este navegador");
+  expect(html).toContain("no registra su emisión");
 });

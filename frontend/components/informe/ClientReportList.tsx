@@ -16,7 +16,8 @@ import {
 } from "@/lib/api/client-report";
 import { legalBases } from "@/lib/api/licitud";
 import { Chip, Table, chooserClass } from "@/components/navigation/MaquetaParts";
-import { ClientReportView, documentState } from "./ClientReportView";
+import { documentState } from "@/lib/informe/report-labels";
+import { ClientReportView } from "./ClientReportView";
 
 const documentChoices: { key: ReportDocumentKey; label: string }[] = [
   { key: "eipd", label: "Documento EIPD" },
