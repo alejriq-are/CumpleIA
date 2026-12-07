@@ -5,8 +5,7 @@
 // fundamento, Infancia) y nunca se afirma más de lo que hay.
 import { globalDrivers, globalResidual } from "@/lib/licitud/residual-check";
 import {
-  basisLabel,
-  basisStatusLabel,
+  basisSummary,
   documentState,
   hasFollowUp,
   kindMarks,
@@ -271,10 +270,7 @@ export function ClientReportView({ report }: { report: ClientReport }) {
       </section>
       <section aria-label="Base de licitud" className="space-y-1">
         <h3 className="text-lg font-bold">Base de licitud</h3>
-        <p className="text-sm">
-          {basisLabel(report.basis.legal_basis)} · Estado: {basisStatusLabel(report.basis.status)} ·
-          Fundamento {report.basis.justification_present ? "escrito" : "sin escribir"}
-        </p>
+        <p className="text-sm">{basisSummary(report.basis)}</p>
         {report.readiness.issues.length > 0 && (
           <p className="text-sm">{pendingPoints(report.readiness.issues.length)}</p>
         )}

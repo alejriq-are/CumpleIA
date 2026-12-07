@@ -6,8 +6,7 @@ import { globalDrivers, globalResidual } from "@/lib/licitud/residual-check";
 import { formatDateTime } from "@/lib/licitud/format-date";
 import type { ClientReport } from "@/lib/api/client-report";
 import {
-  basisLabel,
-  basisStatusLabel,
+  basisSummary,
   documentState,
   hasFollowUp,
   kindMarks,
@@ -119,11 +118,7 @@ function treatmentSection(r: ClientReport) {
 }
 function basisSection(r: ClientReport) {
   const pending = r.readiness.issues.length;
-  return `<section aria-label="Base de licitud"><h2>Base de licitud</h2><p>${e(
-    basisLabel(r.basis.legal_basis)
-  )} · Estado: ${e(basisStatusLabel(r.basis.status))} · Fundamento ${
-    r.basis.justification_present ? "escrito" : "sin escribir"
-  }</p>${pending > 0 ? `<p>${e(pendingPoints(pending))}</p>` : ""}</section>`;
+  return `<section aria-label="Base de licitud"><h2>Base de licitud</h2><p>${e(basisSummary(r.basis))}</p>${pending > 0 ? `<p>${e(pendingPoints(pending))}</p>` : ""}</section>`;
 }
 function risksSection(r: ClientReport) {
   const section = r.risk_section;
@@ -253,13 +248,15 @@ ${eventsSection(report)}
 
 /** Nombre de archivo seguro: tratamiento, expediente y fecha. */
 export function reportFileName(report: ClientReport): string {
+  const full = report.treatment.name
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  // Hasta 40 caracteres, cortando en el límite de una palabra (nunca a mitad de una).
+  const cut = full.slice(0, 41).lastIndexOf("-");
   const slug =
-    report.treatment.name
-      .normalize("NFD")
-      .replace(/[̀-ͯ]/g, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 40) || "expediente";
+    (full.length <= 40 ? full : cut > 0 ? full.slice(0, cut) : full.slice(0, 40)) || "expediente";
   return `informe-${slug}-${report.assessment_id.slice(0, 8)}-${report.generated_at.slice(0, 10)}.html`;
 }
