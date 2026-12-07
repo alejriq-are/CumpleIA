@@ -29,6 +29,7 @@ from app.schemas.child_review_v2 import (
     ReviewOutV2,
     ReviewStateV2,
 )
+from app.schemas.client_report import ClientReportOutV1
 from app.schemas.eipd_child_persistence import (
     ChildPolicyOutV1,
     ChildResolutionCreateV4,
@@ -60,9 +61,9 @@ from app.schemas.pilot_preparation import (
     PilotSimulationOut,
 )
 from app.services import child_review_v2 as review_v2_service
+from app.services import client_report, mvp_dossier, pilot_preparation
 from app.services import eipd_child_persistence as child_service
 from app.services import licitud as service
-from app.services import mvp_dossier, pilot_preparation
 from app.services import organization_acceptance as acceptance_service
 from app.services.authorization import Permission
 
@@ -593,6 +594,23 @@ async def consultar_expediente_mvp(
     db: AsyncSession = Depends(get_db),
 ):
     return await mvp_dossier.build(db, x_organization_id, treatment_id, assessment_id)
+
+
+@router.get(
+    "/treatments/{treatment_id}/assessments/{assessment_id}/client-report/v1",
+    response_model=ClientReportOutV1,
+)
+async def consultar_informe_cliente(
+    treatment_id: uuid.UUID,
+    assessment_id: uuid.UUID,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    """Informe de un expediente (solo lectura; no registra la emision ni acredita cumplimiento)."""
+    return await client_report.build(
+        db, x_organization_id, treatment_id, assessment_id, profile
+    )
 
 
 @router.post(
