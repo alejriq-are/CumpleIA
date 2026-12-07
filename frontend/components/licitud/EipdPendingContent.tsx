@@ -1,6 +1,6 @@
 "use client";
 import { documentFields, type Fields } from "@/lib/licitud/eipd-document";
-import { eipdGroups } from "./EipdDocumentFields";
+import { eipdGroups, eipdIssueRoot } from "./EipdDocumentFields";
 type Issue = { field: string; code: string; category: string };
 export function EipdPendingContent({
   issues,
@@ -38,7 +38,8 @@ export function EipdPendingContent({
               {issues.map((issue, index) => {
                 const parts = issue.field.split(/[.\[\]]/).filter(Boolean);
                 const root = parts[0];
-                const group = eipdGroups.find((group) => group.keys.includes(root));
+                const target = eipdIssueRoot(issue.field);
+                const group = eipdGroups.find((group) => group.keys.includes(target));
                 let fields: Fields = documentFields;
                 const labels: string[] = [];
                 for (const part of parts) {
@@ -85,9 +86,11 @@ export function EipdPendingContent({
                 const action =
                   root === "scope"
                     ? "Completar alcance"
-                    : root === "risks"
-                      ? "Completar riesgo" + (identifier ? " " + identifier : "s")
-                      : "Completar sección";
+                    : root === "risks" && target !== root
+                      ? "Concluir riesgo" + (identifier ? " " + identifier : "")
+                      : root === "risks"
+                        ? "Completar riesgo" + (identifier ? " " + identifier : "s")
+                        : "Completar sección";
                 return (
                   <tr key={index}>
                     <td className="border p-3 align-top">
@@ -99,7 +102,7 @@ export function EipdPendingContent({
                         <button
                           type="button"
                           className="rounded border border-blue-300 bg-blue-50 px-3 py-2 font-semibold text-blue-800 focus-visible:outline focus-visible:outline-2"
-                          onClick={() => onComplete(root)}
+                          onClick={() => onComplete(target)}
                         >
                           {action}
                         </button>

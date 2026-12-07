@@ -493,7 +493,7 @@ test("documento completo persiste análisis, relaciones, fuentes, consulta y evi
     ["Descripción", "PRUEBA: riesgo"],
     ["Análisis de impacto", "PRUEBA: impacto"],
     ["Análisis del riesgo inicial", "PRUEBA: inicial"],
-    ["Análisis del riesgo residual", "PRUEBA: residual"],
+    ["Fundamento del riesgo residual", "PRUEBA: residual"],
   ])
     await page.getByLabel("Riesgos 1 — " + label, { exact: true }).fill(value);
   await page.getByRole("button", { name: "Añadir medidas", exact: true }).click();

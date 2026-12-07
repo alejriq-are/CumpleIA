@@ -8,6 +8,8 @@ export type Field = {
   item?: Fields;
   required?: boolean;
   response?: boolean;
+  /** Se edita en una ficha propia (Riesgo residual y seguimiento), no en el formulario genérico. */
+  perRisk?: boolean;
 };
 export type Fields = Record<string, Field>;
 const answer: [string, string][] = [
@@ -107,8 +109,24 @@ export const documentFields: Fields = {
         help: "Describe el riesgo antes de considerar controles. La selección de probabilidad e impacto se realiza en Valorar riesgos.",
       },
       residual_assessment_analysis: {
-        label: "Análisis del riesgo residual",
+        label: "Fundamento del riesgo residual",
         help: "Explica qué riesgo permanece después de las medidas y qué falta comprobar. Distingue una reducción esperada de una reducción verificada.",
+      },
+      residual_level: {
+        label: "Nivel residual de este riesgo",
+        perRisk: true,
+        choices: [
+          ["bajo", "Bajo"],
+          ["medio", "Medio"],
+          ["alto", "Alto"],
+          ["muy_alto", "Muy alto"],
+          ["sin_resolver", "Sin resolver"],
+        ],
+      },
+      residual_follow_up: {
+        label: "Seguimiento de este riesgo",
+        perRisk: true,
+        help: "Qué se vigilará de este riesgo después de las medidas y cuándo se revisará.",
       },
       evidence: evidences,
     },
