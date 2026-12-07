@@ -83,3 +83,37 @@ test("filtrar por estado deja solo los expedientes de ese estado", async ({ page
   await expect(table).toContainText("Boletín de novedades a clientes");
   await expect(page.getByRole("article", { name: /Boletín/ })).toBeVisible();
 });
+test("el informe declara las versiones que respalda, la emisión y los cambios de borrador", async ({
+  page,
+}) => {
+  await open(page);
+  const block = page.getByRole("region", { name: "Versiones que respalda este informe" });
+  await expect(block.getByRole("table", { name: "Versiones registradas" })).toContainText("EIPD");
+  await expect(block).toContainText("03-12-2026 15:05");
+  await expect(block).toContainText(
+    "Última revisión: Revisión n.º 1: favorable (04-12-2026 09:40)"
+  );
+  await expect(block).toContainText("Última decisión: Decisión n.º 1: acepta (05-12-2026 11:15)");
+  await expect(block).toContainText("Emitido el 07-12-2026 09:30 por Persona B");
+  await expect(block.getByRole("note")).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Abrir informe de Cámaras de seguridad en bodega" })
+    .click();
+  const camaras = page
+    .getByRole("article", { name: /Cámaras/ })
+    .getByRole("region", { name: "Versiones que respalda este informe" });
+  await expect(camaras.getByRole("note")).toContainText(
+    "Incluye cambios del borrador posteriores a la versión 1 de la EIPD"
+  );
+  await expect(camaras).toContainText("No vigente");
+});
+test("sin versiones registradas el informe lo dice y no inventa fechas", async ({ page }) => {
+  await open(page);
+  await page
+    .getByRole("button", { name: "Abrir informe de Boletín de novedades a clientes" })
+    .click();
+  const block = page.getByRole("region", { name: "Versiones que respalda este informe" });
+  await expect(block).toContainText("Aún no hay versiones registradas.");
+  await expect(block).toContainText("Última revisión: sin registrar.");
+  await expect(block.getByRole("note")).toHaveCount(0);
+});

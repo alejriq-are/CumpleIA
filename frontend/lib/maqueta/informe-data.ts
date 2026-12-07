@@ -43,6 +43,12 @@ export type ReportFile = {
   events: ReportEvent[];
   hash: string;
   generatedAt: string;
+  emittedBy: string;
+  // Versiones registradas que respalda el informe (cada una guardada con su fecha y su autoría).
+  versions: { document: string; version: number; at: string; by: string }[];
+  valuationSavedAt?: string;
+  // Si el borrador cambió después de esta versión de la EIPD, esos cambios no están en ninguna versión.
+  draftAfterVersion?: number;
 };
 export const reportFiles: ReportFile[] = [
   {
@@ -130,6 +136,12 @@ export const reportFiles: ReportFile[] = [
     ],
     hash: "9f2c41ab77d3e0a15b6c8d2e4f90a1b3c5d7e9f1a3b5c7d9e1f3a5b7c9d1e3f5",
     generatedAt: "2026-12-07T09:30",
+    emittedBy: "Persona B",
+    valuationSavedAt: "2026-12-03T15:30",
+    versions: [
+      { document: "EIPD", version: 2, at: "2026-12-03T15:05", by: "Persona A" },
+      { document: "Base y fundamento", version: 1, at: "2026-12-02T09:00", by: "Persona A" },
+    ],
   },
   {
     id: "cam",
@@ -198,6 +210,10 @@ export const reportFiles: ReportFile[] = [
     ],
     hash: "1a3b5c7d9e1f3a5b7c9d1e3f5a7b9c1d3e5f7a9b1c3d5e7f9a1b3c5d7e9f1a3b",
     generatedAt: "2026-12-07T09:30",
+    emittedBy: "Persona B",
+    valuationSavedAt: "2026-12-04T17:00",
+    draftAfterVersion: 1,
+    versions: [{ document: "EIPD", version: 1, at: "2026-12-04T16:10", by: "Persona A" }],
   },
   {
     id: "news",
@@ -225,5 +241,7 @@ export const reportFiles: ReportFile[] = [
     events: [],
     hash: "5e7f9a1b3c5d7e9f1a3b5c7d9e1f3a5b7c9d1e3f5a7b9c1d3e5f7a9b1c3d5e7f",
     generatedAt: "2026-12-07T09:30",
+    emittedBy: "Persona B",
+    versions: [],
   },
 ];

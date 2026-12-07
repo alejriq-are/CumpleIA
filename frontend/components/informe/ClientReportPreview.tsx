@@ -89,6 +89,62 @@ function Summary({ file }: { file: ReportFile }) {
     </section>
   );
 }
+function Versions({ file }: { file: ReportFile }) {
+  const e = file.eipd;
+  const last = (kind: "revision" | "decision") =>
+    [...file.events].reverse().find((ev) => ev.kind === kind);
+  const review = last("revision");
+  const decision = last("decision");
+  return (
+    <section aria-label="Versiones que respalda este informe" className="space-y-2">
+      <h3 className="text-lg font-bold">Versiones que respalda este informe</h3>
+      {file.versions.length === 0 ? (
+        <p className="text-sm">Aún no hay versiones registradas.</p>
+      ) : (
+        <Table label="Versiones registradas" head={["Documento", "Versión", "Registrada", "Por"]}>
+          {file.versions.map((v) => (
+            <tr key={v.document}>
+              <td>{v.document}</td>
+              <td>{v.version}</td>
+              <td>{previewDate(v.at)}</td>
+              <td>{v.by}</td>
+            </tr>
+          ))}
+        </Table>
+      )}
+      <ul className="space-y-1 text-sm">
+        {e.valuationRevision !== undefined && (
+          <li>
+            Valoración de riesgos: revisión {e.valuationRevision}, guardada el{" "}
+            {previewDate(file.valuationSavedAt)}.{" "}
+            {e.valuationCurrent ? (
+              <Chip tone="ok">Vigente</Chip>
+            ) : (
+              <Chip tone="warn">No vigente</Chip>
+            )}
+          </li>
+        )}
+        <li>
+          Última revisión: {review ? `${review.text} (${previewDate(review.at)})` : "sin registrar"}
+          .
+        </li>
+        <li>
+          Última decisión:{" "}
+          {decision ? `${decision.text} (${previewDate(decision.at)})` : "sin registrar"}.
+        </li>
+        <li>
+          Emitido el {previewDate(file.generatedAt)} por {file.emittedBy}.
+        </li>
+      </ul>
+      {file.draftAfterVersion !== undefined && (
+        <Notice tone="warn" role="note">
+          Incluye cambios del borrador posteriores a la versión {file.draftAfterVersion} de la EIPD:
+          esos cambios no están en ninguna versión registrada.
+        </Notice>
+      )}
+    </section>
+  );
+}
 function RiskValues({ file }: { file: ReportFile }) {
   const e = file.eipd;
   if (!e.risks.length) return null;
@@ -172,6 +228,7 @@ function Report({ file }: { file: ReportFile }) {
         </p>
       </header>
       <Summary file={file} />
+      <Versions file={file} />
       <section aria-label="Tratamiento" className="space-y-1">
         <h3 className="text-lg font-bold">Tratamiento</h3>
         <p className="text-sm">{file.purpose}</p>
@@ -228,9 +285,7 @@ function Report({ file }: { file: ReportFile }) {
           Esto no acredita cumplimiento. Informe documental con datos ficticios, armado desde lo
           registrado; no es una opinión jurídica.
         </Notice>
-        <p>
-          Emitido {previewDate(file.generatedAt)} · huella del expediente {shortHash(file.hash)}
-        </p>
+        <p>Huella del expediente {shortHash(file.hash)}</p>
       </footer>
     </article>
   );
