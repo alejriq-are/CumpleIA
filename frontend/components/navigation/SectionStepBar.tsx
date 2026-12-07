@@ -8,6 +8,7 @@
 import { useEffect, useId, useState } from "react";
 import { FooterActionsSlot } from "./FooterActions";
 import { saveSection, useSectionSavers } from "./section-savers";
+import { eipdHelpFor } from "@/lib/licitud/eipd-help";
 import { SectionSidePanel } from "./SectionSidePanel";
 export type StepItem = { id: string; label: string; step?: number };
 const guides: Record<string, string> = {
@@ -98,7 +99,11 @@ export function SectionStepBar({
     // dispone de todo el alto de la sección para mantener la barra visible al pie de la ventana
     // (dentro de un contenedor del tamaño de la barra no se pegaba nunca).
     <>
-      <SectionSidePanel guide={guide} pendingForms={dirty.length} />
+      <SectionSidePanel
+        guide={guide}
+        help={current.id === "eipd" ? eipdHelpFor(current.step) : null}
+        pendingForms={dirty.length}
+      />
       <div
         data-testid="step-bar-sticky"
         className="mt-4 md:sticky md:bottom-0 md:z-20 space-y-2 bg-white pb-2 pt-2 shadow-[0_-4px_8px_rgba(15,23,42,0.08)]"

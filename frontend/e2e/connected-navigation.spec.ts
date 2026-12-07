@@ -4058,6 +4058,40 @@ test("7B evaluaciones montadas mantienen identificadores únicos y ayudas en su 
   expect(errors).toEqual([]);
 });
 
+test("la ayuda del paso 2 de la EIPD lleva rótulo, no escribe y no altera otros pasos", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legal(page);
+  await enable(page);
+  await section(page, "Tratamiento y alcance de la EIPD");
+  const help = page.getByTestId("section-help");
+  // Otro paso: sigue el aviso anterior, sin contenido jurídico.
+  await expect(help).toContainText("La ayuda de esta sección estará disponible próximamente.");
+  await expect(help.getByTestId("help-content")).toHaveCount(0);
+  await section(page, "Necesidad y proporcionalidad");
+  const writes = calls.filter((v) => v.method !== "GET").length;
+  const notice = help.getByTestId("help-notice");
+  // El rótulo está siempre visible, sin abrir la ayuda.
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText("Borrador pendiente de validación jurídica");
+  await expect(notice).toContainText("ni acredita cumplimiento");
+  const content = help.getByTestId("help-content");
+  await content.getByText("Ver la ayuda de este paso").click();
+  await expect(content).toContainText("Art. 15 ter");
+  await expect(content).toContainText("Art. 3, letra c");
+  await expect(content).toContainText("Ejemplo ficticio");
+  await expect(content).not.toContainText(/suficiente|correcto/i);
+  // Ayuda por campo: descripción accesible en los campos del paso.
+  const analysis = main(page).getByRole("textbox", { name: "Análisis de necesidad", exact: true });
+  await expect(analysis).toHaveAccessibleDescription(/alternativa menos intrusiva/);
+  // Abrir la ayuda no escribe nada ni modifica el formulario.
+  await expect(analysis).toHaveValue("");
+  expect(calls.filter((v) => v.method !== "GET")).toHaveLength(writes);
+  await expect(page.getByTestId("section-status")).toContainText("Cambios por guardar: ninguno.");
+  expect(errors).toEqual([]);
+});
+
 test("7B estado confirmado explica consulta sin atribuirla falsamente al rol", async ({ page }) => {
   records[aid].status = "confirmado";
   determinations[aid] = {
