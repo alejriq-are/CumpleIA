@@ -10,7 +10,14 @@ from datetime import UTC, datetime
 from fastapi import HTTPException
 from sqlalchemy import select
 
-from app.db.models import LegalAssessment, Membership, Profile, Treatment, UserRole
+from app.db.models import (
+    LegalAssessment,
+    Membership,
+    Organization,
+    Profile,
+    Treatment,
+    UserRole,
+)
 from app.schemas.client_report import ClientReportListOutV1, ClientReportOutV1
 from app.services import assessment_support as support
 from app.services import (
@@ -374,6 +381,7 @@ async def build(db, org, tid, aid, profile):
     row = await licitud.get_legal_assessment_v1(db, org, tid, aid)
     await db.refresh(row)
     name = await db.scalar(select(Treatment.name).where(Treatment.id == tid))
+    org_name = await db.scalar(select(Organization.name).where(Organization.id == org))
 
     documents, events, people = await _documents(db, org, tid, aid, {profile.id}, True)
 
@@ -383,6 +391,7 @@ async def build(db, org, tid, aid, profile):
     return ClientReportOutV1.model_validate(
         dict(
             organization_id=org,
+            organization_name=(org_name or "").strip(),
             treatment_id=tid,
             assessment_id=aid,
             assessment_version=row.version,

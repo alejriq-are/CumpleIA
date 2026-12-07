@@ -229,6 +229,7 @@ export function buildReportHtml(report: ClientReport, digest: string | null): st
 <div class="banner" role="note">Datos no verificados · Esto no acredita cumplimiento</div>
 <h1>Informe para el cliente</h1>
 <p><strong>${e(name)}</strong> · Activación: ${chip("No disponible en esta etapa")}</p>
+${report.organization_name ? `<p>Organización: ${e(report.organization_name)}</p>` : ""}
 ${documentsSection(report)}
 ${versionsSection(report)}
 ${treatmentSection(report)}

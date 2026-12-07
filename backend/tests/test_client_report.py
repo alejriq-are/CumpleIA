@@ -69,6 +69,8 @@ async def test_version_only_is_reported_per_document(review_case):
     assert report["notice"] == "Esto no acredita cumplimiento"
     assert report["activation"] == "deshabilitada" and report["can_confirm"] is False
     assert report["authorizes_action"] is False
+    # El informe dice de qué organización es, con el nombre registrado de la organización.
+    assert report["organization_name"].startswith("Organización")
 
 
 async def test_review_and_decision_are_reflected_without_changing_flows(
