@@ -250,6 +250,9 @@ export function ClientReportView({ report }: { report: ClientReport }) {
     <article aria-label={`Informe de ${t.name}`} className="space-y-5">
       <header className="space-y-1">
         <h3 className="text-xl font-bold">{t.name}</h3>
+        {report.organization_name && (
+          <p className="text-sm text-slate-800">Organización: {report.organization_name}</p>
+        )}
         <p className="text-sm text-slate-800">
           Activación: <Chip>No disponible en esta etapa</Chip>
         </p>

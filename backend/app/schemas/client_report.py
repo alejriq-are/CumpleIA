@@ -128,6 +128,7 @@ class ReportRiskSection(Closed):
 class ClientReportOutV1(Closed):
     schema_version: Literal[1] = 1
     organization_id: UUID
+    organization_name: str
     treatment_id: UUID
     assessment_id: UUID
     assessment_version: int

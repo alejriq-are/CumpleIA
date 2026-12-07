@@ -83,6 +83,7 @@ function report(tid: string, aid: string, name: string): any {
   return {
     schema_version: 1,
     organization_id: org,
+    organization_name: "[FICTICIA] Empresa de prueba SpA",
     treatment_id: tid,
     assessment_id: aid,
     assessment_version: 1,

@@ -16,6 +16,7 @@ function report(): any {
   return {
     schema_version: 1,
     organization_id: org,
+    organization_name: "[FICTICIA] Empresa de prueba SpA",
     treatment_id: tid,
     assessment_id: aid,
     assessment_version: 1,
@@ -408,4 +409,33 @@ test("la columna Seguimiento solo aparece si algún riesgo trae seguimiento", as
   await expect(
     page.getByRole("table", { name: "Valores de riesgo por riesgo" }).getByRole("columnheader")
   ).toHaveCount(6);
+});
+
+test("el informe dice de qué organización es, en pantalla y en el archivo", async ({ page }) => {
+  const { html } = await downloadHtml(page);
+  await expect(page.getByText("Organización: [FICTICIA] Empresa de prueba SpA")).toBeVisible();
+  expect(html).toContain("Organización: [FICTICIA] Empresa de prueba SpA");
+});
+test("sin nombre de organización no se escribe la línea, y el nombre se escapa", async ({
+  page,
+}) => {
+  const vacio = report();
+  vacio.organization_name = "";
+  const a = await downloadHtml(page, vacio);
+  await expect(page.getByText(/Organización:/)).toHaveCount(0);
+  expect(a.html).not.toContain("Organización:");
+  const raro = report();
+  raro.organization_name = '<b onmouseover="window.bad=1">Mi & Co</b>';
+  const b = await downloadHtml(page, raro);
+  expect(b.html).toContain(
+    "Organización: &lt;b onmouseover=&quot;window.bad=1&quot;&gt;Mi &amp; Co&lt;/b&gt;"
+  );
+  expect(b.html).not.toContain("<b ");
+});
+test("un informe sin nombre de organización como texto no se acepta", async ({ page }) => {
+  const malo = report();
+  delete malo.organization_name;
+  await setup(page, malo);
+  await open(page);
+  await expect(page.getByRole("article")).toHaveCount(0);
 });

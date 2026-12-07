@@ -55,6 +55,7 @@ export type ReportValuation = {
 export type ClientReport = {
   schema_version: 1;
   organization_id: string;
+  organization_name: string;
   treatment_id: string;
   assessment_id: string;
   assessment_version: number;
@@ -118,6 +119,7 @@ export async function loadClientReport(s: ReportScope): Promise<ClientReport> {
     v &&
       v.schema_version === 1 &&
       v.organization_id === s.organizationId &&
+      typeof v.organization_name === "string" &&
       v.treatment_id === s.treatmentId &&
       v.assessment_id === s.assessmentId &&
       v.can_confirm === false &&
