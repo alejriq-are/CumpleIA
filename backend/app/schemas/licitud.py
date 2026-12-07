@@ -531,7 +531,9 @@ class SpecialScopeV1(LegalAssessmentScopeIn):
 
 
 EipdRiskResidualLevelV1 = Literal["bajo", "medio", "alto", "muy_alto", "sin_resolver"]
-_RISK_RESIDUAL_FIELDS = ("residual_level", "residual_follow_up")
+EipdRiskInherentLevelV1 = Literal["bajo", "medio", "alto", "muy_alto"]
+_RISK_RESIDUAL_FIELDS = ("inherent_level", "residual_level", "residual_follow_up")
+_LEVEL_ORDER = ("bajo", "medio", "alto", "muy_alto")
 
 
 class EipdRiskV1(BaseModel):
@@ -543,6 +545,9 @@ class EipdRiskV1(BaseModel):
     residual_assessment_analysis: str | None = None
     # Conclusion residual por riesgo (opcional). Mientras estos campos esten vacios se
     # omiten al serializar, para que documentos, hashes y versiones anteriores no cambien.
+    # Nivel inherente declarado por la persona (sugerido desde la valoracion). Se usa
+    # como nivel efectivo del riesgo mientras su residual siga sin resolver.
+    inherent_level: EipdRiskInherentLevelV1 | None = None
     residual_level: EipdRiskResidualLevelV1 | None = None
     residual_follow_up: str | None = None
     evidence: list[ContractEvidenceV1] = Field(default_factory=list)
@@ -556,19 +561,29 @@ class EipdRiskV1(BaseModel):
         return data
 
 
-def derive_global_residual_level_v1(risks):
-    """Conclusion global = el peor residual por riesgo, o None en el modo anterior.
+def effective_risk_level_v1(risk):
+    """Nivel con el que un riesgo cuenta en la conclusion global.
 
-    El modo con conclusion por riesgo se activa cuando algun riesgo tiene
-    `residual_level`. Un riesgo sin nivel o `sin_resolver` se trata como Alto: sin
-    medidas de control y mitigacion valoradas se asume el residual alto.
+    Su residual, si ya lo concluyo. Si esta sin resolver o sin concluir no se ha
+    aplicado ninguna medida valorada: el residual es igual al inherente. Sin
+    inherente declarado se asume Alto (criterio conservador).
     """
-    if not any(r.residual_level is not None for r in risks):
+    if risk.residual_level in _LEVEL_ORDER:
+        return risk.residual_level
+    return risk.inherent_level or "alto"
+
+
+def derive_global_residual_level_v1(risks):
+    """Conclusion global = el nivel mas alto entre los riesgos, o None en modo anterior.
+
+    El modo por riesgo se activa cuando algun riesgo tiene `residual_level` o
+    `inherent_level`. Conserva los cuatro niveles de la valoracion.
+    """
+    if not any(
+        r.residual_level is not None or r.inherent_level is not None for r in risks
+    ):
         return None
-    worst = any(
-        r.residual_level in (None, "sin_resolver", "alto", "muy_alto") for r in risks
-    )
-    return "alto" if worst else "no_alto"
+    return max((effective_risk_level_v1(r) for r in risks), key=_LEVEL_ORDER.index)
 
 
 class EipdMeasureV1(BaseModel):
@@ -641,7 +656,9 @@ class EipdResolutionAssessmentV1(BaseModel):
     residual_risk_rationale: str | None = None
     limitations_analysis: str | None = None
     follow_up_plan: str | None = None
-    residual_risk_level: Literal["no_alto", "alto", "sin_resolver"] | None = None
+    residual_risk_level: (
+        Literal["no_alto", "bajo", "medio", "alto", "muy_alto", "sin_resolver"] | None
+    ) = None
     official_sources: EipdOfficialSourcesV1 | None = None
     agency_consultation: EipdAgencyConsultationV1 | None = None
     evidence: list[ContractEvidenceV1] = Field(default_factory=list)

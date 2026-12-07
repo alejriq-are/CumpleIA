@@ -98,7 +98,7 @@ def test_no_aplica_cannot_suppress_controls(model, field):
     "payload",
     [
         {"schema_version": 2},
-        {"residual_risk_level": "bajo"},
+        {"residual_risk_level": "extremo"},
         {"completed_on": "invalid"},
         {"risks": None},
         {"measures": None},

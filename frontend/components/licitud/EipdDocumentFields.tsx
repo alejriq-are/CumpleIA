@@ -5,7 +5,12 @@ import { EipdRiskTable } from "./EipdRiskTable";
 import { CodeChecklist, type CodeOption } from "./CodeChecklist";
 import { ResidualRiskOverview } from "./ResidualRiskOverview";
 import { ResidualPerRisk } from "./ResidualPerRisk";
-import { globalDrivers, globalResidual, residualLevelWarnings } from "@/lib/licitud/residual-check";
+import {
+  globalDrivers,
+  globalResidual,
+  residualLevelLabels,
+  residualLevelWarnings,
+} from "@/lib/licitud/residual-check";
 import { createContext, Fragment, useContext, useEffect, useId, useRef, useState } from "react";
 import { eipdStepLabels } from "@/lib/licitud/eipd-steps";
 import { documentFields, type Fields } from "@/lib/licitud/eipd-document";
@@ -19,6 +24,11 @@ function choiceHelp(value: unknown): string {
     no_alto:
       "No alto: registra tu conclusión sobre el riesgo residual tras las medidas, con su fundamento. No autoriza el tratamiento ni activa EIPD.",
     alto: "Alto: registra que el riesgo residual sigue siendo alto. Explica riesgos, medidas y actuaciones que requieren revisión; no se habilita continuar.",
+    bajo: "Bajo: nivel calculado desde la conclusión de cada riesgo; no autoriza el tratamiento ni activa EIPD.",
+    medio:
+      "Medio: nivel calculado desde la conclusión de cada riesgo; no autoriza el tratamiento ni activa EIPD.",
+    muy_alto:
+      "Muy alto: nivel calculado desde la conclusión de cada riesgo; requiere revisión y no habilita continuar.",
     sin_resolver:
       "Sin resolver: conserva abierta la conclusión cuando falte evaluar riesgos o eficacia de medidas. Explica qué falta resolver.",
     identificado:
@@ -48,7 +58,7 @@ const RiskOptionsContext = createContext<RiskOption[]>([]);
 const LevelNoticeContext = createContext<string[]>([]);
 // Conclusión global calculada (el peor de los riesgos); null: modo anterior, se elige a mano.
 const ComputedGlobalContext = createContext<{
-  level: "no_alto" | "alto";
+  level: string;
   drivers: { riskId: string; reason: string }[];
 } | null>(null);
 // Campos de cada riesgo que se editan en otra sección y no aparecen en este formulario.
@@ -123,11 +133,13 @@ function ComputedGlobal({ label }: { label: string }) {
         className="space-y-1 rounded border border-slate-300 bg-slate-50 p-3"
       >
         <p>
-          <strong>{label}:</strong> {computed.level === "alto" ? "Alto" : "No alto"} (calculado)
+          <strong>{label}:</strong> {residualLevelLabels[computed.level] ?? computed.level}{" "}
+          (calculado)
         </p>
         <p className="text-sm">
-          Se calcula como el peor de los riesgos; no se edita aquí. Cambia el nivel del riesgo que
-          corresponda en la conclusión por riesgo.
+          Se calcula como el nivel más alto entre los riesgos; no se edita aquí. Un riesgo sin
+          resolver o sin concluir cuenta con su nivel inherente (Alto si no lo declaraste). Cambia
+          el nivel del riesgo que corresponda en la conclusión por riesgo.
         </p>
         {computed.drivers.length > 0 && (
           <p className="text-sm">
@@ -366,11 +378,18 @@ function Controls({
                   onChange={(e) => set(e.target.value || null)}
                 >
                   <option value="">Sin declarar</option>
-                  {f.choices.map(([code, text]) => (
-                    <option key={code} value={code}>
-                      {text}
-                    </option>
-                  ))}
+                  {f.choices
+                    .filter(
+                      ([code]) =>
+                        key !== "residual_risk_level" ||
+                        ["no_alto", "alto", "sin_resolver"].includes(code) ||
+                        code === v
+                    )
+                    .map(([code, text]) => (
+                      <option key={code} value={code}>
+                        {text}
+                      </option>
+                    ))}
                 </select>
               ) : f.kind === "date" ? (
                 <input
@@ -450,7 +469,7 @@ function Controls({
 // Los pendientes de la conclusión residual de cada riesgo se completan en Riesgo residual y seguimiento.
 export function eipdIssueRoot(field: string): string {
   const root = field.split(/[.\[\]]/).filter(Boolean)[0] ?? field;
-  return /^risks[.\[]\d+\]?\.(residual_)/.test(field) ? "residual_risk_level" : root;
+  return /^risks[.\[]\d+\]?\.(residual_|inherent_level)/.test(field) ? "residual_risk_level" : root;
 }
 export const eipdGroups: { title: string; description: string; keys: string[] }[] = [
   {
