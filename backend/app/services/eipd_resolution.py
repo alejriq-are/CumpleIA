@@ -282,7 +282,7 @@ def _evaluate_eipd_resolution_document(
     applies("residual_risk_level")
     if document.residual_risk_level in (None, "sin_resolver"):
         issue("residual_risk_level", "riesgo_residual_sin_resolver")
-    elif document.residual_risk_level == "alto":
+    elif document.residual_risk_level in ("alto", "muy_alto"):
         issue("residual_risk_level", "riesgo_residual_alto", "requiere_revision")
 
     applies("scope")
@@ -368,6 +368,10 @@ def _evaluate_eipd_resolution_document(
             applies(root + ".residual_level")
             if risk.residual_level in (None, "sin_resolver"):
                 issue(root + ".residual_level", "riesgo_residual_sin_resolver")
+                if risk.inherent_level is None:
+                    # Sin residual ni inherente: cuenta como Alto en la global.
+                    applies(root + ".inherent_level")
+                    issue(root + ".inherent_level", "riesgo_inherente_ausente")
             elif risk.residual_level in ("alto", "muy_alto"):
                 issue(
                     root + ".residual_level",

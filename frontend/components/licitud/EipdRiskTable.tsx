@@ -336,6 +336,12 @@ export function EipdRiskTable({
                 <Description title="Análisis inicial del documento">
                   {text(risk.initial_assessment_analysis)}
                 </Description>
+                <Description title="Nivel inherente declarado en el documento">
+                  {risk.inherent_level
+                    ? (residualLevelLabels[String(risk.inherent_level)] ??
+                      String(risk.inherent_level))
+                    : "Sin declarar"}
+                </Description>
                 <Description title="Conclusión residual de este riesgo">
                   {risk.residual_level
                     ? (residualLevelLabels[String(risk.residual_level)] ??

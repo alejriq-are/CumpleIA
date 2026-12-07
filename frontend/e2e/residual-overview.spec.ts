@@ -177,18 +177,27 @@ for (const width of [1280, 390, 320]) {
 const ficha = (page: Page, id: string) => page.getByRole("group", { name: id, exact: true });
 const lastDoc = (page: Page) => page.evaluate(() => (window as any).lastDoc);
 
-test("cada riesgo tiene su ficha y el global se calcula como el peor", async ({ page }) => {
+test("cada riesgo tiene su ficha y el global es el nivel más alto, en los cuatro niveles", async ({
+  page,
+}) => {
   await setup(page, doc, valuation(true));
   await expect(page.getByRole("region", { name: "Conclusión residual por riesgo" })).toBeVisible();
   await expect(ficha(page, "R1")).toBeVisible();
   await expect(ficha(page, "R2")).toBeVisible();
   await expect(
-    page.getByText("se considera Alto en la conclusión global", { exact: false })
+    page.getByText("cuenta en la conclusión global con su nivel inherente", { exact: false })
   ).toBeVisible();
-  // Modo anterior: sin conclusiones por riesgo el global se elige a mano.
+  // Modo anterior: sin conclusiones por riesgo el global se elige a mano (solo las 3 opciones de antes).
   await expect(level(page)).toBeVisible();
+  await expect(level(page).locator("option")).toHaveText([
+    "Sin declarar",
+    "No alto",
+    "Alto",
+    "Sin resolver",
+  ]);
   const r1 = page.getByLabel("Nivel residual de R1", { exact: true });
   const r2 = page.getByLabel("Nivel residual de R2", { exact: true });
+  const i2 = page.getByLabel("Nivel inherente de R2", { exact: true });
   await expect(r1.locator("option")).toHaveText([
     "Sin concluir",
     "Bajo",
@@ -197,21 +206,53 @@ test("cada riesgo tiene su ficha y el global se calcula como el peor", async ({ 
     "Muy alto",
     "Sin resolver",
   ]);
+  await expect(i2.locator("option")).toHaveText([
+    "Sin declarar",
+    "Bajo",
+    "Medio",
+    "Alto",
+    "Muy alto",
+  ]);
   await r1.selectOption("bajo");
-  // R2 aún sin concluir cuenta como Alto.
+  // R2 sin concluir y sin inherente: criterio conservador, cuenta como Alto.
   const computed = page.getByRole("status", { name: "Nivel del riesgo residual", exact: true });
   await expect(computed).toContainText("Alto (calculado)");
-  await expect(computed).toContainText("R2 (sin concluir)");
+  await expect(computed).toContainText("R2 (sin concluir y sin nivel inherente: se asume alto)");
+  await expect(ficha(page, "R2")).toContainText("sin residual ni nivel inherente, se asume Alto");
   await expect(page.locator("select[aria-label='Nivel del riesgo residual']")).toHaveCount(0);
-  await r2.selectOption("medio");
-  await expect(computed).toContainText("No alto (calculado)");
-  expect((await lastDoc(page)).residual_risk_level).toBe("no_alto");
+  // Con su inherente declarado, R2 cuenta con ese nivel mientras no concluya.
+  await i2.selectOption("medio");
+  await expect(computed).toContainText("Medio (calculado)");
+  await expect(computed).toContainText("R2 (sin concluir, nivel inherente medio)");
+  await expect(ficha(page, "R2")).toContainText("su nivel inherente, porque aún no tiene medidas");
+  expect((await lastDoc(page)).residual_risk_level).toBe("medio");
   await r2.selectOption("sin_resolver");
-  await expect(computed).toContainText("Alto (calculado)");
-  await expect(computed).toContainText("R2 (sin resolver)");
+  await expect(computed).toContainText("Medio (calculado)");
+  await expect(computed).toContainText("R2 (sin resolver, nivel inherente medio)");
+  // El residual concluido manda sobre el inherente.
+  await r2.selectOption("bajo");
+  await expect(computed).toContainText("Bajo (calculado)");
+  expect((await lastDoc(page)).residual_risk_level).toBe("bajo");
   await r2.selectOption("muy_alto");
-  await expect(computed).toContainText("R2 (muy alto)");
-  expect((await lastDoc(page)).residual_risk_level).toBe("alto");
+  await expect(computed).toContainText("Muy alto (calculado)");
+  await expect(computed).toContainText("R2 (residual muy alto)");
+  expect((await lastDoc(page)).residual_risk_level).toBe("muy_alto");
+});
+test("el nivel inherente se puede tomar de la valoración", async ({ page }) => {
+  await setup(page, doc, valuation(true));
+  const i2 = page.getByLabel("Nivel inherente de R2", { exact: true });
+  await page
+    .getByRole("button", { name: "Usar el nivel inherente de la valoración para R2" })
+    .click();
+  await expect(i2).toHaveValue("medio");
+  await expect(
+    page.getByRole("button", { name: "Usar el nivel inherente de la valoración para R2" })
+  ).toHaveCount(0);
+  expect((await lastDoc(page)).risks[1].inherent_level).toBe("medio");
+  // El inherente solo ya activa el modo por riesgo: R1 sin inherente cuenta como Alto.
+  const computed = page.getByRole("status", { name: "Nivel del riesgo residual", exact: true });
+  await expect(computed).toContainText("Alto (calculado)");
+  await expect(computed).toContainText("R1 (sin concluir y sin nivel inherente");
 });
 test("fundamento y seguimiento se guardan dentro de cada riesgo", async ({ page }) => {
   await setup(page, doc, valuation(true));
@@ -274,6 +315,7 @@ test("los pendientes del residual por riesgo llevan a la sección del residual",
       f("risks.0.residual_assessment_analysis"),
       f("residual_risk_level"),
       f("measures.0.risk_ids"),
+      f("risks.1.inherent_level"),
     ];
   });
   expect(roots).toEqual([
@@ -283,5 +325,6 @@ test("los pendientes del residual por riesgo llevan a la sección del residual",
     "residual_risk_level",
     "residual_risk_level",
     "measures",
+    "residual_risk_level",
   ]);
 });

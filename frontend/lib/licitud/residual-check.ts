@@ -4,6 +4,7 @@ type Value = Record<string, unknown>;
 export type ResidualRow = {
   riskId: string;
   description: string;
+  inherent: string | null;
   projected: string | null;
   residual: string | null;
   measures: { id: string; implemented: string }[];
@@ -17,6 +18,7 @@ export const residualLevelLabels: Record<string, string> = {
   alto: "Alto",
   muy_alto: "Muy alto",
   sin_resolver: "Sin resolver",
+  no_alto: "No alto",
 };
 
 const order = ["bajo", "medio", "alto", "muy_alto"];
@@ -46,6 +48,7 @@ export function residualRows(value: Value, valuation?: RiskEvaluation | null): R
     return {
       riskId,
       description: str(risk.description),
+      inherent: riskId ? resolved(result?.inherent) : null,
       projected: riskId ? resolved(result?.projected) : null,
       residual: riskId ? resolved(result?.residual) : null,
       measures: riskId
@@ -109,31 +112,48 @@ export function residualLevelWarnings(value: Value, valuation?: RiskEvaluation |
   return [];
 }
 
-// Un riesgo sin nivel, «sin resolver», alto o muy alto hace que la conclusión global sea Alto.
-const heavy = ["sin_resolver", "alto", "muy_alto"];
 /**
- * Conclusión global calculada: el peor de los riesgos. Devuelve null en el modo anterior
- * (ningún riesgo tiene nivel), donde la conclusión global sigue siendo manual. Debe coincidir
- * con la regla del servidor, que es quien la fija al guardar.
+ * Nivel con el que cada riesgo cuenta en la conclusión global: su residual si ya lo concluyó;
+ * si está sin resolver o sin concluir no hay medidas valoradas y el residual es igual al
+ * inherente declarado. Sin inherente se asume Alto. Debe coincidir con el servidor.
  */
-export function globalResidual(value: Value): "no_alto" | "alto" | null {
-  const list = rows(value.risks);
-  if (!list.some((risk) => str(risk.residual_level))) return null;
-  return list.some((risk) => !str(risk.residual_level) || heavy.includes(str(risk.residual_level)))
-    ? "alto"
-    : "no_alto";
+export function effectiveRiskLevel(risk: Value): { level: string; source: string } {
+  const residual = str(risk.residual_level);
+  if (order.includes(residual)) return { level: residual, source: "residual" };
+  const inherent = str(risk.inherent_level);
+  if (order.includes(inherent))
+    return {
+      level: inherent,
+      source: residual === "sin_resolver" ? "sin_resolver" : "sin_concluir",
+    };
+  return { level: "alto", source: "sin_inherente" };
 }
-/** Riesgos que determinan que la conclusión global sea Alto. */
+/**
+ * Conclusión global calculada: el nivel más alto entre los riesgos, con los cuatro niveles.
+ * Devuelve null en el modo anterior (ningún riesgo tiene nivel residual ni inherente), donde la
+ * conclusión global sigue siendo manual. El servidor es quien la fija al guardar.
+ */
+export function globalResidual(value: Value): string | null {
+  const list = rows(value.risks);
+  if (!list.some((risk) => str(risk.residual_level) || str(risk.inherent_level))) return null;
+  return list
+    .map((risk) => effectiveRiskLevel(risk).level)
+    .reduce((top, level) => (order.indexOf(level) > order.indexOf(top) ? level : top), "bajo");
+}
+/** Riesgos que determinan el nivel global: los que alcanzan el nivel más alto. */
 export function globalDrivers(value: Value): { riskId: string; reason: string }[] {
+  const top = globalResidual(value);
   return rows(value.risks).flatMap((risk, index) => {
-    const level = str(risk.residual_level);
-    if (level && !heavy.includes(level)) return [];
+    const { level, source } = effectiveRiskLevel(risk);
+    if (level !== top) return [];
     const riskId = str(risk.risk_id) || `Riesgo ${index + 1} sin identificador`;
-    const reason = !level
-      ? "sin concluir"
-      : level === "sin_resolver"
-        ? "sin resolver"
-        : (residualLevelLabels[level] ?? level).toLowerCase();
+    const label = (residualLevelLabels[level] ?? level).toLowerCase();
+    const reason =
+      source === "residual"
+        ? `residual ${label}`
+        : source === "sin_inherente"
+          ? "sin concluir y sin nivel inherente: se asume alto"
+          : `${source === "sin_resolver" ? "sin resolver" : "sin concluir"}, nivel inherente ${label}`;
     return [{ riskId, reason }];
   });
 }

@@ -3,6 +3,7 @@ import { useId } from "react";
 import type { RiskEvaluation } from "@/lib/api/assessment-support";
 import {
   effectiveResidual,
+  effectiveRiskLevel,
   globalResidual,
   residualLevelLabels,
   residualRows,
@@ -10,6 +11,7 @@ import {
 
 type Value = Record<string, unknown>;
 const levels = ["bajo", "medio", "alto", "muy_alto", "sin_resolver"];
+const inherentLevels = ["bajo", "medio", "alto", "muy_alto"];
 function text(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
@@ -46,8 +48,10 @@ export function ResidualPerRisk({
         valoración guardada es solo una referencia; el nivel lo decides tú.
       </p>
       <p className="rounded border border-slate-300 bg-slate-50 p-3 text-sm">
-        Un riesgo «Sin resolver» o sin concluir se considera Alto en la conclusión global: mientras
-        no haya medidas de control y mitigación valoradas, se asume el residual alto.
+        Un riesgo «Sin resolver» o sin concluir cuenta en la conclusión global con su nivel
+        inherente: mientras no haya medidas de control y mitigación valoradas, el residual es igual
+        al inherente. Si tampoco declaras el nivel inherente, se asume Alto. La conclusión global es
+        el nivel más alto entre los riesgos.
       </p>
       {risks.map((risk, index) => {
         const code = text(risk.risk_id).trim();
@@ -55,6 +59,9 @@ export function ResidualPerRisk({
         const row = reference[index];
         const level = text(risk.residual_level);
         const suggested = row ? effectiveResidual(row) : null;
+        const inherent = text(risk.inherent_level);
+        const suggestedInherent = row?.inherent ?? null;
+        const counts = effectiveRiskLevel(risk);
         return (
           <fieldset key={index} className="space-y-3 rounded border p-3">
             <legend className="font-semibold">{name}</legend>
@@ -71,6 +78,39 @@ export function ResidualPerRisk({
                 : "Este riesgo no tiene una valoración vigente de referencia."}
             </p>
             <label className="block">
+              Nivel inherente de {name}
+              <select
+                aria-label={`Nivel inherente de ${name}`}
+                aria-describedby={`${id}-${index}-inherent`}
+                className="block w-full rounded border p-2"
+                value={inherent}
+                onChange={(e) => update(index, { inherent_level: e.target.value || null })}
+              >
+                <option value="">Sin declarar</option>
+                {inherentLevels.map((code) => (
+                  <option key={code} value={code}>
+                    {residualLevelLabels[code]}
+                  </option>
+                ))}
+              </select>
+              <span
+                id={`${id}-${index}-inherent`}
+                className="mt-1 block text-sm font-normal text-slate-700"
+              >
+                Nivel del riesgo antes de cualquier medida. Se usa como nivel de este riesgo
+                mientras su residual esté sin resolver o sin concluir.
+              </span>
+            </label>
+            {suggestedInherent && inherent !== suggestedInherent && (
+              <button
+                type="button"
+                aria-label={`Usar el nivel inherente de la valoración para ${name}`}
+                onClick={() => update(index, { inherent_level: suggestedInherent })}
+              >
+                Usar el nivel inherente de la valoración ({residualLevelLabels[suggestedInherent]})
+              </button>
+            )}
+            <label className="block">
               Nivel residual de {name}
               <select
                 aria-label={`Nivel residual de ${name}`}
@@ -86,6 +126,15 @@ export function ResidualPerRisk({
                 ))}
               </select>
             </label>
+            <p className="text-sm" aria-label={`Nivel que cuenta en la global para ${name}`}>
+              En la conclusión global este riesgo cuenta como{" "}
+              <strong>{residualLevelLabels[counts.level]}</strong>
+              {counts.source === "residual"
+                ? " (su residual)."
+                : counts.source === "sin_inherente"
+                  ? ": sin residual ni nivel inherente, se asume Alto."
+                  : " (su nivel inherente, porque aún no tiene medidas valoradas)."}
+            </p>
             {suggested && level !== suggested && (
               <button
                 type="button"

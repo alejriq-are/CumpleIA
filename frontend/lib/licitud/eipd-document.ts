@@ -112,6 +112,16 @@ export const documentFields: Fields = {
         label: "Fundamento del riesgo residual",
         help: "Explica qué riesgo permanece después de las medidas y qué falta comprobar. Distingue una reducción esperada de una reducción verificada.",
       },
+      inherent_level: {
+        label: "Nivel inherente de este riesgo",
+        perRisk: true,
+        choices: [
+          ["bajo", "Bajo"],
+          ["medio", "Medio"],
+          ["alto", "Alto"],
+          ["muy_alto", "Muy alto"],
+        ],
+      },
       residual_level: {
         label: "Nivel residual de este riesgo",
         perRisk: true,
@@ -153,7 +163,10 @@ export const documentFields: Fields = {
     label: "Nivel del riesgo residual",
     choices: [
       ["no_alto", "No alto"],
+      ["bajo", "Bajo"],
+      ["medio", "Medio"],
       ["alto", "Alto"],
+      ["muy_alto", "Muy alto"],
       ["sin_resolver", "Sin resolver"],
     ],
   },

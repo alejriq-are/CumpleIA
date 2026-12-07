@@ -82,22 +82,39 @@ def test_filled_per_risk_fields_change_the_hash():
     ) != build_eipd_resolution_document_hash_v1(base)
 
 
+def mixed(*pairs):
+    """Riesgos (residual, inherente)."""
+    return [
+        EipdRiskV1(risk_id=f"R{i}", residual_level=r, inherent_level=h)
+        for i, (r, h) in enumerate(pairs)
+    ]
+
+
 @pytest.mark.parametrize(
-    "levels,expected",
+    "pairs,expected",
     [
         ((), None),
-        ((None, None), None),
-        (("bajo",), "no_alto"),
-        (("bajo", "medio"), "no_alto"),
-        (("medio", "alto"), "alto"),
-        (("bajo", "muy_alto"), "alto"),
-        (("bajo", "sin_resolver"), "alto"),
-        (("bajo", None), "alto"),
-        (("sin_resolver",), "alto"),
+        (((None, None), (None, None)), None),
+        ((("bajo", None),), "bajo"),
+        ((("bajo", None), ("medio", None)), "medio"),
+        ((("medio", None), ("alto", None)), "alto"),
+        ((("bajo", None), ("muy_alto", None)), "muy_alto"),
+        # Sin resolver o sin concluir: cuenta con su nivel inherente.
+        ((("bajo", None), ("sin_resolver", "medio")), "medio"),
+        ((("bajo", None), (None, "muy_alto")), "muy_alto"),
+        ((("sin_resolver", "bajo"),), "bajo"),
+        ((("alto", None), ("sin_resolver", "bajo")), "alto"),
+        # Sin residual ni inherente: criterio conservador, Alto.
+        ((("bajo", None), ("sin_resolver", None)), "alto"),
+        ((("bajo", None), (None, None)), "alto"),
+        # El inherente no pisa un residual ya concluido.
+        ((("bajo", "muy_alto"),), "bajo"),
+        # Solo inherentes: ya es modo por riesgo.
+        (((None, "medio"), (None, "alto")), "alto"),
     ],
 )
-def test_global_is_the_worst_of_the_risks(levels, expected):
-    assert derive_global_residual_level_v1(risks(*levels)) == expected
+def test_global_is_the_highest_effective_level(pairs, expected):
+    assert derive_global_residual_level_v1(mixed(*pairs)) == expected
 
 
 def test_server_overrides_a_global_that_disagrees_with_the_risks():
@@ -106,18 +123,46 @@ def test_server_overrides_a_global_that_disagrees_with_the_risks():
             residual_risk_level="no_alto",
             risks=[
                 dict(risk_id="R1", residual_level="bajo"),
-                dict(risk_id="R2", residual_level="alto"),
+                dict(risk_id="R2", residual_level="muy_alto"),
             ],
         )
     )
-    assert document.residual_risk_level == "alto"
+    assert document.residual_risk_level == "muy_alto"
     document = EipdResolutionAssessmentStoredV1.model_validate(
         dict(
             residual_risk_level="alto",
             risks=[dict(risk_id="R1", residual_level="medio")],
         )
     )
-    assert document.residual_risk_level == "no_alto"
+    assert document.residual_risk_level == "medio"
+    document = EipdResolutionAssessmentStoredV1.model_validate(
+        dict(
+            residual_risk_level="alto",
+            risks=[
+                dict(risk_id="R1", residual_level="bajo"),
+                dict(
+                    risk_id="R2", residual_level="sin_resolver", inherent_level="medio"
+                ),
+            ],
+        )
+    )
+    assert document.residual_risk_level == "medio"
+
+
+def test_inherent_level_is_omitted_when_empty_and_changes_the_hash_when_set():
+    assert "inherent_level" not in EipdRiskV1(risk_id="R1").model_dump(mode="json")
+    assert (
+        EipdRiskV1(risk_id="R1", inherent_level="alto").model_dump(mode="json")[
+            "inherent_level"
+        ]
+        == "alto"
+    )
+    base = dict(legacy(), context_binding=dict(binding_version=1, context_hash=H))
+    other = dict(base)
+    other["risks"] = [dict(base["risks"][0], inherent_level="alto"), base["risks"][1]]
+    assert build_eipd_resolution_document_hash_v1(
+        other
+    ) != build_eipd_resolution_document_hash_v1(base)
 
 
 def test_legacy_mode_keeps_the_manual_global():
@@ -181,5 +226,9 @@ def test_diagnostic_reports_each_risk_in_per_risk_mode():
         "campo_obligatorio",
         "incompleto",
     ) not in codes
-    # La global se calcula: hay riesgos altos o sin resolver, por tanto Alto.
+    # La global se calcula: hay un riesgo muy alto y otros sin inherente (Alto).
     assert ("residual_risk_level", "riesgo_residual_alto", "requiere_revision") in codes
+    # R3 y R4 estan sin resolver / sin concluir y sin inherente: lo declara el diagnostico.
+    assert ("risks.2.inherent_level", "riesgo_inherente_ausente", "incompleto") in codes
+    assert ("risks.3.inherent_level", "riesgo_inherente_ausente", "incompleto") in codes
+    assert not any(c[0] == "risks.0.inherent_level" for c in codes)
