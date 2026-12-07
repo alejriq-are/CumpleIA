@@ -34,7 +34,11 @@ function report(): any {
       ],
       subjects: ["Personas trabajadoras"],
     },
-    basis: { legal_basis: "obligacion_legal", status: "borrador", justification_present: true },
+    basis: {
+      legal_basis: "obligacion_legal_art13b",
+      status: "borrador",
+      justification_present: true,
+    },
     readiness: { result: "incompleta", issues: [{ field: "x", code: "y", category: "z" }] },
     documents: [
       {
@@ -102,7 +106,7 @@ function report(): any {
         {
           measure_id: "M1",
           description: "[FICTICIA] Acceso por perfiles",
-          implemented: "Verificada",
+          implemented: "si",
           risk_ids: ["R1"],
         },
       ],
@@ -202,7 +206,7 @@ test("declara las versiones que respalda con fecha, hora y quién las registró"
   await expect(versions).toContainText("Persona de prueba (persona.prueba@example.test)");
   await expect(versions).toContainText("02-12-2026");
   await expect(page.getByText("Valoración de riesgos: revisión 3")).toBeVisible();
-  await expect(page.getByText(/Emitido el .* por Alicia Prueba \(alicia\.prueba@/)).toBeVisible();
+  await expect(page.getByText(/Generado el .* por Alicia Prueba \(alicia\.prueba@/)).toBeVisible();
 });
 test("muestra valores de riesgo con su origen y la conclusión global", async ({ page }) => {
   await setup(page, report());
@@ -320,7 +324,7 @@ test("descarga un HTML autónomo con el mismo contenido que la pantalla", async 
     "R2: sin concluir, nivel inherente medio",
     "[FICTICIA] Acceso por perfiles",
     "Decisión: acepta",
-    "Emitido el",
+    "Generado el",
     "Alicia Prueba (alicia.prueba@example.test)",
     "No disponible en esta etapa",
   ])
@@ -365,4 +369,43 @@ test("sin contexto seguro la descarga sigue y dice que no hay huella", async ({ 
   const { html } = await downloadHtml(page, report(), false);
   expect(html).toContain("Huella del contenido no disponible en este navegador");
   expect(html).toContain("no registra su emisión");
+});
+
+test("la pantalla y el archivo usan nombres legibles y no códigos internos", async ({ page }) => {
+  const { html } = await downloadHtml(page);
+  const basis = page.getByRole("region", { name: "Base de licitud" });
+  await expect(basis).toContainText("Obligación legal (art. 13 letra b) · Estado: Borrador");
+  // Con 1 punto pendiente se dice en singular.
+  await expect(basis).toContainText("Hay 1 punto por completar en la evaluación.");
+  const measures = page.getByRole("table", { name: "Medidas del documento" });
+  await expect(measures).toContainText("Sí");
+  for (const text of [
+    "Obligación legal (art. 13 letra b) · Estado: Borrador",
+    "Hay 1 punto por completar en la evaluación.",
+  ])
+    expect(html).toContain(text);
+  expect(html).not.toMatch(/obligacion_legal|punto\(s\)|Emitido el/);
+  await expect(page.getByText(/Emitido el/)).toHaveCount(0);
+});
+test("la columna Seguimiento solo aparece si algún riesgo trae seguimiento", async ({ page }) => {
+  const { html } = await downloadHtml(page);
+  await expect(
+    page.getByRole("table", { name: "Valores de riesgo por riesgo" }).getByRole("columnheader", {
+      name: "Seguimiento",
+    })
+  ).toBeVisible();
+  expect(html).toContain("Revisar accesos cada trimestre.");
+  const sin = report();
+  for (const r of sin.risk_section.risks) r.residual_follow_up = null;
+  const again = await downloadHtml(page, sin);
+  await expect(
+    page.getByRole("table", { name: "Valores de riesgo por riesgo" }).getByRole("columnheader", {
+      name: "Seguimiento",
+    })
+  ).toHaveCount(0);
+  expect(again.html).not.toContain("Seguimiento");
+  // Cada fila conserva tantas celdas como encabezados.
+  await expect(
+    page.getByRole("table", { name: "Valores de riesgo por riesgo" }).getByRole("columnheader")
+  ).toHaveCount(6);
 });
