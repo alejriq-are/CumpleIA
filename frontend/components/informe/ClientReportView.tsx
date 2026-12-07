@@ -4,7 +4,18 @@
 // emite ni decide nada. Cada documento muestra su propio estado registrado (EIPD, Base y
 // fundamento, Infancia) y nunca se afirma más de lo que hay.
 import { globalDrivers, globalResidual } from "@/lib/licitud/residual-check";
-import { documentState, kindMarks, level, outcome, personLabel } from "@/lib/informe/report-labels";
+import {
+  basisLabel,
+  basisStatusLabel,
+  documentState,
+  hasFollowUp,
+  kindMarks,
+  level,
+  measureState,
+  outcome,
+  pendingPoints,
+  personLabel,
+} from "@/lib/informe/report-labels";
 import { formatDateTime } from "@/lib/licitud/format-date";
 import { useState } from "react";
 import type { ClientReport } from "@/lib/api/client-report";
@@ -75,7 +86,7 @@ function Versions({ report }: { report: ClientReport }) {
           </li>
         )}
         <li>
-          Emitido el {formatDateTime(report.generated_at)} por {personLabel(report.generated_by)}.
+          Generado el {formatDateTime(report.generated_at)} por {personLabel(report.generated_by)}.
         </li>
       </ul>
       {eipd?.draft_changes === "con_cambios" && (
@@ -101,6 +112,7 @@ function RiskValues({ report }: { report: ClientReport }) {
   const drivers = globalDrivers(value);
   const valuation = section.valuation;
   const byId = new Map(valuation?.risks.map((r) => [r.risk_id, r]));
+  const withFollowUp = hasFollowUp(section.risks);
   return (
     <section aria-label="Valores de riesgo" className="space-y-2">
       <h3 className="text-lg font-bold">Valores de riesgo</h3>
@@ -127,7 +139,7 @@ function RiskValues({ report }: { report: ClientReport }) {
           "Residual (valoración)",
           "Inherente (documento)",
           "Conclusión residual (documento)",
-          "Seguimiento",
+          ...(withFollowUp ? ["Seguimiento"] : []),
         ]}
       >
         {section.risks.map((r, i) => {
@@ -142,7 +154,7 @@ function RiskValues({ report }: { report: ClientReport }) {
               <td>{level(v?.residual)}</td>
               <td>{r.inherent_level ? level(r.inherent_level) : "—"}</td>
               <td>{r.residual_level ? level(r.residual_level) : "Sin concluir"}</td>
-              <td>{r.residual_follow_up ?? "—"}</td>
+              {withFollowUp && <td>{r.residual_follow_up ?? "—"}</td>}
             </tr>
           );
         })}
@@ -168,7 +180,7 @@ function Measures({ report }: { report: ClientReport }) {
             <td>
               <strong>{m.measure_id ?? `Medida ${i + 1}`}</strong> {m.description ?? ""}
             </td>
-            <td>{m.implemented ?? "—"}</td>
+            <td>{measureState(m.implemented)}</td>
             <td>{m.risk_ids.join(", ") || "—"}</td>
           </tr>
         ))}
@@ -257,13 +269,11 @@ export function ClientReportView({ report }: { report: ClientReport }) {
       <section aria-label="Base de licitud" className="space-y-1">
         <h3 className="text-lg font-bold">Base de licitud</h3>
         <p className="text-sm">
-          {report.basis.legal_basis ?? "Sin base registrada"} · Estado: {report.basis.status} ·
+          {basisLabel(report.basis.legal_basis)} · Estado: {basisStatusLabel(report.basis.status)} ·
           Fundamento {report.basis.justification_present ? "escrito" : "sin escribir"}
         </p>
         {report.readiness.issues.length > 0 && (
-          <p className="text-sm">
-            Hay {report.readiness.issues.length} punto(s) por completar en la evaluación.
-          </p>
+          <p className="text-sm">{pendingPoints(report.readiness.issues.length)}</p>
         )}
       </section>
       <RiskValues report={report} />

@@ -1,5 +1,6 @@
 // Etiquetas del informe para el cliente, compartidas por la pantalla y la descarga HTML para que
 // ambas digan lo mismo. Nunca afirman más de lo que hay registrado.
+import { legalBases } from "@/lib/api/licitud";
 import { residualLevelLabels } from "@/lib/licitud/residual-check";
 import type { ReportDocument, ReportDocumentState, ReportPerson } from "@/lib/api/client-report";
 
@@ -47,3 +48,30 @@ export function documentState(doc: ReportDocument): { label: string; tone: Tone 
   };
   return states[doc.state]();
 }
+
+/** Base de licitud legible: «Consentimiento (art. 12)»; si no se reconoce, el código sin guiones. */
+export function basisLabel(value: string | null | undefined): string {
+  if (!value) return "Sin base registrada";
+  const name = legalBases.find(([code]) => code === value)?.[1];
+  const article = /_art(\d+)([a-z])?$/.exec(value);
+  const ref = article ? `art. ${article[1]}${article[2] ? ` letra ${article[2]}` : ""}` : "";
+  if (name) return ref ? `${name} (${ref})` : name;
+  return value.replaceAll("_", " ");
+}
+const basisStatusLabels: Record<string, string> = {
+  borrador: "Borrador",
+  confirmado: "Confirmado",
+  reemplazado: "Reemplazado",
+};
+export const basisStatusLabel = (value: string) =>
+  basisStatusLabels[value] ?? value.replaceAll("_", " ");
+const measureStateLabels: Record<string, string> = { si: "Sí", no: "No", pendiente: "Pendiente" };
+export const measureState = (value: string | null | undefined) =>
+  value ? (measureStateLabels[value] ?? value) : "—";
+export const pendingPoints = (count: number) =>
+  count === 1
+    ? "Hay 1 punto por completar en la evaluación."
+    : `Hay ${count} puntos por completar en la evaluación.`;
+/** La columna Seguimiento solo se muestra si algún riesgo la trae. */
+export const hasFollowUp = (risks: { residual_follow_up?: string | null }[]) =>
+  risks.some((r) => Boolean(r.residual_follow_up));

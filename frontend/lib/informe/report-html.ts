@@ -5,7 +5,19 @@
 import { globalDrivers, globalResidual } from "@/lib/licitud/residual-check";
 import { formatDateTime } from "@/lib/licitud/format-date";
 import type { ClientReport } from "@/lib/api/client-report";
-import { documentState, kindMarks, level, outcome, personLabel, type Tone } from "./report-labels";
+import {
+  basisLabel,
+  basisStatusLabel,
+  documentState,
+  hasFollowUp,
+  kindMarks,
+  level,
+  measureState,
+  outcome,
+  pendingPoints,
+  personLabel,
+  type Tone,
+} from "./report-labels";
 
 export function escapeHtml(value: unknown): string {
   return String(value ?? "")
@@ -83,7 +95,7 @@ function versionsSection(r: ClientReport) {
       )}. ${valuation.current ? chip("Vigente", "ok") : chip("No vigente", "warn")}`
     );
   lines.push(
-    `Emitido el ${e(formatDateTime(r.generated_at))} por ${e(personLabel(r.generated_by))}.`
+    `Generado el ${e(formatDateTime(r.generated_at))} por ${e(personLabel(r.generated_by))}.`
   );
   parts.push(`<ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul>`);
   if (eipd?.draft_changes === "con_cambios")
@@ -108,10 +120,10 @@ function treatmentSection(r: ClientReport) {
 function basisSection(r: ClientReport) {
   const pending = r.readiness.issues.length;
   return `<section aria-label="Base de licitud"><h2>Base de licitud</h2><p>${e(
-    r.basis.legal_basis ?? "Sin base registrada"
-  )} · Estado: ${e(r.basis.status)} · Fundamento ${
+    basisLabel(r.basis.legal_basis)
+  )} · Estado: ${e(basisStatusLabel(r.basis.status))} · Fundamento ${
     r.basis.justification_present ? "escrito" : "sin escribir"
-  }</p>${pending > 0 ? `<p>Hay ${pending} punto(s) por completar en la evaluación.</p>` : ""}</section>`;
+  }</p>${pending > 0 ? `<p>${e(pendingPoints(pending))}</p>` : ""}</section>`;
 }
 function risksSection(r: ClientReport) {
   const section = r.risk_section;
@@ -130,6 +142,7 @@ function risksSection(r: ClientReport) {
         : chip("Valoración no vigente", "warn")
       : chip("Sin valoración guardada")
   }`;
+  const withFollowUp = hasFollowUp(section.risks);
   const rows = section.risks.map((risk, i) => {
     const v = risk.risk_id ? byId.get(risk.risk_id) : undefined;
     return [
@@ -139,7 +152,7 @@ function risksSection(r: ClientReport) {
       e(level(v?.residual)),
       risk.inherent_level ? e(level(risk.inherent_level)) : "—",
       risk.residual_level ? e(level(risk.residual_level)) : "Sin concluir",
-      e(risk.residual_follow_up ?? "—"),
+      ...(withFollowUp ? [e(risk.residual_follow_up ?? "—")] : []),
     ];
   });
   const globalLine = global
@@ -156,7 +169,7 @@ function risksSection(r: ClientReport) {
       "Residual (valoración)",
       "Inherente (documento)",
       "Conclusión residual (documento)",
-      "Seguimiento",
+      ...(withFollowUp ? ["Seguimiento"] : []),
     ],
     rows
   )}${globalLine}</section>`;
@@ -169,7 +182,7 @@ function measuresSection(r: ClientReport) {
     ["Medida", "Estado", "Riesgos que atiende"],
     measures.map((m, i) => [
       `<strong>${e(m.measure_id ?? `Medida ${i + 1}`)}</strong> ${e(m.description ?? "")}`,
-      e(m.implemented ?? "—"),
+      e(measureState(m.implemented)),
       e(m.risk_ids.join(", ") || "—"),
     ])
   )}</section>`;
