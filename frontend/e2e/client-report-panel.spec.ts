@@ -375,13 +375,15 @@ test("sin contexto seguro la descarga sigue y dice que no hay huella", async ({ 
 test("la pantalla y el archivo usan nombres legibles y no códigos internos", async ({ page }) => {
   const { html } = await downloadHtml(page);
   const basis = page.getByRole("region", { name: "Base de licitud" });
-  await expect(basis).toContainText("Obligación legal (art. 13 letra b) · Estado: Borrador");
+  await expect(basis).toContainText(
+    "Obligación legal (art. 13 letra b) · Estado: Borrador · Fundamento: escrito"
+  );
   // Con 1 punto pendiente se dice en singular.
   await expect(basis).toContainText("Hay 1 punto por completar en la evaluación.");
   const measures = page.getByRole("table", { name: "Medidas del documento" });
   await expect(measures).toContainText("Sí");
   for (const text of [
-    "Obligación legal (art. 13 letra b) · Estado: Borrador",
+    "Obligación legal (art. 13 letra b) · Estado: Borrador · Fundamento: escrito",
     "Hay 1 punto por completar en la evaluación.",
   ])
     expect(html).toContain(text);
@@ -438,4 +440,31 @@ test("un informe sin nombre de organización como texto no se acepta", async ({ 
   await setup(page, malo);
   await open(page);
   await expect(page.getByRole("article")).toHaveCount(0);
+});
+
+test("sin base de licitud no se habla del fundamento, en pantalla y en el archivo", async ({
+  page,
+}) => {
+  const v = report();
+  v.basis = { legal_basis: null, status: "borrador", justification_present: true };
+  const { html } = await downloadHtml(page, v);
+  const basis = page.getByRole("region", { name: "Base de licitud" });
+  await expect(basis).toContainText("Aún no se registra una base de licitud · Estado: Borrador");
+  await expect(basis).not.toContainText("Fundamento");
+  expect(html).toContain("Aún no se registra una base de licitud · Estado: Borrador");
+  expect(html).not.toContain("Fundamento:");
+  expect(html).not.toContain("Sin base registrada");
+});
+test("el nombre del archivo se corta en el límite de una palabra", async ({ page }) => {
+  const v = report();
+  v.treatment.name = "[FICTICIA] Programa de fidelización con menores";
+  const { file } = await downloadHtml(page, v);
+  expect(file.suggestedFilename()).toBe(
+    "informe-ficticia-programa-de-fidelizacion-con-a0000000-2026-12-07.html"
+  );
+  // Un nombre sin guiones muy largo no queda vacío ni supera el límite.
+  const largo = report();
+  largo.treatment.name = "X".repeat(80);
+  const other = await downloadHtml(page, largo);
+  expect(other.file.suggestedFilename()).toBe(`informe-${"x".repeat(40)}-a0000000-2026-12-07.html`);
 });

@@ -58,6 +58,18 @@ export function basisLabel(value: string | null | undefined): string {
   if (name) return ref ? `${name} (${ref})` : name;
   return value.replaceAll("_", " ");
 }
+/** Línea de la base de licitud: sin base no se habla del fundamento, que solo tiene sentido con una. */
+export function basisSummary(basis: {
+  legal_basis: string | null;
+  status: string;
+  justification_present: boolean;
+}): string {
+  const status = `Estado: ${basisStatusLabel(basis.status)}`;
+  if (!basis.legal_basis) return `Aún no se registra una base de licitud · ${status}`;
+  return `${basisLabel(basis.legal_basis)} · ${status} · Fundamento: ${
+    basis.justification_present ? "escrito" : "sin escribir"
+  }`;
+}
 const basisStatusLabels: Record<string, string> = {
   borrador: "Borrador",
   confirmado: "Confirmado",
