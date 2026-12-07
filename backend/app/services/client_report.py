@@ -26,7 +26,6 @@ from app.services import (
 )
 from app.services import eipd_child_persistence as child
 from app.services import organization_acceptance as acceptance
-from app.services.authorization import Permission, has_permission
 
 LABELS = {
     "eipd": "EIPD",
@@ -47,7 +46,10 @@ EMIT_ROLES = (UserRole.owner, UserRole.admin, UserRole.editor)
 
 
 def _person(people, pid):
-    return None if pid is None else dict(id=pid, name=people.get(pid))
+    if pid is None:
+        return None
+    name, email = people.get(pid, (None, None))
+    return dict(id=pid, name=name, email=email)
 
 
 def _outcome(people, row, key, when="created_at", who="created_by"):
@@ -60,15 +62,19 @@ def _outcome(people, row, key, when="created_at", who="created_by"):
     )
 
 
-async def _names(db, ids, allowed):
-    """Nombres solo si quien consulta puede ver personas; si no, solo el identificador."""
+async def _names(db, ids):
+    """Nombre (si existe) y correo de quienes actuaron en el expediente.
+
+    Cualquier miembro que pueda ver el contenido los ve: son personas de su organizacion
+    que dejaron un registro en ese expediente.
+    """
     ids = {i for i in ids if i}
-    if not allowed or not ids:
+    if not ids:
         return {}
     rows = await db.execute(
         select(Profile.id, Profile.full_name, Profile.email).where(Profile.id.in_(ids))
     )
-    return {r.id: (r.full_name or "").strip() or r.email for r in rows}
+    return {r.id: ((r.full_name or "").strip() or None, r.email) for r in rows}
 
 
 async def _flow(db, org, tid, aid, versions, reviews, decisions):
@@ -224,7 +230,7 @@ async def _can_emit(db, org, aid, actor):
     )
 
 
-async def _documents(db, org, tid, aid, extra_ids, see_people, compare_draft):
+async def _documents(db, org, tid, aid, extra_ids, compare_draft):
     """Estado por documento y eventos de un expediente, con los nombres que se pueden ver."""
     eipd = await _flow(
         db,
@@ -272,7 +278,7 @@ async def _documents(db, org, tid, aid, extra_ids, see_people, compare_draft):
     }
     ids |= {r.created_by for r in resolutions}
     ids |= {r["created_by"] for r in child_reviews + child_decisions}
-    people = await _names(db, ids, see_people)
+    people = await _names(db, ids)
 
     documents = []
     events = []
@@ -368,11 +374,8 @@ async def build(db, org, tid, aid, profile):
     row = await licitud.get_legal_assessment_v1(db, org, tid, aid)
     await db.refresh(row)
     name = await db.scalar(select(Treatment.name).where(Treatment.id == tid))
-    see_people = await has_permission(db, profile, Permission.manage_members, org)
 
-    documents, events, people = await _documents(
-        db, org, tid, aid, {profile.id}, see_people, True
-    )
+    documents, events, people = await _documents(db, org, tid, aid, {profile.id}, True)
 
     evaluation = (await support.snapshot(db, org, tid, aid)).get("risk_evaluation")
     readiness = await licitud.get_legal_assessment_readiness_v1(db, org, tid, aid)
@@ -385,7 +388,7 @@ async def build(db, org, tid, aid, profile):
             assessment_version=row.version,
             assessment_status=row.status,
             generated_at=datetime.now(UTC),
-            generated_by=dict(id=profile.id, name=people.get(profile.id)),
+            generated_by=_person(people, profile.id),
             can_emit=can_emit,
             emit_blocked_reason=reason,
             treatment=_treatment(name, row),
@@ -405,7 +408,6 @@ async def build(db, org, tid, aid, profile):
 async def build_list(db, org, profile):
     """Listado de expedientes vigentes con el estado de cada documento (solo lectura)."""
     support.gate()
-    see_people = await has_permission(db, profile, Permission.manage_members, org)
     rows = (
         await db.execute(
             select(
@@ -439,7 +441,7 @@ async def build_list(db, org, profile):
         }
     items = []
     for aid, tid, version, status, basis, name in rows:
-        documents, _, _ = await _documents(db, org, tid, aid, set(), see_people, False)
+        documents, _, _ = await _documents(db, org, tid, aid, set(), False)
         items.append(
             dict(
                 treatment_id=tid,
