@@ -30,8 +30,8 @@ async def search_chunks(
     `sources=None` (default) preserva el comportamiento histórico de
     `/rag/search` (Fase 0): busca en toda la base de conocimiento sin
     filtrar. La Tarea 4 del Módulo 1 (capa de IA del Autodiagnóstico) pasa
-    `sources=["ley_21719", "guia_ccs"]` para anclar exclusivamente a la ley
-    vigente y la guía CCS, excluyendo la Ley 19.628 (derogada por la 21.719).
+    `sources=["ley_21719"]` para anclar exclusivamente a la ley vigente,
+    excluyendo la Ley 19.628 (derogada por la 21.719) y la guía CCS.
     """
     embedding = await _get_query_embedding(query)
     # Formatear como literal de vector para pgvector

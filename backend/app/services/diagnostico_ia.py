@@ -1,8 +1,9 @@
 """Capa de IA del Autodiagnóstico (Fase 1, Módulo 1, Tarea 4).
 
 Genera la narrativa del informe de un diagnóstico completado, anclada a RAG
-(Ley 21.719 + guía CCS — nunca Ley 19.628, ver
-docs/adr/0002-logica-adaptativa-riesgo-remediacion.md). El LLM solo redacta:
+(solo Ley 21.719 — nunca Ley 19.628, ver
+docs/adr/0002-logica-adaptativa-riesgo-remediacion.md — ni la guía CCS, que
+no se usa como fuente de la narrativa mientras no haya autorización de uso). El LLM solo redacta:
 el nivel de riesgo (app/services/diagnostico_puntaje.py, Tarea 2) y el mapeo
 a obligaciones (cadena Pregunta→Seccion→Obligacion del catálogo, Tarea 0) ya
 vienen resueltos de forma determinista antes de llegar aquí.
@@ -36,7 +37,10 @@ from app.services.rag import search_chunks
 
 logger = logging.getLogger("app.diagnostico_ia")
 
-FUENTES_ANCLAJE = ["ley_21719", "guia_ccs"]
+# Solo la ley. La guía CCS sigue ingerida en la base de conocimiento, pero la
+# narrativa no se apoya en ella: su uso en el producto está pendiente de
+# autorización de la CCS. Para volver a incluirla basta agregar "guia_ccs".
+FUENTES_ANCLAJE = ["ley_21719"]
 
 # BUG-01 (revisión manual del informe, Claude_22_julio_2026/
 # mejoras-informe-autodiagnostico.md): la regla 5 del system_prompt le pide
