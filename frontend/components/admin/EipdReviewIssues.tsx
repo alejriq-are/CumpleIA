@@ -59,6 +59,10 @@ const messages: Record<string, string> = {
     "El documento EIPD guardado no incluye la representación actual.",
   politica_investigacion_no_implementada:
     "La política para investigación sigue pendiente de implementación.",
+  riesgo_residual_sin_resolver: "Falta concluir el riesgo residual.",
+  riesgo_residual_alto: "El riesgo residual es alto o muy alto y requiere revisión.",
+  riesgo_inherente_ausente:
+    "Falta el nivel inherente de este riesgo; mientras tanto cuenta como Alto en la conclusión global.",
 };
 const fields: Record<string, string> = {
   sensitive_representation_assessment: "Evaluación de representación",
@@ -119,6 +123,12 @@ const fields: Record<string, string> = {
   performed_before_processing: "Evaluación previa al tratamiento",
   prior_assessment_analysis: "Análisis de la evaluación previa",
   risks: "Riesgos",
+  risk_id: "Identificador del riesgo",
+  inherent_level: "Nivel inherente",
+  residual_level: "Nivel residual",
+  residual_follow_up: "Seguimiento del riesgo",
+  residual_assessment_analysis: "Fundamento del riesgo residual",
+  initial_assessment_analysis: "Análisis del riesgo inicial",
   measures: "Medidas",
   residual_risk_summary: "Resumen del riesgo residual",
   residual_risk_rationale: "Fundamento del riesgo residual",

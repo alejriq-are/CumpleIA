@@ -5,7 +5,7 @@ import {
   type Annex,
   levelLabels,
 } from "@/lib/api/assessment-support";
-import { residualLevelLabels } from "@/lib/licitud/residual-check";
+import { globalDrivers, globalResidual, residualLevelLabels } from "@/lib/licitud/residual-check";
 type Value = Record<string, unknown>;
 function rows(value: unknown): Value[] {
   return Array.isArray(value)
@@ -104,6 +104,8 @@ export function EipdRiskTable({
   const risks = rows(value.risks),
     measures = rows(value.measures);
   if (!risks.length) return null;
+  const globalConclusion = globalResidual(value);
+  const drivers = globalConclusion ? globalDrivers(value) : [];
   const linked = (risk: Value) =>
     measures.filter(
       (measure) =>
@@ -136,11 +138,33 @@ export function EipdRiskTable({
         {current ? text(current.analysis.horizon) : "Sin valoración vigente"}. El resumen general se
         presenta aparte; no sustituye la evaluación de cada riesgo.
       </p>
+      {globalConclusion && (
+        <p
+          role="note"
+          aria-label="Conclusión residual global del documento"
+          className="rounded border border-slate-300 bg-slate-50 p-3"
+        >
+          <strong>Conclusión residual global del documento:</strong>{" "}
+          {residualLevelLabels[globalConclusion] ?? globalConclusion}. Se calcula como el nivel más
+          alto entre los riesgos; un riesgo sin concluir cuenta con su nivel inherente.{" "}
+          {drivers.length > 0 &&
+            `La determinan: ${drivers.map((d) => `${d.riskId} (${d.reason})`).join("; ")}.`}
+        </p>
+      )}
       {risks.map((risk, index) => {
         const id = text(risk.risk_id, `Sin identificador ${index + 1}`);
         const controls = linked(risk);
         const rating = current?.analysis.risks.find((item) => item.risk_id === risk.risk_id);
         const result = current?.result.risks.find((item) => item.risk_id === risk.risk_id);
+        const fromValuation = result?.inherent;
+        const inherentNote =
+          current &&
+          fromValuation &&
+          fromValuation !== "sin_resolver" &&
+          risk.inherent_level &&
+          risk.inherent_level !== fromValuation
+            ? `\nLa valoración vigente indica «${residualLevelLabels[fromValuation] ?? fromValuation}». Abre Riesgo residual y seguimiento para actualizar el documento.`
+            : "";
         const stages: {
           key: "inherent" | "projected" | "residual";
           label: string;
@@ -341,6 +365,7 @@ export function EipdRiskTable({
                     ? (residualLevelLabels[String(risk.inherent_level)] ??
                       String(risk.inherent_level))
                     : "Sin declarar"}
+                  {inherentNote}
                 </Description>
                 <Description title="Conclusión residual de este riesgo">
                   {risk.residual_level
