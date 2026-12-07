@@ -12,6 +12,7 @@ import { AutodiagnosticoWorkspace } from "@/components/autodiagnostico/Autodiagn
 import { RatWorkspace } from "@/components/rat/RatWorkspace";
 import { TreatmentGeneralForm } from "@/components/rat/TreatmentGeneralForm";
 import { LicitudWorkspace, sessionToken } from "@/components/licitud/LicitudWorkspace";
+import { ClientReportList } from "@/components/informe/ClientReportList";
 import { OrganizacionForm } from "@/components/organizacion/OrganizacionForm";
 import { MainModules } from "./PrototypeMenus";
 import { PoliciesPreview } from "./PoliciesPreview";
@@ -1097,6 +1098,7 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                       </div>
                     ))}
                 </div>
+                <ClientReportList organizationId={location.organizationId} token={sessionToken} />
                 <Link href="/dashboard/maqueta" className="text-blue-800 underline">
                   Consultar maqueta de referencia
                 </Link>
