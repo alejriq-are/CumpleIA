@@ -65,21 +65,33 @@ export const documentFields: Fields = {
       },
     },
   },
-  necessity_analysis: { label: "Análisis de necesidad" },
-  proportionality_analysis: { label: "Análisis de proporcionalidad" },
-  minimization_analysis: { label: "Análisis de minimización" },
+  necessity_analysis: {
+    label: "Análisis de necesidad",
+    help: "Explica por qué la finalidad requiere estos datos y qué alternativa menos intrusiva consideraste. Ejemplo ficticio: se evaluó agendar sin teléfono, pero no permite confirmar ni reprogramar citas. Separa lo comprobado de lo pendiente.",
+  },
+  proportionality_analysis: {
+    label: "Análisis de proporcionalidad",
+    help: "Relaciona la cantidad de datos, el número de personas y el tiempo de conservación con la finalidad. Ejemplo ficticio: se conservan 12 meses para atender reclamos y luego se eliminan.",
+  },
+  minimization_analysis: {
+    label: "Análisis de minimización",
+    help: "Indica, por cada categoría de datos, para qué se usa. Ejemplo ficticio: no se pide RUT porque la cita no lo requiere. Si no puedes explicar para qué sirve un dato, anótalo como pendiente de revisar.",
+  },
   necessary_for_purpose: {
     label: "Necesario para la finalidad",
+    help: "Tu respuesta a si el tratamiento es necesario para la finalidad. «Pendiente» es válido mientras reúnes antecedentes; explica el motivo en el fundamento.",
     fields: responseFields,
     response: true,
   },
   proportionate_processing: {
     label: "Tratamiento proporcionado",
+    help: "Tu respuesta a si el alcance del tratamiento es proporcionado a la finalidad. «Pendiente» es válido mientras reúnes antecedentes; explica el motivo en el fundamento.",
     fields: responseFields,
     response: true,
   },
   minimization_addressed: {
     label: "Minimización abordada",
+    help: "Tu respuesta a si revisaste que los datos se limiten a los necesarios. «Pendiente» es válido mientras reúnes antecedentes; explica el motivo en el fundamento.",
     fields: responseFields,
     response: true,
   },
