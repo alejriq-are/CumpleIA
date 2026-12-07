@@ -111,3 +111,50 @@ async def test_rag_search_sql_valido_con_embedding_mockeado(client_a, monkeypatc
         )
     assert response.status_code == 200, response.text
     assert isinstance(response.json()["results"], list)
+
+
+@pytest.mark.asyncio
+async def test_rag_search_solo_busca_en_la_ley(client_a, monkeypatch):
+    """La búsqueda de prueba se limita a ley_21719: no sirve la guía CCS ni la ley 19.628."""
+    from app.api import rag as rag_api
+
+    llamada = {}
+
+    async def _fake_search_chunks(query, db, top_k=5, sources=None):
+        llamada["sources"] = sources
+        return []
+
+    monkeypatch.setattr(rag_api, "search_chunks", _fake_search_chunks)
+    async with AsyncClient(
+        transport=ASGITransport(app=client_a), base_url="http://test"
+    ) as ac:
+        response = await ac.post(
+            "/rag/search", json={"query": "base de licitud consentimiento"}
+        )
+    assert response.status_code == 200, response.text
+    assert llamada["sources"] == ["ley_21719"]
+
+
+@pytest.mark.asyncio
+async def test_rag_search_esta_cerrado_fuera_de_desarrollo_y_pruebas(
+    client_a, monkeypatch
+):
+    """En producción responde 409 y ni siquiera consulta la base de conocimiento."""
+    from types import SimpleNamespace
+
+    from app.api import rag as rag_api
+
+    async def _no_debe_buscar(*args, **kwargs):
+        raise AssertionError("No debe buscar fuera de desarrollo y pruebas")
+
+    monkeypatch.setattr(
+        rag_api, "get_settings", lambda: SimpleNamespace(environment="production")
+    )
+    monkeypatch.setattr(rag_api, "search_chunks", _no_debe_buscar)
+    async with AsyncClient(
+        transport=ASGITransport(app=client_a), base_url="http://test"
+    ) as ac:
+        response = await ac.post(
+            "/rag/search", json={"query": "base de licitud consentimiento"}
+        )
+    assert response.status_code == 409
