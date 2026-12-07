@@ -110,11 +110,12 @@ async def test_generar_informe_rechaza_diagnostico_no_completado(
 
 
 @pytest.mark.asyncio
-async def test_generar_informe_usa_solo_ley_21719_y_guia_ccs(
+async def test_generar_informe_usa_solo_ley_21719(
     _session_factory, diagnostico_completado_org_a, monkeypatch
 ):
-    """El retrieval RAG de la Tarea 4 debe excluir ley_19628 (pedido
-    explícito del usuario) — se verifica el `sources` recibido, no el
+    """El retrieval RAG de la Tarea 4 se ancla solo a la ley 21.719: excluye
+    ley_19628 (pedido explícito del usuario) y guia_ccs (pendiente de
+    autorización de uso de la CCS) — se verifica el `sources` recibido, no el
     comportamiento genérico de search_chunks (ya probado en test_rag.py)."""
     llamada = {}
 
@@ -136,8 +137,9 @@ async def test_generar_informe_usa_solo_ley_21719_y_guia_ccs(
         await diagnostico_ia.generar_informe(session, diagnostic)
         await session.commit()
 
-    assert llamada["sources"] == ["ley_21719", "guia_ccs"]
+    assert llamada["sources"] == ["ley_21719"]
     assert "ley_19628" not in llamada["sources"]
+    assert "guia_ccs" not in llamada["sources"]
 
 
 @pytest.mark.asyncio
