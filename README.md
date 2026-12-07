@@ -161,10 +161,11 @@ python -m scripts.ingest --embed          # con Voyage AI
 python -m scripts.ingest --examples       # fragmentos de prueba sin Voyage AI
 ```
 
-Probar la búsqueda:
+Probar la búsqueda (herramienta de prueba: requiere una sesión válida, solo está disponible con `ENVIRONMENT=development` o `test` —409 fuera de ellos— y busca únicamente en `ley_21719`):
 
 ```bash
 curl -X POST http://localhost:8000/rag/search \
+  -H "Authorization: Bearer <token de una sesión válida>" \
   -H "Content-Type: application/json" \
   -d '{"query": "bases de licitud consentimiento", "top_k": 3}'
 ```

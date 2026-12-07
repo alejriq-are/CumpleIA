@@ -49,3 +49,7 @@ Decisión del 7-dic-2026: el informe con IA se apoya solo en la ley. La guía CC
 ## Riesgo de portabilidad en embeddings
 
 `KnowledgeChunk.embedding` está definido como `Vector(1024)`. Si se cambia a un modelo con otra dimensión, se debe diseñar una migración o reingesta; no es una sustitución transparente por env var.
+
+## Endpoint `POST /rag/search`
+
+Herramienta de prueba de la Fase 0. Decisión del 7-dic-2026: requiere sesión, solo está disponible en `development` y `test` (409 en otros entornos) y busca únicamente en `ley_21719`. Así no sirve texto de la guía CCS ni de la Ley 19.628 mientras no haya autorización de uso. Ningún componente del frontend lo usa.
