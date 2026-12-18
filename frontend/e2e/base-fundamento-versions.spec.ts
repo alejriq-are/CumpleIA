@@ -14,8 +14,12 @@ test.beforeAll(async () => {
     await browserBundle(`import React from "react"; import { createRoot } from "react-dom/client";
     import { BaseFundamentoRegister, BaseFundamentoHistory } from ${JSON.stringify(path.resolve("components/licitud/BaseFundamentoVersions.tsx"))};
     const scope = async () => ({ organizationId: ${JSON.stringify(org)}, treatmentId: ${JSON.stringify(tid)}, assessmentId: ${JSON.stringify(aid)}, token: "fixture-token" });
+    const register = () => React.createElement(BaseFundamentoRegister, { scope, onPending: v => window.locked = v, blocked: false, savedRevision: 0, annexes: [] });
+    const history = (openLatest) => React.createElement(BaseFundamentoHistory, { scope, openLatest: !!openLatest, onPending: v => window.historyLocked = v });
     window.render = (mode, openLatest) => createRoot(document.getElementById("root")).render(
-      mode === "register"
+      mode === "both"
+        ? React.createElement(React.Fragment, null, register(), history(true))
+        : mode === "register"
         ? React.createElement(BaseFundamentoRegister, { scope, onPending: v => window.locked = v, blocked: false, savedRevision: 0,
             annexes: [{ id: ${JSON.stringify(actor)}, reference: "SIMULADA-ANEXO-001", version: 1, filename: "respaldo.txt" }] })
         : React.createElement(BaseFundamentoHistory, { scope, openLatest: !!openLatest, onPending: v => window.locked = v,
@@ -27,7 +31,7 @@ test.beforeAll(async () => {
 
 async function setup(
   page: Page,
-  mode: "register" | "review",
+  mode: "register" | "review" | "both",
   openLatest = false,
   sharedCriterion = false
 ) {
@@ -186,7 +190,7 @@ async function setup(
         if (options.method === "POST") {
           const body = JSON.parse(String(options.body));
           w.posts.push(body);
-          if (mode === "register") {
+          if (mode === "register" || mode === "both") {
             w.registered = { ...version, reason: body.reason, request_id: body.request_id };
           } else {
             if (w.posts.length === 1)
@@ -206,6 +210,8 @@ async function setup(
           }
           throw new TypeError("Respuesta perdida");
         }
+        if (mode === "both" && route.endsWith("/base-fundamento-versions/v1"))
+          return response(w.registered ? [version] : []);
         if (route.includes("/review-requests/")) return response(w.review);
         if (route.includes("/requests/")) return response(w.registered);
         if (route.endsWith("/" + vid))
@@ -326,6 +332,29 @@ test("revisión favorable conserva requisitos y observación ante conflicto y re
     page.getByText(/Normalizar la referencia · Responsable: Equipo de ensayo/)
   ).toBeVisible();
   expect(await page.evaluate(() => (window as any).posts.length)).toBe(2);
+});
+
+test("la lista de versiones se actualiza sola al registrar una versión", async ({ page }) => {
+  await setup(page, "both", true);
+  await expect(
+    page.getByText("Todavía no hay versiones registradas de Base y fundamento.")
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Preparar registro de Base y fundamento" }).click();
+  await page.getByLabel("Motivo del registro").fill("[FICTICIA] Primera versión");
+  await page.getByLabel("Declaro datos ficticios para esta versión").check();
+  await page.getByLabel("Revisé el contenido guardado y sus pendientes").check();
+  await page
+    .getByRole("button", { name: "Registrar versión documental de Base y fundamento" })
+    .click();
+  await page.getByRole("button", { name: "Consultar resultado de la solicitud" }).click();
+  await expect(
+    page.getByText("Versión de Base y fundamento 1 registrada en el servidor.")
+  ).toBeVisible();
+  // Sin pulsar «Actualizar lista de versiones».
+  await expect(
+    page.getByText("Todavía no hay versiones registradas de Base y fundamento.")
+  ).toBeHidden();
+  await expect(page.getByTestId("version-journey")).toBeVisible();
 });
 
 test("revisión favorable incompleta explica por qué no se envía y no escribe", async ({ page }) => {
