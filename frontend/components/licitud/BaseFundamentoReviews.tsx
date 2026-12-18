@@ -241,7 +241,10 @@ export function BaseFundamentoReviews({
                   <PersonName organizationId={version.organization_id} id={r.created_by} /> · Fecha:{" "}
                   {formatDateTime(r.created_at)}
                 </p>
-                <p>Facultad utilizada: {r.authority_id}</p>
+                <details>
+                  <summary className={documentDisclosureClass}>Detalle técnico</summary>
+                  <p className="break-all">Facultad utilizada: {r.authority_id}</p>
+                </details>
                 {r.resolutions.length > 0 && (
                   <ul className="list-disc pl-5">
                     {r.resolutions.map((item) => (

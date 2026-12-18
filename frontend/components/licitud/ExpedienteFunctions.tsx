@@ -360,7 +360,11 @@ export function ExpedienteFunctions({
                   />
                 </label>
               )}
-              <button type="submit" disabled={busy || !history || !ready}>
+              <button
+                type="submit"
+                disabled={busy || !history || !ready}
+                className="rounded border border-blue-700 bg-blue-700 px-4 py-2 font-semibold text-white hover:bg-blue-800 disabled:border-slate-300 disabled:bg-slate-200 disabled:text-slate-600"
+              >
                 Registrar en los documentos
               </button>
             </fieldset>

@@ -1406,6 +1406,8 @@ test("Funciones de este expediente: el Encargado exige el responsable por cuya c
   const send = region.getByRole("button", { name: "Registrar en los documentos" });
   await region.getByLabel("Calidad con que decide").selectOption("encargado");
   await expect(send).toBeDisabled();
+  // Acción principal: con relleno propio, no un botón plano.
+  await expect(send).toHaveClass(/bg-blue-700/);
   await region.getByLabel("Responsable por cuya cuenta actúa").fill("[FICTICIA] Responsable SpA");
   await expect(send).toBeEnabled();
   await send.click();
