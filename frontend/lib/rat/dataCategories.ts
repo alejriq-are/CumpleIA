@@ -64,7 +64,8 @@ export const DATA_CATEGORIES: DataCategoryDefinition[] = [
   {
     code: "salud",
     name: "Datos de salud",
-    description: "Información relativa a la salud de una persona.",
+    description:
+      "Información relativa a la salud física o mental: diagnósticos, historial médico, discapacidad, condición del espectro autista (TEA) o necesidades educativas especiales con diagnóstico. Una necesidad de apoyo sin dato clínico (por ejemplo, requerir una rampa) no lo es, salvo que permita saber la condición de la persona.",
     isSensitive: true,
   },
   {
