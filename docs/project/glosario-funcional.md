@@ -17,8 +17,8 @@ Referencia: 29/10/2026, base publicada `41c561b`. Uso en la navegación conectad
 | G11 | Asociación actual o histórica describe relación con material/contexto. Facultad vigente o revocada describe habilitación documental. | Un antecedente desactualizado no se borra ni se convierte en una facultad. |
 | G12 | Acepta, Rechaza y Requiere cambios son decisiones documentales de organización. | Acepta el documento no confirma ni activa EIPD. |
 | G13 | Historial de determinaciones, versiones, revisiones o facultades identifica el objeto consultado. | La lista disponible no representa una auditoría completa del expediente. |
-| G14 | Expediente documental: documentos y antecedentes vinculados a una evaluación. | No promete un paquete íntegro ni una verificación de vigencia de todo su contenido. |
-| G15 | Documentos guardados es el destino de consulta; Revisar y decidir es la agrupación. | Abrir el destino no emite una revisión. |
+| G14 | Expediente: la evaluación n.º N. Reúne sus documentos (Base y fundamento, EIPD, Infancia y adolescencia) y antecedentes. Se nombra completo la primera vez: «Expediente · Evaluación n.º N». Documento: solo Base y fundamento, EIPD o Infancia y adolescencia. | No promete un paquete íntegro ni una verificación de vigencia de todo su contenido. El «Paquete del expediente (uso interno)» es su descarga consolidada, no el expediente. |
+| G15 | Versiones registradas es el destino de consulta (antes «Documentos guardados»); Revisar y decidir es la agrupación. | Abrir el destino no emite una revisión. |
 | G16 | Evaluación de licitud analiza base y fundamento; EIPD documenta impacto; valoración de riesgos registra probabilidad, impacto y fundamentos. | Son objetos relacionados, no tres nombres del mismo formulario. |
 | G17 | Inventario de tratamientos es el listado; actividad de tratamiento es un registro. | RAT puede referirse al registro de actividades; no toda mención significa una única actividad. |
 | G18 | Anexo de respaldo es un archivo asociado. Fuentes y evidencias es una sección de análisis documental. | Adjuntar un archivo no demuestra suficiencia de evidencia ni eficacia del control. |

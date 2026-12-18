@@ -306,7 +306,7 @@ export function ConsentForm({
   }
   return (
     <fieldset disabled={disabled} className="space-y-4">
-      <legend className="text-xl font-semibold">Consentimiento: expediente en borrador</legend>
+      <legend className="text-xl font-semibold">Consentimiento: análisis en borrador</legend>
       <p>
         Registra únicamente datos ficticios. Esta entrega utiliza los 16 controles del contrato v1;
         no sustituye el desglose de las 19 prácticas originales ni acredita consentimiento válido.

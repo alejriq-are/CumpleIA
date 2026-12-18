@@ -184,7 +184,7 @@ test("crea borrador, abre y guarda LIA y recupera el historial sin activar EIPD"
   await page
     .getByLabel("Fundamento", { exact: true })
     .fill("[FICTICIA] Cambio conservado entre pestañas");
-  await page.getByRole("tab", { name: "Revisar documentos", exact: true }).click();
+  await page.getByRole("tab", { name: "Versiones registradas", exact: true }).click();
   await expect(
     page.getByText("Hay cambios pendientes de guardar en esta evaluación.", { exact: false })
   ).toBeVisible();
@@ -201,7 +201,7 @@ test("crea borrador, abre y guarda LIA y recupera el historial sin activar EIPD"
   );
   await page.getByRole("tab", { name: "Historial y descargas", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Ver expediente documental", exact: true })
+    page.getByRole("button", { name: "Ver paquete del expediente", exact: true })
   ).toBeVisible();
   await page.getByRole("tab", { name: "Completar datos", exact: true }).click();
   await page.getByRole("button", { name: "Documentar EIPD", exact: true }).click();
@@ -294,7 +294,7 @@ test("crea borrador, abre y guarda LIA y recupera el historial sin activar EIPD"
     await page.screenshot({ path: process.env.CUMPLEIA_EIPD_DESKTOP, fullPage: true });
   }
 
-  await page.getByRole("tab", { name: "Revisar documentos", exact: true }).click();
+  await page.getByRole("tab", { name: "Versiones registradas", exact: true }).click();
   await expect(
     page.getByRole("region", { name: "Borrador EIPD guardado para consulta", exact: true })
   ).toBeVisible();
@@ -351,7 +351,7 @@ test("crea borrador, abre y guarda LIA y recupera el historial sin activar EIPD"
       .getByRole("button", { name: "Descargar SIMULADA-ANEXO-R1 versión 1", exact: true })
       .click();
     expect((await download).suggestedFilename()).toBe("matriz-ensayo.txt");
-    await page.getByRole("tab", { name: "Revisar documentos", exact: true }).click();
+    await page.getByRole("tab", { name: "Versiones registradas", exact: true }).click();
     await page
       .getByRole("region", { name: "Borrador EIPD guardado para consulta", exact: true })
       .getByText("Consultar borrador EIPD guardado", { exact: true })
@@ -467,7 +467,7 @@ test("recorrido integrado conserva ambos borradores, refresca consultas y exige 
     .fill("[FICTICIA] Cinco participantes");
   await page.getByRole("button", { name: "2. Base y fundamento", exact: true }).click();
   await page.getByLabel("Fundamento", { exact: true }).fill("[FICTICIA] Fundamento pendiente");
-  await page.getByRole("tab", { name: "Revisar documentos", exact: true }).click();
+  await page.getByRole("tab", { name: "Versiones registradas", exact: true }).click();
   await expect(page.getByLabel("Análisis de edad y alcance", { exact: true })).toBeHidden();
   await page.getByRole("tab", { name: "Completar datos", exact: true }).click();
   await page.getByRole("button", { name: "2. Base y fundamento", exact: true }).click();
@@ -668,7 +668,7 @@ for (const mode of ["adultos", "infancia", "error"] as const) {
       },
       { tid: treatment, mode }
     );
-    await page.getByRole("tab", { name: "Revisar documentos", exact: true }).click();
+    await page.getByRole("tab", { name: "Versiones registradas", exact: true }).click();
     const history = page.getByRole("heading", {
       name: "Versiones registradas y revisiones de infancia",
       exact: true,
@@ -690,7 +690,7 @@ for (const mode of ["adultos", "infancia", "error"] as const) {
       await expect(
         page.getByText("Borrador EIPD guardado en servidor.", { exact: false })
       ).toBeVisible();
-      await page.getByRole("tab", { name: "Revisar documentos", exact: true }).click();
+      await page.getByRole("tab", { name: "Versiones registradas", exact: true }).click();
       await expect(
         page.getByRole("region", { name: "Borrador EIPD guardado para consulta", exact: true })
       ).toBeVisible();
@@ -913,7 +913,7 @@ test("valoración y anexo pendientes se conservan entre pasos EIPD y pestañas",
   await page
     .getByLabel("Descripción del anexo", { exact: true })
     .fill("[FICTICIA] Anexo pendiente");
-  await page.getByRole("tab", { name: "Revisar documentos", exact: true }).click();
+  await page.getByRole("tab", { name: "Versiones registradas", exact: true }).click();
   await page.getByRole("tab", { name: "Completar datos", exact: true }).click();
   await page.getByRole("button", { name: "Documentar EIPD", exact: true }).click();
   await page.getByRole("button", { name: "4. Valorar riesgos", exact: true }).click();
@@ -967,7 +967,7 @@ for (const basis of [null, "consentimiento_art12", "interes_legitimo_art13d"]) {
       (window as any).demo.rows[0].legal_basis = basis;
     }, basis);
     await page.evaluate((id) => (window as any).flow(id), treatment);
-    await page.getByRole("tab", { name: "Revisar documentos", exact: true }).click();
+    await page.getByRole("tab", { name: "Versiones registradas", exact: true }).click();
     const region = page.getByRole("region", {
       name: "Evaluación de licitud guardada",
       exact: true,
@@ -1358,7 +1358,7 @@ for (const width of [1280, 320]) {
     const before = await page.evaluate(
       () => (window as any).demo.calls.filter((c: any) => c.method !== "GET").length
     );
-    await page.getByRole("tab", { name: "Revisar documentos", exact: true }).click();
+    await page.getByRole("tab", { name: "Versiones registradas", exact: true }).click();
     const versions = page.getByRole("region", {
       name: "Versiones del documento EIPD",
       exact: true,

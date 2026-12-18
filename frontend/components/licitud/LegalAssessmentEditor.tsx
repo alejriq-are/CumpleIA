@@ -448,7 +448,7 @@ export function LegalAssessmentEditor({
                             {
                               given_by: "Quién otorga el consentimiento",
                               grant_method: "Método de otorgamiento",
-                              consent_assessment: "Expediente de consentimiento",
+                              consent_assessment: "Formulario de consentimiento",
                             } as Record<string, string>
                           )[issue.field] ??
                           "Antecedente del formulario"}
@@ -468,7 +468,7 @@ export function LegalAssessmentEditor({
                             respuesta_desfavorable: "Respuesta que requiere revisión",
                             no_aplica_invalido: "No aplica requiere revisión",
                             aplicabilidad_sin_resolver: "Falta determinar la aplicabilidad",
-                            expediente_ausente: "No hay expediente guardado",
+                            expediente_ausente: "No hay formulario guardado",
                           } as Record<string, string>
                         )[issue.code] ?? "Revisar este antecedente y su fundamento"}
                       </li>

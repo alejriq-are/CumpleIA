@@ -195,10 +195,10 @@ export function AssessmentSummary({
               run: () => onOpen("eipd"),
             }
           : {
-              title: "Revisar los documentos guardados",
+              title: "Revisar las versiones registradas",
               detail:
                 "Consulta las versiones guardadas antes de pedir una revisión o decisión. Registrar una versión congela lo guardado.",
-              action: "Abrir Documentos guardados",
+              action: "Abrir Versiones registradas",
               run: onOpenDocuments,
             };
   const list = (title: string, rows: Row[]) => (
@@ -308,7 +308,7 @@ export function AssessmentSummary({
               La revisión emite un resultado. La decisión es de la organización.
             </p>
             <button type="button" onClick={onOpenDocuments}>
-              Abrir Documentos guardados
+              Abrir Versiones registradas
             </button>
           </li>
           <li className="space-y-1 rounded border border-dashed bg-slate-50 p-3">

@@ -4,7 +4,7 @@ import { documentIdentity } from "@/lib/licitud/document-identity";
 import { documentStatusText } from "@/lib/licitud/document-identity";
 import type { DocumentKey, DocumentStatus } from "@/lib/licitud/document-status";
 
-// Selector de documento en Documentos guardados. Cada documento tiene identidad propia
+// Selector de documento en Versiones registradas. Cada documento tiene identidad propia
 // (nombre, color y descripción) para no confundir las versiones de EIPD, de Base y
 // fundamento y de Infancia y adolescencia. Los colores nunca son la única señal: el
 // documento activo también lleva aria-current y su nombre en texto.
@@ -46,7 +46,7 @@ export function SavedDocumentSelector({
   onOpen: (step: number) => void;
 }) {
   return (
-    <nav aria-label="Documentos guardados" className="space-y-3">
+    <nav aria-label="Versiones registradas" className="space-y-3">
       <ul className="grid gap-3 md:grid-cols-3">
         {documents.map((doc) => {
           const current = doc.steps.includes(step);

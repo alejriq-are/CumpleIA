@@ -51,7 +51,7 @@ export type Dossier = {
 const hash = /^[0-9a-f]{64}$/;
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 function requireValid(value: unknown): asserts value {
-  if (!value) throw new ApiError(502, "Expediente incompatible; descarga bloqueada");
+  if (!value) throw new ApiError(502, "Paquete incompatible; descarga bloqueada");
 }
 export async function loadMvpDossier(s: ChildScope): Promise<Dossier> {
   if (![s.organizationId, s.treatmentId, s.assessmentId].every((x) => uuid.test(x)))

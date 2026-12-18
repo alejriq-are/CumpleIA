@@ -38,7 +38,7 @@ export type FlowTab = "resumen" | "completar" | "revisar" | "historial";
 const tabs: [FlowTab, string][] = [
   ["resumen", "Resumen y siguientes pasos"],
   ["completar", "Completar datos"],
-  ["revisar", "Revisar documentos"],
+  ["revisar", "Versiones registradas"],
   ["historial", "Historial y descargas"],
 ];
 export type AssessmentLocation = {
@@ -369,7 +369,7 @@ export function AssessmentFlow({
               <li>Revisa el alcance del RAT asociado a esta evaluación.</li>
               <li>Completa y guarda base, fundamento y los análisis que correspondan.</li>
               <li>Consulta la versión documental antes de emitir una revisión o decisión.</li>
-              <li>Consulta el historial y descarga el expediente guardado.</li>
+              <li>Consulta el historial y descarga el paquete del expediente guardado.</li>
             </ol>
             <p>
               {dirty
@@ -529,7 +529,7 @@ export function AssessmentFlow({
             />
           )}
           <p className="text-sm">
-            Guarda el borrador para que tus cambios aparezcan en Revisar documentos.
+            Guarda el borrador para que tus cambios aparezcan en Versiones registradas.
             {childRelevant && " Los análisis de infancia se completan en su sección específica."}
           </p>
         </div>
@@ -560,12 +560,12 @@ export function AssessmentFlow({
         aria-owns={!navigation && tab === "revisar" ? `${childPrefix}-history` : undefined}
         id={`${flowId}-panel-revisar`}
         aria-labelledby={navigation ? undefined : `${flowId}-tab-revisar`}
-        aria-label={navigation ? "Documentos guardados de la evaluación" : undefined}
+        aria-label={navigation ? "Versiones registradas de la evaluación" : undefined}
         hidden={tab !== "revisar"}
         className="space-y-3"
       >
         <h2 className="text-xl font-semibold">
-          {navigation?.labels?.revisar ?? "Revisar documentos guardados"}
+          {navigation?.labels?.revisar ?? "Versiones registradas"}
         </h2>
         <p>
           Mira lo guardado; las ediciones pendientes no se incluyen. Abrir un contenido no emite una
@@ -748,7 +748,8 @@ export function AssessmentFlow({
           {navigation?.labels?.historial ?? "Historial y descargas del servidor"}
         </h2>
         <p>
-          El expediente reúne lo guardado. Los cambios pendientes del formulario no se incluyen.
+          El paquete del expediente reúne lo guardado. Los cambios pendientes del formulario no se
+          incluyen.
         </p>
         {navigation && (
           <ul className="space-y-2" data-testid="historial-documents">

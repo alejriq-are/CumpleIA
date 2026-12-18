@@ -6,7 +6,7 @@ import { loadCurrentVersion, type CurrentVersionState } from "@/lib/licitud/curr
 
 // «Ver última versión registrada»: panel de solo lectura que se abre desde un formulario. Muestra
 // qué quedó registrado la última vez, sin editar nada. Para cambiar algo se edita el borrador y se
-// registra una versión nueva; el detalle completo está en Documentos guardados.
+// registra una versión nueva; el detalle completo está en Versiones registradas.
 export function LastVersionPanel({
   document,
   scope,
@@ -95,7 +95,7 @@ export function LastVersionPanel({
               className="rounded border border-blue-800 bg-white px-4 py-2 text-sm font-semibold text-blue-900 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
               onClick={onOpen}
             >
-              Abrir en Documentos guardados
+              Abrir en Versiones registradas
             </button>
           </>
         )}

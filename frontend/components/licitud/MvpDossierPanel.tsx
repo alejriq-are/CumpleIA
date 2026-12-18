@@ -70,37 +70,37 @@ export function MvpDossierPanel({
     );
     const a = document.createElement("a");
     a.href = url;
-    a.download = `expediente-mvp-${packet.assessment_id}.json`;
+    a.download = `paquete-expediente-${packet.assessment_id}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }
   return (
-    <section aria-label="Expediente documental MVP" className="space-y-4 rounded border p-4">
-      <h2 className="text-xl font-bold">Expediente documental MVP</h2>
+    <section aria-label="Paquete del expediente" className="space-y-4 rounded border p-4">
+      <h2 className="text-xl font-bold">Paquete del expediente (uso interno)</h2>
       <p>
         RAT asociado, base de licitud y EIPD. La LIA corresponde a interés legítimo. Solo desarrollo
         con datos ficticios. Consultar o descargar no aprueba documentos ni libera el MVP.
       </p>
       <button type="button" disabled={busy} onClick={() => void consult()}>
-        Ver expediente documental
+        Ver paquete del expediente
       </button>
       {error && <p role="alert">{error}</p>}
       {packet && (
         <>
           <p>
-            El expediente conserva el contexto RAT asociado a esta evaluación. Consultarlo no
-            aprueba los documentos.
+            El paquete conserva el contexto RAT asociado a esta evaluación. Consultarlo no aprueba
+            los documentos.
           </p>
           <p>
             Procedencia de los datos: no verificada. Aceptación jurídica real pendiente de la
             organización piloto. EIPD bloqueada.
           </p>
           <details>
-            <summary>Identificación técnica del expediente</summary>
+            <summary>Identificación técnica del paquete</summary>
             <p className="break-all">Identidad del paquete: {packet.packet_hash}</p>
           </details>
           <button type="button" disabled={busy} onClick={download}>
-            Descargar expediente JSON
+            Descargar paquete JSON
           </button>
           {packet.documents.map((d) => (
             <details key={d.kind}>
@@ -148,7 +148,7 @@ export function MvpDossierPanel({
               <h3 className="font-semibold">Valoración y anexos del expediente</h3>
               <p>
                 {packet.support.annexes.length} anexos con referencias y hashes incluidos en la
-                descarga. Descarga los archivos desde Revisar documentos.
+                descarga. Descarga los archivos desde Versiones registradas.
               </p>
               <p>
                 Valoración:{" "}
