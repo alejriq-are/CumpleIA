@@ -137,3 +137,11 @@ export function notifyJourneyChanged(versionId: string) {
   if (typeof window !== "undefined")
     window.dispatchEvent(new CustomEvent(journeyChangedEvent, { detail: { versionId } }));
 }
+
+// Aviso interno: tras registrar una versión, las listas de versiones ya cargadas en otra parte
+// de la pantalla (p. ej. Documentos guardados) se vuelven a consultar sin pulsar «Actualizar».
+export const versionsChangedEvent = "cumpleia:versions-changed";
+export function notifyVersionsChanged(kind: RemoteJourneyKind, assessmentId: string) {
+  if (typeof window !== "undefined")
+    window.dispatchEvent(new CustomEvent(versionsChangedEvent, { detail: { kind, assessmentId } }));
+}

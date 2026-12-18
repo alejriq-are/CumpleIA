@@ -9,6 +9,7 @@ import { formatDateTime } from "@/lib/licitud/format-date";
 import { PersonName } from "@/components/organizacion/PersonName";
 
 import { VersionJourney } from "./VersionJourney";
+import { notifyVersionsChanged, versionsChangedEvent } from "@/lib/licitud/version-journey";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { apiFetch } from "@/lib/api/client";
 import type { Annex } from "@/lib/api/assessment-support";
@@ -149,6 +150,7 @@ export function BaseFundamentoRegister({
         throw new Error("Respuesta incompatible. Consulta el resultado de la solicitud.");
       }
       setRegistered(value);
+      notifyVersionsChanged("base", value.assessment_id);
       setReason("");
       setDeclared(false);
       setReviewed(false);
@@ -384,6 +386,29 @@ export function BaseFundamentoHistory({
     setDetail(value);
     if (focus) requestAnimationFrame(() => detailHeading.current?.focus());
   }
+  // Si se registra una versión mientras esta lista ya está cargada (o abierta en su última
+  // versión), se vuelve a consultar sola; si nunca se consultó, sigue el botón «Consultar».
+  const reloadOnRegister = useRef<() => void>(() => undefined);
+  reloadOnRegister.current = () => {
+    if (!items && !openLatest) return;
+    void run(async () => {
+      const list = await history();
+      if (openLatest && list[0]) await open(list[0], false);
+    });
+  };
+  useEffect(() => {
+    const listener = (event: Event) => {
+      const detail = (event as CustomEvent<{ kind?: string; assessmentId?: string }>).detail;
+      if (detail?.kind !== "base") return;
+      void scope().then((s) => {
+        if (detail.assessmentId === s.assessmentId) reloadOnRegister.current();
+      });
+    };
+    window.addEventListener(versionsChangedEvent, listener);
+    return () => window.removeEventListener(versionsChangedEvent, listener);
+    // `scope` se recrea en cada dibujo; el oyente usa siempre la versión más reciente.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const autoOpened = useRef(false);
   useEffect(() => {
     if (!openLatest || autoOpened.current) return;
