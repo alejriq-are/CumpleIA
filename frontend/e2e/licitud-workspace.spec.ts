@@ -1142,6 +1142,13 @@ test("No aplica sigue el diagnóstico de LIA y las condiciones del borrador de C
   );
   await page.getByRole("button", { name: "Consultar diagnóstico guardado", exact: true }).click();
   await expect(direct.locator('option[value="no_aplica"]')).toHaveCount(1);
+  // Cambiar otra respuesta no debe hacer desaparecer «No aplica» (la aplicabilidad
+  // depende del RAT y se conoce desde la consulta).
+  await direct.selectOption("no");
+  await page
+    .getByLabel("Interés legítimo declarado", { exact: true })
+    .fill("[FICTICIA] Cambio posterior a la consulta");
+  await expect(direct.locator('option[value="no_aplica"]')).toHaveCount(1);
   await direct.selectOption("no_aplica");
   await page.getByRole("button", { name: "Guardar borrador", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Borrador guardado" })).toBeVisible();
@@ -1160,6 +1167,32 @@ test("No aplica sigue el diagnóstico de LIA y las condiciones del borrador de C
       .getByLabel("¿El consentimiento es libre?", { exact: true })
       .locator('option[value="no_aplica"]')
   ).toHaveCount(0);
+});
+
+test("No aplica de la LIA aparece sola cuando el RAT lo determina, sin consultar el diagnóstico", async ({
+  page,
+}) => {
+  test.skip(integrated, "Escenario de interfaz con fixtures ficticios");
+  await draft(page);
+  await page.evaluate(
+    () =>
+      ((window as any).demo.basisReadiness = {
+        lia: {
+          result: "incompleto",
+          issues: [],
+          applicability: [
+            {
+              field: "reasonable_expectations.informed_at_direct_collection",
+              applicability: "no_aplicable",
+            },
+          ],
+        },
+      })
+  );
+  await page.evaluate((id) => (window as any).editor(id), treatment);
+  const direct = page.getByLabel("¿Se informó al recoger directamente los datos?", { exact: true });
+  await expect(direct.locator('option[value="no_aplica"]')).toHaveCount(1);
+  await expect(page.getByText("LIA: diagnóstico del contenido guardado")).toHaveCount(0);
 });
 
 test("diagnóstico consulta cada formulario guardado sin guardar ni sustituir ediciones pendientes", async ({
