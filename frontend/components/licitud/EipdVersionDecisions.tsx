@@ -359,10 +359,14 @@ export function EipdVersionDecisions({
                     <PersonName organizationId={version.organization_id} id={d.created_by} /> ·
                     Fecha: {formatDateTime(d.created_at)}
                   </p>
-                  <p>
-                    Revisión vinculada: {d.review_id ?? "Sin revisión"} · Facultad utilizada:{" "}
-                    {d.authority_id}
-                  </p>
+                  <p>{d.review_id ? "Con revisión vinculada." : "Sin revisión vinculada."}</p>
+                  <details>
+                    <summary className={documentDisclosureClass}>Detalle técnico</summary>
+                    <p className="break-all">
+                      Revisión vinculada: {d.review_id ?? "Sin revisión"} · Facultad utilizada:{" "}
+                      {d.authority_id}
+                    </p>
+                  </details>
                 </li>
               ))}
             </ol>

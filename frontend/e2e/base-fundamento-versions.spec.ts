@@ -318,6 +318,10 @@ test("revisión favorable conserva requisitos y observación ante conflicto y re
   await expect(page.getByText("1. Favorable")).toBeVisible();
   // La franja «Recorrido de la versión» se actualiza sola, sin recargar la página.
   await expect(page.getByTestId("version-journey")).toContainText(/2\. Revisión\s*Favorable/);
+  // Los identificadores técnicos quedan plegados en «Detalle técnico».
+  await expect(page.getByText(/Facultad utilizada:/)).toBeHidden();
+  await page.getByText("Detalle técnico").first().click();
+  await expect(page.getByText(/Facultad utilizada:/)).toBeVisible();
   await expect(
     page.getByText(/Normalizar la referencia · Responsable: Equipo de ensayo/)
   ).toBeVisible();
