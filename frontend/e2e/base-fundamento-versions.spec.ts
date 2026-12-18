@@ -25,13 +25,18 @@ test.beforeAll(async () => {
     );`);
 });
 
-async function setup(page: Page, mode: "register" | "review", openLatest = false) {
+async function setup(
+  page: Page,
+  mode: "register" | "review",
+  openLatest = false,
+  sharedCriterion = false
+) {
   await page.route("http://localhost:3000/fixture", (route) =>
     route.fulfill({ contentType: "text/html", body: '<div id="root"></div>' })
   );
   await page.goto("http://localhost:3000/fixture");
   await page.evaluate(
-    ({ org, tid, aid, vid, actor, mode }) => {
+    ({ org, tid, aid, vid, actor, mode, sharedCriterion }) => {
       const w = window as any;
       const material = {
         document_type: "base_fundamento",
@@ -112,6 +117,17 @@ async function setup(page: Page, mode: "register" | "review", openLatest = false
           resolution: "no_aplica",
         },
       ];
+      if (sharedCriterion)
+        for (const field of [
+          "reasonable_expectations.informed_at_direct_collection",
+          "reasonable_expectations.third_party_information",
+        ])
+          requirements.push({
+            criterion_id: "consentimiento.contrato",
+            field,
+            code: "aplicabilidad",
+            resolution: "no_aplica",
+          });
       w.posts = [];
       w.fetch = async (url: string, options: RequestInit = {}) => {
         const route = new URL(url).pathname;
@@ -197,7 +213,7 @@ async function setup(page: Page, mode: "register" | "review", openLatest = false
         return response([version]);
       };
     },
-    { org, tid, aid, vid, actor, mode }
+    { org, tid, aid, vid, actor, mode, sharedCriterion }
   );
   await page.addScriptTag({ content: bundle });
   await page.evaluate(({ mode, openLatest }) => (window as any).render(mode, openLatest), {
@@ -329,6 +345,24 @@ test("revisión favorable incompleta explica por qué no se envía y no escribe"
     .getByLabel("Justificación de respaldo equivalente")
     .fill("Acredita el hecho en la bitácora");
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("requisitos que comparten criterio se distinguen por su pregunta", async ({ page }) => {
+  await setup(page, "review", false, true);
+  await page.getByRole("button", { name: "Consultar versiones de Base y fundamento" }).click();
+  await page.getByRole("button", { name: "Consultar versión de Base y fundamento 1" }).click();
+  await page
+    .getByRole("button", { name: "Ver revisiones y facultades de Base y fundamento" })
+    .click();
+  const resolve = page.getByRole("group", {
+    name: "Requisitos que puedes resolver en esta revisión",
+  });
+  await expect(
+    resolve.getByText("¿Se informó al recoger directamente los datos?", { exact: false })
+  ).toHaveCount(1);
+  await expect(
+    resolve.getByText("Información cuando los datos proceden de terceros", { exact: false })
+  ).toHaveCount(1);
 });
 
 test("P3 consulta abre sola la última versión de Base y fundamento", async ({ page }) => {
