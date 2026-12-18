@@ -54,7 +54,7 @@ test.beforeAll(async () => {
     const load=async()=>({policy:await childEipdApi.policy(scope),resolutions:await childEipdApi.list(scope),status:demo.status});
     const create=draft=>childEipdApi.create(scope,draft),reviews=row=>childEipdApi.reviews(scope,row),saveReview=(row,decision,rationale,reference)=>childEipdApi.review(scope,row,decision,rationale,reference);
     const root=createRoot(document.getElementById("root"));
-    window.mount=(options={})=>{demo.status=options.confirmed?"confirmado":"borrador";root.render(React.createElement(ChildEipdHistory,{load,create,reviews,review:saveReview,readOnly:options.readOnly??false,view:options.view??"all",...(options.acceptances?{acceptances:async()=>demo.accepted,organizationAcceptance:()=>React.createElement("p",null,"Aceptación simulada")}:{})}));};
+    window.mount=(options={})=>{demo.status=options.confirmed?"confirmado":"borrador";root.render(React.createElement(ChildEipdHistory,{load,create,reviews,review:saveReview,readOnly:options.readOnly??false,view:options.view??"all",...(options.acceptances?{acceptanceRefresh:options.acceptanceRefresh??0,acceptances:async()=>demo.accepted,organizationAcceptance:()=>React.createElement("p",null,"Aceptación simulada")}:{})}));};
     window.contract=(mutation)=>{const p=structuredClone(policy),r=resolution(),v=review(r);mutation({p,r,v});try{validatePolicy(p);validateResolution(r,scope);validateReview(v,scope,r);return null;}catch(error){return error.status??error.message;}};
     window.api={scope,childEipdApi,resolution};
 
@@ -1135,6 +1135,20 @@ test("2c-2b franja del recorrido de la versión de infancia", async ({ page }) =
   await expect(page.getByLabel("Tipo de actuación", { exact: true })).toHaveValue("decision");
   await journey.getByRole("button", { name: /2\. Revisión/ }).click();
   await expect(page.getByLabel("Tipo de actuación", { exact: true })).toHaveValue("revision");
+});
+test("la franja de infancia muestra la decisión de la organización apenas se registra, sin recargar", async ({
+  page,
+}) => {
+  await mount(page, { view: "review", acceptances: true });
+  await select(page);
+  const step = page.getByTestId("version-journey").getByRole("listitem").nth(2);
+  await expect(step).not.toContainText("Acepta");
+  // El servidor ya tiene la decisión; el panel avisa con el contador de refresco.
+  await page.evaluate(() => {
+    (window as any).demo.accepted = [{ decision: "acepta", created_at: "2026-10-17T10:00:00Z" }];
+  });
+  await mount(page, { view: "review", acceptances: true, acceptanceRefresh: 1 });
+  await expect(step).toContainText("Acepta");
 });
 test("2c-2b la franja de infancia muestra la decisión de la organización y sin decisiones no pide botón", async ({
   page,
