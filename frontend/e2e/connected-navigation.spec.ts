@@ -349,7 +349,31 @@ test.beforeEach(async ({ page }) => {
           texto: `[FICTICIA] Pregunta ${i + 1}`,
         })),
       });
+    if (pathname === "/diagnostico/respuestas" && method === "POST")
+      return result({
+        id: "diagnostico-prueba",
+        status: "en_progreso",
+        global_score: 61.4,
+        puntaje_por_seccion: [],
+        hallazgos: [],
+        informe: null,
+        respuestas: body.respuestas,
+      });
     if (pathname === "/diagnostico/actual") {
+      if (mode === "autodiagnostico-recalculo")
+        return result({
+          id: "diagnostico-prueba",
+          status: "completado",
+          global_score: 30.2,
+          puntaje_por_seccion: [],
+          hallazgos: [],
+          informe: null,
+          respuestas: Array.from({ length: 50 }, (_, i) => ({
+            pregunta_id: `q${i + 1}`,
+            answer: "No",
+            notes: null,
+          })),
+        });
       if (mode === "12a-respuestas")
         return result({
           id: "diagnostico-prueba",
@@ -5486,6 +5510,26 @@ test("12A progreso cuenta solo respuestas válidas del catálogo activo", async 
   await mod(page, "Autodiagnóstico");
   await expect(main(page).getByText("3 / 50 preguntas respondidas", { exact: true })).toBeVisible();
   expect(calls.filter((v) => v.method !== "GET")).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("el resultado del autodiagnóstico se actualiza al guardar una sección y avisa si hay cambios sin guardar", async ({
+  page,
+}) => {
+  mode = "autodiagnostico-recalculo";
+  await mod(page, "Autodiagnóstico");
+  await section(page, "Resultado del autodiagnóstico");
+  const score = main(page).getByText("Puntaje global").locator("xpath=following-sibling::p");
+  await expect(score).toContainText("30 / 100");
+  await section(page, "I. Sección inicial");
+  await main(page).getByRole("button", { name: "Sí", exact: true }).first().click();
+  await section(page, "Resultado del autodiagnóstico");
+  await expect(main(page).getByRole("status")).toContainText("respuestas cambiadas sin guardar");
+  await section(page, "I. Sección inicial");
+  await main(page).getByRole("button", { name: "Siguiente", exact: true }).click();
+  await section(page, "Resultado del autodiagnóstico");
+  await expect(score).toContainText("61 / 100");
+  await expect(main(page).getByText("respuestas cambiadas sin guardar")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

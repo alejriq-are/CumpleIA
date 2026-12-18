@@ -42,6 +42,7 @@ export function AutodiagnosticoWorkspace({
       );
     else setLocalModo(value);
   }
+  const [pendiente, setPendiente] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -125,10 +126,14 @@ export function AutodiagnosticoWorkspace({
       <div hidden={modo !== "cuestionario"}>
         <Cuestionario
           navigation={navigation}
-          onPending={onPending}
+          onPending={(dirty) => {
+            setPendiente(dirty);
+            onPending?.(dirty);
+          }}
           cuestionario={cuestionario}
           respuestasIniciales={actual?.respuestas ?? []}
           organizationId={orgId}
+          onGuardado={setActual}
           onCompletado={(nuevo) => {
             setActual(nuevo);
             setModo("resultados");
@@ -136,6 +141,16 @@ export function AutodiagnosticoWorkspace({
         />
       </div>
       <div hidden={modo !== "resultados"}>
+        {pendiente && (
+          <p
+            role="status"
+            className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+          >
+            Tienes respuestas cambiadas sin guardar: este resultado no las incluye. Vuelve al
+            cuestionario y pulsa «Siguiente» o «Finalizar» para guardarlas y actualizar el
+            resultado.
+          </p>
+        )}
         {actual ? (
           <ResultadosDashboard
             actual={actual}

@@ -19,6 +19,7 @@ export function Cuestionario({
   respuestasIniciales,
   organizationId,
   onCompletado,
+  onGuardado,
   navigation,
   onPending,
 }: {
@@ -26,6 +27,8 @@ export function Cuestionario({
   respuestasIniciales: DiagnosticoActualOut["respuestas"];
   organizationId: string;
   onCompletado: (actual: DiagnosticoActualOut) => void;
+  // Cada sección guardada devuelve el diagnóstico recalculado por el servidor.
+  onGuardado?: (actual: DiagnosticoActualOut) => void;
   navigation?: { section: string; go: (id: string) => void };
   onPending?: (dirty: boolean) => void;
 }) {
@@ -131,6 +134,7 @@ export function Cuestionario({
     setError(null);
     try {
       const actual = await guardarSeccionActual();
+      onGuardado?.(actual);
       if (esUltimaSeccion) {
         onCompletado(actual);
       } else {
