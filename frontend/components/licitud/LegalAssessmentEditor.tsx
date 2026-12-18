@@ -45,6 +45,7 @@ export function LegalAssessmentEditor({
     [diagnosticError, setDiagnosticError] = useState(""),
     [checking, setChecking] = useState(false),
     [consultedBasis, setConsultedBasis] = useState(""),
+    [ruleApplicability, setRuleApplicability] = useState<Record<string, string>>({}),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [message, setMessage] = useState("");
@@ -95,6 +96,23 @@ export function LegalAssessmentEditor({
             ])
           );
           onLoaded?.(out);
+          // Lectura silenciosa: la aplicabilidad de «No aplica» viene del RAT y no debe
+          // exigir pulsar «Consultar diagnóstico guardado». Si falla, el botón sigue valiendo.
+          setRuleApplicability({});
+          try {
+            const result = await licitudApi.basisDiagnostics(
+              { token: await token(), organizationId, treatmentId },
+              assessmentId
+            );
+            if (active)
+              setRuleApplicability(
+                Object.fromEntries(
+                  (result.lia?.applicability ?? []).map((a) => [a.field, a.applicability])
+                )
+              );
+          } catch {
+            // sin efecto: se conserva el comportamiento por consulta manual
+          }
         }
       } catch (e) {
         if (active) setError(e instanceof Error ? e.message : "No se pudo cargar la evaluación.");
@@ -291,11 +309,11 @@ export function LegalAssessmentEditor({
             <LiaForm
               value={lia ?? { schema_version: 1 }}
               applicability={
-                diagnostic && matchesConsultation
+                diagnostic
                   ? Object.fromEntries(
                       (diagnostic?.applicability ?? []).map((a) => [a.field, a.applicability])
                     )
-                  : {}
+                  : ruleApplicability
               }
               disabled={disabled}
               onChange={(v) => {
