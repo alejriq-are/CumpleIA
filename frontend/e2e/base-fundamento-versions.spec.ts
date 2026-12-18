@@ -299,6 +299,36 @@ test("revisión favorable conserva requisitos y observación ante conflicto y re
   expect(await page.evaluate(() => (window as any).posts.length)).toBe(2);
 });
 
+test("revisión favorable incompleta explica por qué no se envía y no escribe", async ({ page }) => {
+  await setup(page, "review");
+  await page.getByRole("button", { name: "Consultar versiones de Base y fundamento" }).click();
+  await page.getByRole("button", { name: "Consultar versión de Base y fundamento 1" }).click();
+  await page
+    .getByRole("button", { name: "Ver revisiones y facultades de Base y fundamento" })
+    .click();
+  await page.getByLabel("Resultado de la revisión").selectOption("favorable");
+  await page.getByLabel("Fundamento de la revisión").fill("[FICTICIA] Revisión de ensayo");
+  await page.getByLabel("Referencia de respaldo de la revisión").fill("REVISION-001");
+  await page
+    .getByLabel("Justificación de no aplica")
+    .fill("El tratamiento carece de contexto contractual");
+  await page.getByLabel("Declaro datos ficticios para esta revisión").check();
+  // Sin la justificación de respaldo equivalente, el formulario nativo lo detiene;
+  // se quita `required` para comprobar el mensaje propio de la aplicación.
+  await page.evaluate(() =>
+    document.querySelectorAll("form [required]").forEach((e) => e.removeAttribute("required"))
+  );
+  await page.getByRole("button", { name: "Registrar revisión de Base y fundamento" }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "completa la justificación de cada requisito que resuelves"
+  );
+  expect(await page.evaluate(() => (window as any).posts.length)).toBe(0);
+  await page
+    .getByLabel("Justificación de respaldo equivalente")
+    .fill("Acredita el hecho en la bitácora");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
 test("P3 consulta abre sola la última versión de Base y fundamento", async ({ page }) => {
   await setup(page, "review", true);
   await expect(

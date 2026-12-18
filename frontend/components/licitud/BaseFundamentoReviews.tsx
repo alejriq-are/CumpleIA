@@ -104,6 +104,7 @@ export function BaseFundamentoReviews({
   const [facultyDirty, setFacultyDirty] = useState(false);
   const members = useOrganizationMembers(version.organization_id, !!state?.may_manage);
   const [needsRefresh, setNeedsRefresh] = useState(false);
+  const [blocked, setBlocked] = useState("");
   const [outcome, setOutcome] = useState<Outcome>("requiere_cambios");
   const [facultyAction, setFacultyAction] = useState<Faculty["action"]>("grant");
   const [observations, setObservations] = useState<string[]>([]);
@@ -268,18 +269,31 @@ export function BaseFundamentoReviews({
               id={reviewFormId}
               ref={form}
               className="space-y-2"
-              onChange={() => setReviewDirty(true)}
+              onChange={() => {
+                setReviewDirty(true);
+                setBlocked("");
+              }}
               onSubmit={(event) => {
                 event.preventDefault();
-                if (
-                  busy ||
-                  request.pending ||
-                  needsRefresh ||
-                  !state.can_review ||
-                  !state.authority_id ||
-                  (outcome === "favorable" && !state.can_favorable)
-                )
+                if (busy || request.pending) return;
+                if (needsRefresh) {
+                  setBlocked(
+                    "Antes de registrar, pulsa «Ver revisiones y facultades de Base y fundamento» para actualizar la lista."
+                  );
                   return;
+                }
+                if (!state.can_review || !state.authority_id) {
+                  setBlocked(
+                    "No tienes una facultad vigente de revisión para esta versión. Pide que te la otorguen en «Funciones de este expediente»."
+                  );
+                  return;
+                }
+                if (outcome === "favorable" && !state.can_favorable) {
+                  setBlocked(
+                    "Esta versión aún no puede recibir una revisión Favorable. Revisa los requisitos esenciales que la bloquean."
+                  );
+                  return;
+                }
                 const data = new FormData(event.currentTarget);
                 const resolutions = resolvable.flatMap((item, index) => {
                   const justification = text(data, `justification-${index}`);
@@ -293,7 +307,17 @@ export function BaseFundamentoReviews({
                       ]
                     : [];
                 });
-                if (outcome === "favorable" && resolutions.length !== resolvable.length) return;
+                if (outcome === "favorable" && resolutions.length !== resolvable.length) {
+                  const done = new Set(resolutions.map(requirementKey));
+                  const missing = resolvable
+                    .filter((item) => !done.has(requirementKey(item)))
+                    .map((item) => criterion(item));
+                  setBlocked(
+                    "Para registrar una revisión Favorable, completa la justificación de cada requisito que resuelves." +
+                      (missing.length ? " Falta: " + missing.join("; ") + "." : "")
+                  );
+                  return;
+                }
                 const body: ReviewRequest = {
                   request_id: crypto.randomUUID(),
                   data_kind: "ficticios",
@@ -309,12 +333,19 @@ export function BaseFundamentoReviews({
                     due_on: text(data, `due-${id}`),
                   })),
                 };
-                if (
-                  !body.reason ||
-                  !body.reference ||
-                  !(fictionShared ? fictionDeclared : data.has("fictitious"))
-                )
+                if (!body.reason || !body.reference) {
+                  setBlocked("Completa el fundamento y la referencia de respaldo de la revisión.");
                   return;
+                }
+                if (!(fictionShared ? fictionDeclared : data.has("fictitious"))) {
+                  setBlocked(
+                    fictionShared
+                      ? "Marca la declaración de datos ficticios del recuadro de la sesión."
+                      : "Marca «Declaro datos ficticios para esta revisión»."
+                  );
+                  return;
+                }
+                setBlocked("");
                 void run(() => request.send(body));
               }}
             >
@@ -435,6 +466,11 @@ export function BaseFundamentoReviews({
                     <input name="fictitious" type="checkbox" required /> Declaro datos ficticios
                     para esta revisión
                   </label>
+                )}
+                {blocked && (
+                  <p role="alert" className="rounded border border-amber-400 bg-amber-50 p-2">
+                    {blocked}
+                  </p>
                 )}
                 <FooterAction
                   formId={reviewFormId}
