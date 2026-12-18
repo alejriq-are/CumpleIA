@@ -130,22 +130,62 @@ function Response({
     </div>
   );
 }
+// Misma regla de comparación del servidor: sin mayúsculas ni espacios repetidos.
+const canonicalText = (text: string) =>
+  text.trim().normalize("NFC").toLocaleLowerCase().split(/\s+/).join(" ");
+export function withRatPurpose(value: LegalDocument, purpose: string): LegalDocument {
+  return {
+    ...value,
+    purpose_and_interest: { ...object(value.purpose_and_interest), purpose_description: purpose },
+  };
+}
 export function LiaForm({
   value,
   onChange,
   disabled,
   applicability,
+  purpose,
+  onViewScope,
 }: {
   value: LegalDocument;
   onChange: (value: LegalDocument) => void;
   disabled: boolean;
   applicability: Record<string, string>;
+  /** Finalidad guardada de la evaluación (viene del RAT). Si existe, el campo es de solo lectura. */
+  purpose?: string;
+  onViewScope?: () => void;
 }) {
   function update(group: string, key: string, item: unknown) {
     onChange({ ...value, schema_version: 1, [group]: { ...object(value[group]), [key]: item } });
   }
   function field(group: string, f: LegalField) {
     const current = object(value[group])[f.key];
+    if (purpose && group === "purpose_and_interest" && f.key === "purpose_description") {
+      const typed = typeof current === "string" ? current : "";
+      return (
+        <div key={f.key} className="space-y-1">
+          <h4 className="font-semibold">{f.label}</h4>
+          <p className="rounded border border-slate-300 bg-slate-50 p-2 break-words">{purpose}</p>
+          <p className="text-sm">
+            Viene del RAT y no se edita aquí: la evaluación corresponde a una sola finalidad.
+            {onViewScope && (
+              <>
+                {" "}
+                <button type="button" className="text-blue-800 underline" onClick={onViewScope}>
+                  Ver o corregir en Alcance del RAT
+                </button>
+              </>
+            )}
+          </p>
+          {typed.trim() && canonicalText(typed) !== canonicalText(purpose) && (
+            <p role="status" className="rounded border border-amber-300 bg-amber-50 p-2 text-sm">
+              El texto guardado antes difiere de la finalidad del RAT. Al guardar se reemplazará por
+              la finalidad del RAT.
+            </p>
+          )}
+        </div>
+      );
+    }
     if (f.kind === "response")
       return (
         <Response

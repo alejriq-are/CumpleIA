@@ -14,7 +14,13 @@ import { SaveFeedback } from "./SaveFeedback";
 import { sessionToken } from "./LicitudWorkspace";
 import { useClearWhenHidden } from "@/components/navigation/useClearWhenHidden";
 import { liaFields } from "@/lib/licitud/lia-fields";
-import { ConsentForm, LiaForm, consentQuestions, type LegalDocument } from "./LegalBasisForms";
+import {
+  ConsentForm,
+  LiaForm,
+  consentQuestions,
+  withRatPurpose,
+  type LegalDocument,
+} from "./LegalBasisForms";
 export function LegalAssessmentEditor({
   organizationId,
   treatmentId,
@@ -25,6 +31,7 @@ export function LegalAssessmentEditor({
   onSaved,
   onDirty,
   onWorkState,
+  onViewScope,
 }: {
   organizationId: string;
   treatmentId: string;
@@ -35,6 +42,7 @@ export function LegalAssessmentEditor({
   onSaved?: (row: Assessment) => void;
   onDirty?: (dirty: boolean) => void;
   onWorkState?: WorkReporter;
+  onViewScope?: () => void;
 }) {
   const [row, setRow] = useState<Assessment | null>(null),
     [basis, setBasis] = useState(""),
@@ -156,7 +164,14 @@ export function LegalAssessmentEditor({
         {
           legal_basis: basis || null,
           justification: justification || null,
-          ...(basis === "interes_legitimo_art13d" && lia ? { lia_assessment: lia } : {}),
+          // La descripción de la finalidad es la del RAT: no se escribe a mano.
+          ...(basis === "interes_legitimo_art13d" && lia
+            ? {
+                lia_assessment: row.purpose_snapshot
+                  ? withRatPurpose(lia, row.purpose_snapshot)
+                  : lia,
+              }
+            : {}),
           ...(basis === "consentimiento_art12" && consent ? { consent_assessment: consent } : {}),
         }
       );
@@ -316,6 +331,8 @@ export function LegalAssessmentEditor({
                   : ruleApplicability
               }
               disabled={disabled}
+              purpose={row?.purpose_snapshot || undefined}
+              onViewScope={onViewScope}
               onChange={(v) => {
                 setLia(v);
                 setMessage("");

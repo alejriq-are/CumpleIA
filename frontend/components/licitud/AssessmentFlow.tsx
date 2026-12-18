@@ -516,6 +516,7 @@ export function AssessmentFlow({
             onSaved={saved}
             onDirty={setLegalDirty}
             onWorkState={legalState}
+            onViewScope={() => setSection("alcance")}
           />
           {!readOnly && row?.status === "borrador" && (
             <BaseFundamentoRegister
