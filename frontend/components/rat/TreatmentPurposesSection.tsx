@@ -189,6 +189,17 @@ export function TreatmentPurposesSection({
         ))}
       </div>
 
+      {items.length > 1 && (
+        <p
+          role="note"
+          className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        >
+          Un registro tiene un solo conjunto de categorías de datos, sistemas, proveedores y
+          transferencias internacionales: se aplica a todas sus finalidades. Si esos datos son
+          distintos para cada finalidad, crea un registro aparte para cada una.
+        </p>
+      )}
+
       {error && (
         <div className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
       )}
