@@ -1,4 +1,5 @@
 import { consentQuestions } from "./LegalBasisForms";
+import { liaFields } from "@/lib/licitud/lia-fields";
 import { documentDisclosureClass } from "./document-focus";
 import type { BaseMaterial, Requirement } from "./BaseFundamentoVersionTypes";
 
@@ -19,13 +20,15 @@ const messages: Record<string, string> = {
     "El diagnóstico conservado no se pudo verificar con las reglas del piloto.",
 };
 
+// Varios campos de la LIA comparten un mismo criterio del diagnóstico («Contexto y
+// expectativas de los titulares»): el título añade la pregunta para distinguirlos.
 export function requirementTitle(item: Requirement, material: BaseMaterial) {
   const question = consentQuestions.find(([key]) => item.field === `answers.${key}`);
-  return (
-    question?.[1] ??
-    material.diagnostic.criteria.find((c) => c.id === item.criterion_id)?.label ??
-    "Requisito por aclarar"
-  );
+  if (question) return question[1];
+  const criterion = material.diagnostic.criteria.find((c) => c.id === item.criterion_id)?.label;
+  const field = liaFields.find(([group, key]) => item.field === `${group}.${key}`)?.[2];
+  if (criterion && field && field !== criterion) return `${criterion} · ${field}`;
+  return criterion ?? field ?? "Requisito por aclarar";
 }
 
 export function BaseFundamentoRequirements({
