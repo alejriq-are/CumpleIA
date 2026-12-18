@@ -293,6 +293,8 @@ test("revisión favorable conserva requisitos y observación ante conflicto y re
   await submit.click();
   await page.getByRole("button", { name: "Consultar resultado de la solicitud" }).click();
   await expect(page.getByText("1. Favorable")).toBeVisible();
+  // La franja «Recorrido de la versión» se actualiza sola, sin recargar la página.
+  await expect(page.getByTestId("version-journey")).toContainText(/2\. Revisión\s*Favorable/);
   await expect(
     page.getByText(/Normalizar la referencia · Responsable: Equipo de ensayo/)
   ).toBeVisible();

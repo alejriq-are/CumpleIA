@@ -1,4 +1,5 @@
 "use client";
+import { notifyJourneyChanged } from "@/lib/licitud/version-journey";
 import { useFictionDeclaration } from "@/components/navigation/FictionDeclaration";
 import { PersonName } from "@/components/organizacion/PersonName";
 import { formatDateTime } from "@/lib/licitud/format-date";
@@ -187,6 +188,7 @@ export function EipdVersionReviews({
     setReference("");
     setFictitious(false);
     setMessage("Revisión registrada. No activa ni acepta la EIPD.");
+    notifyJourneyChanged(version.id);
     await read();
   }
   async function send(body: Request) {

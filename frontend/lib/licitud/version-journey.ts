@@ -129,3 +129,11 @@ export function journeySteps(
     },
   ];
 }
+
+// Aviso interno: tras registrar una revisión o decisión, la franja «Recorrido de la
+// versión» vuelve a consultar sin que la persona tenga que recargar la página.
+export const journeyChangedEvent = "cumpleia:journey-changed";
+export function notifyJourneyChanged(versionId: string) {
+  if (typeof window !== "undefined")
+    window.dispatchEvent(new CustomEvent(journeyChangedEvent, { detail: { versionId } }));
+}
