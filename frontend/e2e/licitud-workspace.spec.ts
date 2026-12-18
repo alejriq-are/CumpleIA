@@ -430,7 +430,8 @@ test("la descripción de la finalidad de la LIA viene del RAT y no se escribe a 
   await expect(page.getByText(/difiere de la finalidad del RAT/)).toBeVisible();
   await page.getByLabel("Análisis de necesidad", { exact: true }).first().fill("[FICTICIA] Nuevo");
   await page.getByRole("button", { name: "Guardar borrador", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Borrador guardado");
+  // El aviso de diferencia también es un estado: se filtra por el texto de guardado.
+  await expect(page.getByRole("status").filter({ hasText: "Borrador guardado" })).toBeVisible();
   const row = await page.evaluate(() => (window as any).demo.rows[0]);
   expect(row.lia_assessment.purpose_and_interest.purpose_description).toBe(purpose);
   await expect(page.getByText(/difiere de la finalidad del RAT/)).toHaveCount(0);
