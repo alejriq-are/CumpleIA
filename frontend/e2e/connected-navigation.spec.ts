@@ -629,7 +629,7 @@ async function mod(page: Page, name: string) {
     .click();
 }
 async function section(page: Page, name: string) {
-  if (name === "Documentos guardados") name = "Versiones EIPD";
+  if (name === "Versiones registradas") name = "Versiones EIPD";
   const trigger = page.locator("header").getByRole("button", { name: "Secciones", exact: true });
   if (await trigger.isVisible()) {
     await trigger.click();
@@ -910,11 +910,11 @@ test("4c-2 el panel móvil no repite Resumen como rótulo y botón", async ({ pa
   await expect(drawer.getByRole("heading", { name: "Resumen", exact: true })).toHaveCount(0);
   await expect(drawer.getByRole("heading", { name: "Preparar", exact: true })).toBeVisible();
 });
-test("Documentos guardados distingue EIPD, Base y fundamento e Infancia", async ({ page }) => {
+test("Versiones registradas distingue EIPD, Base y fundamento e Infancia", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await legal(page);
-  await section(page, "Documentos guardados");
-  const selector = main(page).getByRole("navigation", { name: "Documentos guardados" });
+  await section(page, "Versiones registradas");
+  const selector = main(page).getByRole("navigation", { name: "Versiones registradas" });
   const eipd = selector.getByRole("button", { name: "Documento EIPD", exact: true });
   const base = selector.getByRole("button", { name: "Documento Base y fundamento", exact: true });
   const child = selector.getByRole("button", {
@@ -1076,7 +1076,7 @@ const currentCases: CurrentCase[] = [
   },
 ];
 for (const c of currentCases) {
-  test(`Documentos guardados muestra el estado actual: ${c.name}`, async ({ page }) => {
+  test(`Versiones registradas muestra el estado actual: ${c.name}`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     const kind = c.kind ?? "eipd";
     const name = kind === "eipd" ? "eipd-versions" : "base-fundamento-versions";
@@ -1128,10 +1128,10 @@ for (const c of currentCases) {
       })(route)
     );
     await legal(page);
-    await section(page, "Documentos guardados");
+    await section(page, "Versiones registradas");
     if (kind === "base")
       await main(page)
-        .getByRole("navigation", { name: "Documentos guardados" })
+        .getByRole("navigation", { name: "Versiones registradas" })
         .getByRole("button", { name: "Documento Base y fundamento", exact: true })
         .click();
     const card = main(page).getByTestId("current-versions");
@@ -1147,9 +1147,9 @@ for (const c of currentCases) {
 test("estado actual de infancia no promete aceptación", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await legal(page);
-  await section(page, "Documentos guardados");
+  await section(page, "Versiones registradas");
   await main(page)
-    .getByRole("navigation", { name: "Documentos guardados" })
+    .getByRole("navigation", { name: "Versiones registradas" })
     .getByRole("button", { name: "Documento Infancia y adolescencia", exact: true })
     .click();
   await expect(main(page).getByTestId("current-versions")).toContainText(
@@ -2031,7 +2031,9 @@ test("2c-2b «Ver última versión registrada» abre un panel de solo lectura de
   await expect(panel).toHaveCSS("border-left-width", "8px");
   const open = panel.getByRole("button", { name: "Ver última versión registrada", exact: true });
   await expect(open).toHaveAttribute("aria-expanded", "false");
-  await expect(panel.getByRole("button", { name: "Abrir en Documentos guardados" })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "Abrir en Versiones registradas" })).toHaveCount(
+    0
+  );
   const writes = calls.filter((v) => v.method !== "GET").length;
   await open.click();
   await expect(panel).toContainText("Solo lectura");
@@ -2040,7 +2042,7 @@ test("2c-2b «Ver última versión registrada» abre un panel de solo lectura de
   await panel.getByRole("button", { name: "Ocultar última versión registrada" }).click();
   await expect(open).toHaveAttribute("aria-expanded", "false");
   await open.click();
-  await panel.getByRole("button", { name: "Abrir en Documentos guardados" }).click();
+  await panel.getByRole("button", { name: "Abrir en Versiones registradas" }).click();
   await expect(main(page).getByTestId("document-banner")).toHaveAttribute("data-document", "base");
   // Ver la última versión nunca escribe.
   expect(calls.filter((v) => v.method !== "GET")).toHaveLength(writes);
@@ -2359,8 +2361,8 @@ test("abrir una evaluación entra en el Resumen y no en Determinar aplicabilidad
 test("la tarjeta activa de cada documento se lee con contraste suficiente", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await legal(page);
-  await section(page, "Documentos guardados");
-  const selector = main(page).getByRole("navigation", { name: "Documentos guardados" });
+  await section(page, "Versiones registradas");
+  const selector = main(page).getByRole("navigation", { name: "Versiones registradas" });
   for (const name of ["EIPD", "Base y fundamento", "Infancia y adolescencia"]) {
     const card = selector.getByRole("button", { name: `Documento ${name}`, exact: true });
     await card.click();
@@ -3013,7 +3015,7 @@ for (const state of ["pendiente", "corresponde", "no_corresponde", "informacion_
     } else {
       await expect(availability(page)).toContainText("El formulario no está habilitado");
       await availability(page)
-        .getByRole("button", { name: "Ir a Documentos guardados", exact: true })
+        .getByRole("button", { name: "Ir a Versiones registradas", exact: true })
         .click();
       await expect(page).toHaveURL(/\/licitud\/revisar\?/);
     }
@@ -3082,7 +3084,7 @@ for (const target of ["eipd", "infancia", "preparar"]) {
     await expect(relocation(page)).toContainText("No corresponde");
     await expect(relocation(page)).toContainText("se conservan durante esta visita");
     await expect(
-      relocation(page).getByRole("button", { name: "Ir a Documentos guardados", exact: true })
+      relocation(page).getByRole("button", { name: "Ir a Versiones registradas", exact: true })
     ).toBeVisible();
     await expect(page).toHaveURL(/\/licitud\/aplicabilidad\?/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -3131,7 +3133,7 @@ test("determinación desasociada explica revisión y conserva acceso a consulta"
     availability(page).getByRole("button", { name: "Completar EIPD", exact: true })
   ).not.toBeVisible();
   await expect(
-    availability(page).getByRole("button", { name: "Ir a Documentos guardados", exact: true })
+    availability(page).getByRole("button", { name: "Ir a Versiones registradas", exact: true })
   ).toBeVisible();
   expect(calls.some((v) => v.method !== "GET")).toBe(false);
   expect(errors).toEqual([]);
@@ -3434,17 +3436,17 @@ test("lote 5: consulta lenta bloquea duplicados y conserva el borrador tras term
 test("6A destinos únicos directos con nombre común y sin escrituras", async ({ page }) => {
   await legal(page);
   const header = page.locator("header");
-  const documents = header.getByRole("link", { name: "Documentos guardados", exact: true });
+  const documents = header.getByRole("link", { name: "Versiones registradas", exact: true });
   await expect(documents).toHaveAttribute("href", new RegExp(`assessmentId=${aid}`));
   await expect(header.getByText("Revisar y decidir", { exact: true })).toHaveCount(0);
   await documents.focus();
   await documents.press("Enter");
   await expect(page).toHaveURL(/#\/licitud\/revisar\?/);
   await expect(
-    main(page).getByRole("heading", { name: "Documentos guardados", exact: true })
+    main(page).getByRole("heading", { name: "Versiones registradas", exact: true })
   ).toBeVisible();
   await expect(page.getByTestId("connected-destination")).toHaveText(
-    "Bases de licitud › Documentos guardados"
+    "Bases de licitud › Versiones registradas"
   );
   await expect(documents).toHaveAttribute("aria-current", "page");
   const menu = header.locator(".connected-section-tabs");
@@ -3511,13 +3513,13 @@ test("6A grupos múltiples y nota EIPD conservada al consultar y continuar", asy
     "page"
   );
   await group.getByRole("link", { name: "Tratamiento y alcance de la EIPD", exact: true }).click();
-  await header.getByRole("link", { name: "Documentos guardados", exact: true }).click();
+  await header.getByRole("link", { name: "Versiones registradas", exact: true }).click();
   await mod(page, "Panel principal");
   await main(page)
-    .getByRole("button", { name: /^Continuar en Documentos guardados/ })
+    .getByRole("button", { name: /^Continuar en Versiones registradas/ })
     .click();
   await expect(
-    main(page).getByRole("heading", { name: "Documentos guardados", exact: true })
+    main(page).getByRole("heading", { name: "Versiones registradas", exact: true })
   ).toBeVisible();
   await page.goBack();
   await expect(
@@ -3525,7 +3527,7 @@ test("6A grupos múltiples y nota EIPD conservada al consultar y continuar", asy
   ).toBeVisible();
   await page.goBack();
   await expect(
-    main(page).getByRole("heading", { name: "Documentos guardados", exact: true })
+    main(page).getByRole("heading", { name: "Versiones registradas", exact: true })
   ).toBeVisible();
   await page.goBack();
   await expect(note).toHaveValue("[FICTICIA] Nota del bloque 6A sin guardar");
@@ -3538,11 +3540,11 @@ for (const width of [390, 320]) {
   test(`6A Secciones conserva destino activo y nombre en ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await legal(page);
-    await section(page, "Documentos guardados");
+    await section(page, "Versiones registradas");
     await expect(
-      main(page).getByRole("heading", { name: "Documentos guardados", exact: true })
+      main(page).getByRole("heading", { name: "Versiones registradas", exact: true })
     ).toBeVisible();
-    await expect(page.getByTestId("connected-destination")).toContainText("Documentos guardados");
+    await expect(page.getByTestId("connected-destination")).toContainText("Versiones registradas");
     await page.getByRole("button", { name: "Secciones", exact: true }).click();
     const drawer = page.getByRole("dialog", { name: "Secciones del módulo", exact: true });
     await expect(
@@ -3564,7 +3566,7 @@ test("6A Borrador EIPD guardado sin borrador explica el estado vacío sin escrit
 }) => {
   await legal(page);
   const header = page.locator("header");
-  await header.getByRole("link", { name: "Documentos guardados", exact: true }).click();
+  await header.getByRole("link", { name: "Versiones registradas", exact: true }).click();
   await header
     .locator(".connected-section-tabs")
     .getByRole("link", { name: "Borrador EIPD guardado", exact: true })
@@ -3583,7 +3585,7 @@ test("6A enlace anterior conserva IDs y nombre único del inventario", async ({ 
   const hash = `#/licitud/revisar?organizationId=${org}&treatmentId=${tid}&assessmentId=${aid}`;
   await visit(page, hash);
   await expect(
-    main(page).getByRole("heading", { name: "Documentos guardados", exact: true })
+    main(page).getByRole("heading", { name: "Versiones registradas", exact: true })
   ).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`assessmentId=${aid}$`));
   await mod(page, "Inventario de tratamientos");
@@ -4007,10 +4009,10 @@ test("7B un main real con nombre y título por destino dentro de la envoltura de
   ).toHaveCount(1);
   await expect(page).toHaveTitle("Determinar aplicabilidad · Bases de licitud | CumpleIA");
   await expectAccessibleReferences(page);
-  await section(page, "Documentos guardados");
+  await section(page, "Versiones registradas");
   await expect(main(page).getByRole("tabpanel")).toHaveCount(0);
   await expect(
-    main(page).getByRole("region", { name: "Documentos guardados de la evaluación", exact: true })
+    main(page).getByRole("region", { name: "Versiones registradas de la evaluación", exact: true })
   ).toBeVisible();
   await expectAccessibleReferences(page);
   expect(calls.filter((v) => v.method !== "GET")).toHaveLength(0);
@@ -4069,7 +4071,7 @@ test("7B evaluaciones montadas mantienen identificadores únicos y ayudas en su 
   await expect(
     main(page).getByRole("heading", { name: "Resumen de la evaluación", exact: true })
   ).toBeVisible();
-  await section(page, "Documentos guardados");
+  await section(page, "Versiones registradas");
   await expectAccessibleReferences(page);
   await choose(page, aid);
   await section(page, "Necesidad y proporcionalidad");
@@ -4360,7 +4362,7 @@ test("8A distingue evaluación activa de versión documental histórica", async 
   });
   await choose(page, aid2);
   await mod(page, "Bases de licitud");
-  await section(page, "Documentos guardados");
+  await section(page, "Versiones registradas");
   await main(page).getByRole("button", { name: "Documento Infancia y adolescencia" }).click();
 
   await main(page).getByRole("button", { name: "Abrir versión documental 1", exact: true }).click();
@@ -4522,7 +4524,7 @@ test("P3b Infancia abre la versión más reciente y deja el selector de anterior
   });
   await choose(page, aid2);
   await mod(page, "Bases de licitud");
-  await section(page, "Documentos guardados");
+  await section(page, "Versiones registradas");
   await main(page).getByRole("button", { name: "Documento Infancia y adolescencia" }).click();
 
   const open = (n: number) =>
@@ -5452,7 +5454,7 @@ test("10A EIPD general explica guardado sin ofrecer actuaciones formales de infa
   });
   await expect(panel).toContainText("Editar y guardar borrador: Disponible.");
   await expect(panel).toContainText("Registrar revisión o decisión documental: Disponible.");
-  await expect(panel).toContainText("en Documentos guardados");
+  await expect(panel).toContainText("en Versiones registradas");
   await expect(panel).not.toContainText("no está integrado");
   await expect(panel).toContainText("Confirmar o activar EIPD: Próximamente.");
   await expect(
@@ -5462,7 +5464,7 @@ test("10A EIPD general explica guardado sin ofrecer actuaciones formales de infa
   await main(page)
     .getByLabel("Notas del borrador EIPD (opcional)", { exact: true })
     .fill("[FICTICIA] Capacidad 10A");
-  await section(page, "Documentos guardados");
+  await section(page, "Versiones registradas");
   await section(page, "Tratamiento y alcance de la EIPD");
   await expect(
     main(page).getByLabel("Notas del borrador EIPD (opcional)", { exact: true })
@@ -6166,6 +6168,22 @@ test("R2 a 390 la cabecera es compacta y conserva el aviso de guardado", async (
   const top = (await main(page).boundingBox())?.y ?? 999;
   // Local ~211 px, CI ~241 px (fuentes distintas); antes de R2 superaba los 300 px.
   expect(top).toBeLessThan(280);
+});
+test("vocabulario: expediente es la evaluación y «Versiones registradas» reemplaza a «Documentos guardados»", async ({
+  page,
+}) => {
+  await legalEntry(page);
+  await section(page, "Resumen de la evaluación");
+  // La cabecera nombra el expediente completo: es la evaluación, no un documento.
+  await expect(page.locator(".connected-evaluation-badge")).toContainText(
+    /^Expediente · Evaluación n\.º \d+/
+  );
+  // El destino que lista las versiones de los tres documentos se llama «Versiones registradas».
+  await section(page, "Versiones registradas");
+  await expect(
+    page.getByRole("navigation", { name: "Versiones registradas", exact: true })
+  ).toBeVisible();
+  await expect(page.getByText("Documentos guardados")).toHaveCount(0);
 });
 test("R3 Mi organización no repite el título en la miga y la ficha distingue etiqueta de dato", async ({
   page,

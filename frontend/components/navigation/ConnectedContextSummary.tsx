@@ -27,9 +27,10 @@ export function ConnectedContextSummary({
     setOpen(false);
     requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
   }, []);
-  const evaluationLabel = evaluation
+  const evaluationText = evaluation
     ? `Evaluación n.º ${evaluation.version} · ${evaluation.status}`
     : "Evaluación seleccionada";
+  const evaluationLabel = `Expediente · ${evaluationText}`;
   return (
     <>
       <div className="connected-context-strip">
@@ -104,15 +105,16 @@ export function ConnectedContextSummary({
             <>
               <dt>Finalidad</dt>
               <dd>{evaluation?.purpose ?? "Pendiente de consulta"}</dd>
-              <dt>Evaluación</dt>
-              <dd>{evaluationLabel}</dd>
+              <dt>Expediente</dt>
+              <dd>{evaluationText}</dd>
             </>
           )}
         </dl>
         {assessmentSelected && (
           <p>
-            El número identifica la evaluación seleccionada. Cada versión del documento EIPD
-            conserva su propio número, referencia e historial de revisiones en Documentos guardados.
+            El expediente es la evaluación seleccionada y reúne sus documentos: Base y fundamento,
+            EIPD e Infancia y adolescencia. Cada versión de un documento conserva su propio número,
+            referencia e historial de revisiones en Versiones registradas.
           </p>
         )}
       </PrototypeDrawer>

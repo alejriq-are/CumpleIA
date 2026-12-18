@@ -23,7 +23,7 @@ export const connectedDestinations = {
     anexos: "Anexos de respaldo",
     infancia: "Completar infancia y adolescencia",
     preparar: documentLabels.prepareChild,
-    revisar: "Documentos guardados",
+    revisar: "Versiones registradas",
     historial: "Historial y descargas",
   },
   documentos: {

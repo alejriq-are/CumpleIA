@@ -192,7 +192,7 @@ export function EipdDraftEditor({
         setUncertain(unknown);
         setError(
           unknown
-            ? "Resultado incierto del guardado EIPD. Conservamos los campos; consulta el expediente antes de reintentar."
+            ? "Resultado incierto del guardado EIPD. Conservamos los campos; consulta la EIPD guardada antes de reintentar."
             : `Guardado EIPD rechazado. ${cause.message} Conservamos los cambios para corregirlos.`
         );
       }
@@ -212,7 +212,7 @@ export function EipdDraftEditor({
           busy,
           canSave: !disabled,
           reason: uncertain
-            ? "El resultado del guardado anterior es incierto. Consulta el expediente antes de volver a guardar."
+            ? "El resultado del guardado anterior es incierto. Consulta la EIPD guardada antes de volver a guardar."
             : versionLock
               ? "Hay un registro de versión en curso. Espera a que termine."
               : undefined,
@@ -323,7 +323,7 @@ export function EipdDraftEditor({
                       action: "Registrar revisión o decisión documental",
                       state: "available",
                       reason:
-                        "Se hace sobre una versión ya registrada, en Documentos guardados. Esta pantalla solo edita el borrador.",
+                        "Se hace sobre una versión ya registrada, en Versiones registradas. Esta pantalla solo edita el borrador.",
                     },
                     {
                       action: "Confirmar o activar EIPD",

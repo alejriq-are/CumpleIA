@@ -23,7 +23,7 @@ const guides: Record<string, string> = {
   infancia: "Documenta infancia y adolescencia cuando corresponda según la determinación guardada.",
   preparar: "Prepara una nueva versión documental de infancia a partir de lo guardado.",
   revisar: "Mira lo guardado. Abrir una versión no emite una revisión formal.",
-  historial: "Descarga el expediente con lo guardado en el servidor.",
+  historial: "Descarga el paquete del expediente con lo guardado en el servidor.",
 };
 const button =
   "rounded border px-4 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-50";

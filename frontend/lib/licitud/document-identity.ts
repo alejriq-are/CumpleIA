@@ -1,7 +1,7 @@
 import type { DocumentKey, DocumentStatus } from "./document-status";
 
 // Identidad visible de cada documento: el nombre siempre va en texto y el color solo
-// refuerza. Se usa igual en Documentos guardados, en el Resumen y en los avisos.
+// refuerza. Se usa igual en Versiones registradas, en el Resumen y en los avisos.
 export const documentIdentity: Record<
   DocumentKey,
   { name: string; stripe: string; active: string; chip: string }

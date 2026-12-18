@@ -637,7 +637,7 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
     ? groups.find((g) => g.label === pickedGroup && g.reason && !g.items.length)
     : undefined;
   // Recorrido lineal de una evaluación: las mismas secciones de la barra, sin el catálogo
-  // y con una sola entrada de Documentos guardados.
+  // y con una sola entrada de Versiones registradas.
   const walk: Item[] = groups
     .filter((group) => !group.reason)
     .flatMap((group) => group.items)

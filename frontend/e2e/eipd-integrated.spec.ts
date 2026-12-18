@@ -320,7 +320,7 @@ test("formulario y cliente reales registran una negativa en API aislada", async 
       treatmentId: process.env.CUMPLEIA_UI_TREATMENT!,
       assessmentId: process.env.CUMPLEIA_UI_ASSESSMENT!,
     });
-    await page.getByRole("button", { name: "Ver expediente documental", exact: true }).click();
+    await page.getByRole("button", { name: "Ver paquete del expediente", exact: true }).click();
     await expect(page.getByText(/Procedencia de los datos/)).toBeVisible();
     const officialSources = page.getByRole("list", { name: "Fuentes oficiales", exact: true });
     await expect(
@@ -340,7 +340,7 @@ test("formulario y cliente reales registran una negativa en API aislada", async 
       .getByText("Publicación y trazabilidad de esta ley", { exact: true })
       .click();
     await expect(
-      page.getByRole("button", { name: "Descargar expediente JSON", exact: true })
+      page.getByRole("button", { name: "Descargar paquete JSON", exact: true })
     ).toBeEnabled();
     await page
       .getByRole("checkbox", { name: "Declaro referencias ficticias para el piloto" })
@@ -372,9 +372,9 @@ test("formulario y cliente reales registran una negativa en API aislada", async 
     expect(actText).toContain("REVISIÓN SIMULADA, SIN VALOR JURÍDICO");
     expect(actText).not.toContain("<script");
     const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Descargar expediente JSON", exact: true }).click();
+    await page.getByRole("button", { name: "Descargar paquete JSON", exact: true }).click();
     const artifact = await download;
-    expect(artifact.suggestedFilename()).toContain("expediente-mvp-");
+    expect(artifact.suggestedFilename()).toContain("paquete-expediente-");
     const packet = JSON.parse(await readFile((await artifact.path())!, "utf8"));
     expect(packet.documents.map((d: any) => d.kind)).toEqual(["rat", "licitud_lia", "eipd"]);
     expect(packet.documents[2].content.id).toBe(successor.resolution.id);

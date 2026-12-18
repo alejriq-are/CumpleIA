@@ -231,7 +231,7 @@ export function BaseFundamentoRegister({
       <OperationFeedback error={op.error} notice={op.notice} />
       {registered && (
         <p>
-          Consulta la versión {registered.version} en Documentos guardados → Evaluación de licitud
+          Consulta la versión {registered.version} en Versiones registradas → Evaluación de licitud
           guardada.
         </p>
       )}

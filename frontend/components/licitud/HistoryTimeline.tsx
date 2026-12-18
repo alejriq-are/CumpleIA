@@ -140,7 +140,8 @@ export function HistoryTimeline({
         </div>
       )}
       <p className="text-sm">
-        Las revisiones y decisiones de infancia y adolescencia se consultan en Documentos guardados.
+        Las revisiones y decisiones de infancia y adolescencia se consultan en Versiones
+        registradas.
       </p>
     </section>
   );

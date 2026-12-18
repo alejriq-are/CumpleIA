@@ -73,7 +73,7 @@ async function setup(page: any, value: any) {
 }
 test("consulta y descarga tres documentos sin acciones ni aceptacion real", async ({ page }) => {
   await setup(page, packet());
-  await page.getByRole("button", { name: "Ver expediente documental" }).click();
+  await page.getByRole("button", { name: "Ver paquete del expediente" }).click();
   await expect(page.getByText(/Procedencia de los datos/)).toBeVisible();
   const sources = page.getByRole("list", { name: "Fuentes oficiales", exact: true });
   await expect(sources.getByRole("listitem")).toHaveCount(2);
@@ -91,9 +91,9 @@ test("consulta y descarga tres documentos sin acciones ni aceptacion real", asyn
   );
   await expect(page.getByRole("button", { name: /aprobar|confirmar|activar/i })).toHaveCount(0);
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Descargar expediente JSON" }).click();
+  await page.getByRole("button", { name: "Descargar paquete JSON" }).click();
   const file = await download;
-  expect(file.suggestedFilename()).toBe(`expediente-mvp-${aid}.json`);
+  expect(file.suggestedFilename()).toBe(`paquete-expediente-${aid}.json`);
   const exported = JSON.parse(await readFile((await file.path())!, "utf8"));
   expect(exported.official_sources).toEqual(packet().official_sources);
   expect(exported.packet_hash).toBe(packet().packet_hash);
@@ -110,15 +110,15 @@ for (const mode of ["tenant", "positive", "real-data", "source", "gate", "docume
     if (mode === "gate") v.release_gates[1].status = "aceptado";
     if (mode === "documents") v.documents.pop();
     await setup(page, v);
-    await page.getByRole("button", { name: "Ver expediente documental" }).click();
+    await page.getByRole("button", { name: "Ver paquete del expediente" }).click();
     await expect(page.getByRole("alert")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Descargar expediente JSON" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Descargar paquete JSON" })).toHaveCount(0);
   });
 }
 test("fallo al actualizar retira paquete y descarga anteriores", async ({ page }) => {
   await setup(page, packet());
-  await page.getByRole("button", { name: "Ver expediente documental" }).click();
-  await expect(page.getByRole("button", { name: "Descargar expediente JSON" })).toBeVisible();
+  await page.getByRole("button", { name: "Ver paquete del expediente" }).click();
+  await expect(page.getByRole("button", { name: "Descargar paquete JSON" })).toBeVisible();
   await page.unroute("http://test.invalid/**");
   await page.route("http://test.invalid/**", (route) =>
     route.fulfill({
@@ -127,9 +127,9 @@ test("fallo al actualizar retira paquete y descarga anteriores", async ({ page }
       headers: { "Access-Control-Allow-Origin": "*" },
     })
   );
-  await page.getByRole("button", { name: "Ver expediente documental" }).click();
+  await page.getByRole("button", { name: "Ver paquete del expediente" }).click();
   await expect(page.getByRole("alert")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Descargar expediente JSON" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Descargar paquete JSON" })).toHaveCount(0);
 });
 
 for (const successor of [false, true]) {
@@ -174,7 +174,7 @@ for (const successor of [false, true]) {
       coverage: "no se promueve a cobertura infancia ni hereda aceptacion.",
     };
     await setup(page, v);
-    await page.getByRole("button", { name: "Ver expediente documental" }).click();
+    await page.getByRole("button", { name: "Ver paquete del expediente" }).click();
     await page.getByText("RAT asociado — disponible", { exact: true }).click();
     await expect(page.getByText("[FICTICIA] Formulario simulado", { exact: true })).toBeVisible();
     await page
@@ -204,7 +204,7 @@ for (const successor of [false, true]) {
       )
     ).toBeVisible();
     const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Descargar expediente JSON" }).click();
+    await page.getByRole("button", { name: "Descargar paquete JSON" }).click();
     expect(JSON.parse(await readFile((await (await download).path())!, "utf8"))).toEqual(v);
     await page.getByText("Detalle técnico del documento (JSON)", { exact: true }).nth(1).click();
     await expect(page.locator("pre:visible")).toContainText("Antecedente completo solo técnico");
@@ -227,7 +227,7 @@ for (const basis of [null, "consentimiento_art12", "interes_legitimo_art13d"]) {
       lia_assessment: { necessity: { necessity_analysis: "[FICTICIA] Necesidad conservada" } },
     };
     await setup(page, v);
-    await page.getByRole("button", { name: "Ver expediente documental" }).click();
+    await page.getByRole("button", { name: "Ver paquete del expediente" }).click();
     const active = basis === "interes_legitimo_art13d";
     await page
       .getByText(`Base de licitud y fundamento${active ? " · LIA" : ""} — disponible`, {
@@ -247,7 +247,7 @@ for (const basis of [null, "consentimiento_art12", "interes_legitimo_art13d"]) {
       page.getByText("No fundamenta la base de licitud propuesta actualmente.", { exact: false })
     ).toHaveCount(active ? 0 : 1);
     const downloaded = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Descargar expediente JSON" }).click();
+    await page.getByRole("button", { name: "Descargar paquete JSON" }).click();
     expect(JSON.parse(await readFile((await (await downloaded).path())!, "utf8"))).toEqual(v);
   });
 }
