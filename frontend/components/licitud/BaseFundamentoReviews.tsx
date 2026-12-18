@@ -1,4 +1,5 @@
 "use client";
+import { notifyJourneyChanged } from "@/lib/licitud/version-journey";
 import { useFictionDeclaration } from "@/components/navigation/FictionDeclaration";
 import { PersonName } from "@/components/organizacion/PersonName";
 import { formatDateTime } from "@/lib/licitud/format-date";
@@ -154,6 +155,7 @@ export function BaseFundamentoReviews({
       );
       clearReview();
       setNeedsRefresh(true);
+      notifyJourneyChanged(version.id);
       setNotice(
         "Revisión de Base y fundamento registrada. Vuelve a consultar antes de otra actuación."
       );

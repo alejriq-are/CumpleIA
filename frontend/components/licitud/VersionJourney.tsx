@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import type { VersionScope } from "@/lib/api/eipd-versions";
 import {
+  journeyChangedEvent,
   journeySteps,
   loadJourney,
   type JourneyData,
@@ -78,14 +79,28 @@ export function VersionJourney({
 }) {
   const [data, setData] = useState<JourneyData | null>(null);
   const [failed, setFailed] = useState(false);
+  const [reload, setReload] = useState(0);
   useEffect(() => {
-    let alive = true;
     setData(null);
     setFailed(false);
+  }, [kind, versionId]);
+  useEffect(() => {
+    const listener = (event: Event) => {
+      if ((event as CustomEvent<{ versionId?: string }>).detail?.versionId === versionId)
+        setReload((n) => n + 1);
+    };
+    window.addEventListener(journeyChangedEvent, listener);
+    return () => window.removeEventListener(journeyChangedEvent, listener);
+  }, [versionId]);
+  useEffect(() => {
+    let alive = true;
     void (async () => {
       try {
         const value = await loadJourney(kind, versionId, await scope());
-        if (alive) setData(value);
+        if (alive) {
+          setData(value);
+          setFailed(false);
+        }
       } catch {
         if (alive) setFailed(true);
       }
@@ -93,9 +108,9 @@ export function VersionJourney({
     return () => {
       alive = false;
     };
-    // `scope` cambia de identidad en cada render; la versión es lo que fija la lectura.
+    // `scope` cambia de identidad en cada render; la versión y los avisos fijan la lectura.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind, versionId]);
+  }, [kind, versionId, reload]);
   const steps = journeySteps(
     kind,
     registeredAt,
