@@ -411,6 +411,30 @@ test("editar LIA conserva campos anteriores no representados", async ({ page }) 
   expect(row.lia_assessment.purpose_and_interest.public_benefit).toBe("[FICTICIA] Conservar");
   expect(row.lia_assessment.safeguards.measures).toHaveLength(1);
 });
+test("la descripción de la finalidad de la LIA viene del RAT y no se escribe a mano", async ({
+  page,
+}) => {
+  test.skip(integrated, "Fixture de preservación controlada");
+  await draft(page);
+  await expect(page.getByRole("status")).toContainText("Borrador creado");
+  const purpose = await page.evaluate(() => (window as any).demo.rows[0].purpose_snapshot);
+  await page.evaluate((tid) => {
+    (window as any).demo.rows[0].lia_assessment = {
+      purpose_and_interest: { purpose_description: "[FICTICIA] texto escrito a mano distinto" },
+    };
+    (window as any).editor(tid);
+  }, treatment);
+  // Solo lectura: se ve la finalidad del RAT y no hay un campo para escribirla.
+  await expect(page.getByLabel("Descripción de la finalidad", { exact: true })).toHaveCount(0);
+  await expect(page.getByText(purpose, { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(/difiere de la finalidad del RAT/)).toBeVisible();
+  await page.getByLabel("Análisis de necesidad", { exact: true }).first().fill("[FICTICIA] Nuevo");
+  await page.getByRole("button", { name: "Guardar borrador", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("Borrador guardado");
+  const row = await page.evaluate(() => (window as any).demo.rows[0]);
+  expect(row.lia_assessment.purpose_and_interest.purpose_description).toBe(purpose);
+  await expect(page.getByText(/difiere de la finalidad del RAT/)).toHaveCount(0);
+});
 test("historial confirmado no permite editar", async ({ page }) => {
   test.skip(integrated, "Fixture confirmada sin confirmar por API");
   await draft(page);
