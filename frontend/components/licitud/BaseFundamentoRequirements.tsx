@@ -20,13 +20,21 @@ const messages: Record<string, string> = {
     "El diagnóstico conservado no se pudo verificar con las reglas del piloto.",
 };
 
+// Campos generales del borrador y dónde se corrigen.
+const generalFields: Record<string, string> = {
+  legal_basis: "Base de licitud propuesta",
+  evidence: "Anexos de respaldo",
+};
+
 // Varios campos de la LIA comparten un mismo criterio del diagnóstico («Contexto y
 // expectativas de los titulares»): el título añade la pregunta para distinguirlos.
 export function requirementTitle(item: Requirement, material: BaseMaterial) {
   const question = consentQuestions.find(([key]) => item.field === `answers.${key}`);
   if (question) return question[1];
   const criterion = material.diagnostic.criteria.find((c) => c.id === item.criterion_id)?.label;
-  const field = liaFields.find(([group, key]) => item.field === `${group}.${key}`)?.[2];
+  const field =
+    liaFields.find(([group, key]) => item.field === `${group}.${key}`)?.[2] ??
+    generalFields[item.field];
   if (criterion && field && field !== criterion) return `${criterion} · ${field}`;
   return criterion ?? field ?? "Requisito por aclarar";
 }
@@ -46,7 +54,7 @@ export function BaseFundamentoRequirements({
   const groups = [
     {
       title: "Requisitos esenciales que bloquean Favorable",
-      help: "Completa o corrige el borrador y registra una nueva versión antes de solicitar una revisión Favorable.",
+      help: "Corrige cada punto en Preparar → Base y fundamento (o en Anexos de respaldo si se trata del respaldo), guarda el borrador y registra una nueva versión antes de solicitar una revisión Favorable.",
       items: requirements.filter((r) => !r.resolution && !unresolved(r)),
     },
     {

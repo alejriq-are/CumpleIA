@@ -234,6 +234,13 @@ test("prepara una base pendiente, incluye el anexo elegido y recupera el registr
     page.getByRole("region", { name: "Requisitos esenciales que bloquean Favorable" })
   ).toBeVisible();
   await expect(page.getByText(/conserva una respuesta incompatible/)).toBeVisible();
+  // El bloqueo indica dónde corregir y qué campo es.
+  await expect(page.getByText(/Corrige cada punto en Preparar → Base y fundamento/)).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Requisitos esenciales que bloquean Favorable" })
+      .getByText("Base de licitud propuesta", { exact: false })
+  ).toBeVisible();
   await expect(page.getByRole("region", { name: "Requisitos que no aplican" })).toHaveCount(0);
   await expect(page.getByText(/Cobertura pendiente del piloto/)).toBeVisible();
   await page.getByLabel("Motivo del registro").fill("[FICTICIA] Registrar antecedentes");
