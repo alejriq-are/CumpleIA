@@ -436,6 +436,37 @@ test("la descripción de la finalidad de la LIA viene del RAT y no se escribe a 
   expect(row.lia_assessment.purpose_and_interest.purpose_description).toBe(purpose);
   await expect(page.getByText(/difiere de la finalidad del RAT/)).toHaveCount(0);
 });
+test("avisa que contrato e interés legítimo no cubren por sí solos los datos de menores", async ({
+  page,
+}) => {
+  test.skip(integrated, "Fixture de preservación controlada");
+  await draft(page);
+  await expect(page.getByRole("status")).toContainText("Borrador creado");
+  await page.evaluate((tid) => (window as any).editor(tid), treatment);
+  const notice = page.getByRole("note", { name: "Aviso sobre datos de menores" });
+  const basis = page.getByLabel("Base de licitud propuesta");
+  // El RAT del ejemplo incluye niños y la base elegida es interés legítimo.
+  await expect(notice).toContainText("art. 16 quáter");
+  await expect(notice).toContainText("Infancia y adolescencia");
+  await basis.selectOption("contrato_precontractual_art13c");
+  await expect(notice).toBeVisible();
+  // Consentimiento u otras bases no muestran este aviso (no es una conclusión jurídica).
+  await basis.selectOption("consentimiento_art12");
+  await expect(notice).toHaveCount(0);
+  await basis.selectOption("");
+  await expect(notice).toHaveCount(0);
+  // Sin menores en el alcance tampoco aparece.
+  await page.evaluate((tid) => {
+    const d = (window as any).demo;
+    d.rows[0].rat_context_snapshot.special_regimes = {
+      includes_children: false,
+      includes_adolescents: false,
+    };
+    (window as any).editor(tid);
+  }, treatment);
+  await page.getByLabel("Base de licitud propuesta").selectOption("contrato_precontractual_art13c");
+  await expect(notice).toHaveCount(0);
+});
 test("historial confirmado no permite editar", async ({ page }) => {
   test.skip(integrated, "Fixture confirmada sin confirmar por API");
   await draft(page);
