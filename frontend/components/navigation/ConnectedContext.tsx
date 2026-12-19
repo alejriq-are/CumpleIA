@@ -140,7 +140,7 @@ export function ConnectedContext({
       <h3 className="font-semibold">Elegir trabajo existente</h3>
       <p>
         Aplicar contexto cambia tu selección de trabajo; no crea una evaluación. Para crear una
-        nueva, usa Preparar → Evaluaciones y creación de borrador.
+        nueva, usa Preparar → Actividad y evaluaciones.
       </p>
       <p>
         Selecciona el contexto guardado en el servidor. Los borradores abiertos se conservan durante

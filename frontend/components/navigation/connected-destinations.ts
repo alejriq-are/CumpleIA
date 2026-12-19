@@ -15,10 +15,10 @@ export const connectedDestinations = {
     informe: "Resultado del autodiagnóstico",
   },
   licitud: {
-    catalogo: "Evaluaciones y creación de borrador",
+    catalogo: "Actividad y evaluaciones",
     resumen: "Resumen de la evaluación",
     aplicabilidad: "Determinar aplicabilidad",
-    alcance: "Alcance del RAT",
+    alcance: "Alcance de la evaluación",
     base: "Base y fundamento",
     anexos: "Anexos de respaldo",
     infancia: "Completar infancia y adolescencia",

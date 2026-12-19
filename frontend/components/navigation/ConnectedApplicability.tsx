@@ -259,7 +259,7 @@ export function ConnectedApplicability({
           className="mt-2 rounded border border-blue-400 bg-white px-3 py-2 font-semibold text-blue-800"
           onClick={() => onOpen("alcance")}
         >
-          Revisar o actualizar alcance del RAT asociado
+          Revisar o actualizar el alcance de la evaluación
         </button>
       </div>
       {(

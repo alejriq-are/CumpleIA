@@ -60,7 +60,7 @@ export function SectionStepBar({
       item.id === current.id && (item.step === undefined || item.step === (current.step ?? 0))
   );
   const previous = index > 0 ? items[index - 1] : null;
-  // Fuera de la secuencia (p. ej. «Evaluaciones y creación de borrador») no hay posición,
+  // Fuera de la secuencia (p. ej. «Actividad y evaluaciones») no hay posición,
   // pero sí un destino claro: la primera sección de la evaluación.
   const next =
     index >= 0 ? (index < items.length - 1 ? items[index + 1] : null) : (items[0] ?? null);

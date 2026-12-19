@@ -15,7 +15,7 @@ export function preparationProgress(input: {
 }): StageProgress {
   const { applicability, row, annexCount } = input;
   const basis = !!row?.legal_basis && !!row?.justification?.trim();
-  // «Alcance del RAT» es de solo lectura y siempre cuenta como consultado.
+  // «Alcance de la evaluación» es de solo lectura y siempre cuenta como consultado.
   const done = [isDetermined(applicability), true, basis, !!annexCount].filter(Boolean).length;
   return { done, total: 4 };
 }

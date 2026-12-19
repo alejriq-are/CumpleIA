@@ -141,8 +141,8 @@ test("tabla de pendientes documentales traduce los códigos y lleva al campo o a
   const scope = page.getByRole("row", {
     name: /Los antecedentes de infancia del alcance guardado requieren revisión\./,
   });
-  await expect(scope).toContainText("Alcance del RAT");
-  await scope.getByRole("button", { name: "Ir a Alcance del RAT", exact: true }).click();
+  await expect(scope).toContainText("Alcance de la evaluación");
+  await scope.getByRole("button", { name: "Ir a Alcance de la evaluación", exact: true }).click();
   expect(await page.evaluate(() => (window as any).demo.opened)).toBe("alcance");
   const consent = page.getByRole("row", {
     name: /Falta indicar quién otorga el consentimiento en Base y fundamento\./,
