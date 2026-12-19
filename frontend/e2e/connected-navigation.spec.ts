@@ -947,7 +947,7 @@ test("Versiones registradas distingue EIPD, Base y fundamento e Infancia", async
   await expect(
     page
       .locator(".connected-section-tabs")
-      .getByRole("link", { name: "Alcance RAT asociado", exact: true })
+      .getByRole("link", { name: "Alcance guardado de la evaluación", exact: true })
   ).toBeVisible();
   await expect(selector.getByText("Consultas de solo lectura")).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -3541,14 +3541,13 @@ test("6A destinos únicos directos con nombre común y sin escrituras", async ({
   const menu = header.locator(".connected-section-tabs");
   await expect(menu.getByRole("link")).toHaveText([
     "Versiones EIPD",
-    "Borrador EIPD guardado",
     "Evaluación de licitud guardada",
-    "Alcance RAT asociado",
+    "Alcance guardado de la evaluación",
     "Versiones de infancia y adolescencia",
   ]);
-  await menu.getByRole("link", { name: "Alcance RAT asociado", exact: true }).click();
+  await menu.getByRole("link", { name: "Alcance guardado de la evaluación", exact: true }).click();
   await expect(
-    main(page).getByRole("heading", { name: "Alcance RAT asociado guardado" })
+    main(page).getByRole("heading", { name: "Alcance guardado de la evaluación", exact: true })
   ).toBeVisible();
   await expect(
     main(page).getByText("Versiones del documento EIPD guardadas", { exact: true })
@@ -3650,22 +3649,27 @@ for (const width of [390, 320]) {
   });
 }
 
-test("6A Borrador EIPD guardado sin borrador explica el estado vacío sin escrituras", async ({
+test("6A el borrador EIPD no aparece en Versiones registradas y un enlace antiguo abre la primera", async ({
   page,
 }) => {
   await legal(page);
   const header = page.locator("header");
   await header.getByRole("link", { name: "Versiones registradas", exact: true }).click();
-  await header
-    .locator(".connected-section-tabs")
-    .getByRole("link", { name: "Borrador EIPD guardado", exact: true })
-    .click();
   await expect(
-    main(page).getByText("No hay un borrador EIPD guardado en esta evaluación.", { exact: true })
-  ).toBeVisible();
+    header
+      .locator(".connected-section-tabs")
+      .getByRole("link", { name: "Borrador EIPD guardado", exact: true })
+  ).toHaveCount(0);
   await expect(
     main(page).getByRole("region", { name: "Borrador EIPD guardado para consulta", exact: true })
   ).toHaveCount(0);
+  await visit(
+    page,
+    `#/licitud/revisar?organizationId=${org}&treatmentId=${tid}&assessmentId=${aid}&step=1`
+  );
+  await expect(
+    main(page).getByText("Versiones del documento EIPD guardadas", { exact: true })
+  ).toBeVisible();
   expect(calls.filter((call) => call.method !== "GET")).toEqual([]);
   expect(errors).toEqual([]);
 });
