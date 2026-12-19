@@ -59,7 +59,7 @@ const pendingFields: Record<string, [string, string]> = {
   evidence: ["Evidencias", "Falta incorporar una evidencia con su referencia."],
   rat_context_snapshot: [
     "Alcance de la evaluación",
-    "No se pudo comprobar el alcance del RAT asociado a la evaluación.",
+    "No se pudo comprobar el alcance asociado a la evaluación.",
   ],
   child_adolescent_assessment: [
     "Documento de infancia",
@@ -72,9 +72,10 @@ const pendingReasons: Record<string, string> = {
   asociacion_ausente: "Falta asociar el documento de infancia a la evaluación.",
   asociacion_contexto_obsoleta: "La asociación corresponde a un alcance anterior de la evaluación.",
   asociacion_documento_obsoleta: "La asociación corresponde a un contenido anterior del documento.",
-  codigo_ajeno_al_alcance: "Hay una selección que no pertenece al alcance del RAT guardado.",
+  codigo_ajeno_al_alcance:
+    "Hay una selección que no pertenece al alcance guardado de la evaluación.",
   grupos_rat_incoherentes:
-    "Los grupos de edad declarados no coinciden con el alcance del RAT guardado.",
+    "Los grupos de edad declarados no coinciden con el alcance guardado de la evaluación.",
   cruce_sensible_edad_incoherente:
     "La declaración de datos sensibles no coincide con los grupos de edad seleccionados.",
   subgrupo_edad_incoherente:
@@ -554,8 +555,8 @@ export function ChildAdolescentEditor({
                   const message =
                     (issue.code === "codigo_ajeno_al_alcance"
                       ? issue.field === "data_category_codes"
-                        ? "Una categoría de datos seleccionada no pertenece al alcance del RAT guardado."
-                        : "Un grupo de titulares seleccionado no pertenece al alcance del RAT guardado."
+                        ? "Una categoría de datos seleccionada no pertenece al alcance guardado de la evaluación."
+                        : "Un grupo de titulares seleccionado no pertenece al alcance guardado de la evaluación."
                       : pendingReasons[issue.code]) ??
                     (ageMessage ? ageMessage + " " + age + "." : undefined) ??
                     field?.[1] ??

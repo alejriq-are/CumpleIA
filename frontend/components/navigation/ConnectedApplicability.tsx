@@ -408,9 +408,9 @@ export function ConnectedApplicability({
         </fieldset>
       ))}
       <p>
-        Contrasta infancia con el alcance del RAT. La presencia de menores no determina por sí sola
-        la necesidad de una EIPD. Cambiar esta determinación conserva documentos y revisiones
-        previos.
+        Contrasta infancia con el alcance de la evaluación. La presencia de menores no determina por
+        sí sola la necesidad de una EIPD. Cambiar esta determinación conserva documentos y
+        revisiones previos.
       </p>
       {dirty && (
         <p className="rounded bg-amber-50 p-3">

@@ -474,7 +474,7 @@ export function LegalAssessmentEditor({
                             respuesta_no_aplicable:
                               "Revisar la respuesta conservada: este campo no aplica",
                             respuesta_revision: "Respuesta que requiere revisión",
-                            finalidad_distinta: "La finalidad difiere del alcance del RAT",
+                            finalidad_distinta: "La finalidad difiere del alcance de la evaluación",
                             medida_incompleta: "Completa la medida y el impacto que mitiga",
                             decision_revision: "La conclusión requiere revisión",
                             pregunta_omitida: "Falta responder",
