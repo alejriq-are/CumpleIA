@@ -5993,9 +5993,7 @@ test("alcance mixto: ida y vuelta al RAT, comparación explícita y borradores c
   await main(page)
     .getByLabel("Fundamento sobre EIPD", { exact: true })
     .fill("PRUEBA fundamento pendiente");
-  await main(page)
-    .getByRole("button", { name: "Revisar o actualizar el alcance de la evaluación" })
-    .click();
+  await section(page, "Alcance de la evaluación");
   const scope = main(page).getByRole("region", { name: "Revisar alcance asociado" });
   await scope.getByRole("button", { name: "Revisar titulares y edades en el RAT" }).click();
   await expect(page).toHaveURL(/rat\/titulares/);
@@ -6059,9 +6057,7 @@ test("alcance mixto: ida y vuelta al RAT, comparación explícita y borradores c
 test("alcance mixto: conflicto conserva propuesta y motivo sin guardar", async ({ page }) => {
   mode = "scope-conflict";
   await legal(page);
-  await main(page)
-    .getByRole("button", { name: "Revisar o actualizar el alcance de la evaluación" })
-    .click();
+  await section(page, "Alcance de la evaluación");
   const scope = main(page).getByRole("region", { name: "Revisar alcance asociado" });
   await scope.getByRole("button", { name: "Consultar RAT actual para revisar alcance" }).click();
   await scope.getByLabel(/Hijos de clientes/).check();
