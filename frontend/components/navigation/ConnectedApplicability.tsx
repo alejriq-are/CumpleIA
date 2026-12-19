@@ -6,6 +6,8 @@ import { useWorkState, type WorkReporter } from "@/components/navigation/work-un
 import { useEffect, useId, useRef, useState } from "react";
 import { navigationApi, type Applicability, type Determination } from "@/lib/api/navigation";
 import { ApiError } from "@/lib/api/client";
+import { licitudApi } from "@/lib/api/licitud";
+import { minorsSignals, type MinorsSignals } from "@/lib/licitud/minors";
 import { sessionToken } from "@/components/licitud/LicitudWorkspace";
 import { requiresSignIn } from "@/lib/auth/session";
 import { SessionRecovery } from "./SessionRecovery";
@@ -30,6 +32,63 @@ function determinationEffect(access: string, state: Determination["state"]) {
   if (state === "informacion_insuficiente")
     return `Al guardar, ${access} queda bloqueada hasta contar con la información necesaria.`;
   return `Al guardar, ${access} queda bloqueada hasta que decidas.`;
+}
+// Señales del alcance guardado para infancia y adolescencia (art. 16 quáter). Orientan, no deciden:
+// la determinación la registra una persona con su fundamento.
+function InfanciaSignals({
+  signals,
+  state,
+  disabled,
+  onSuggest,
+}: {
+  signals: MinorsSignals;
+  state: Determination["state"];
+  disabled: boolean;
+  onSuggest: () => void;
+}) {
+  const { children, adolescents, sensitive } = signals;
+  if (!children && !adolescents) return null;
+  return (
+    <div
+      role="note"
+      aria-label="Señales del alcance para infancia y adolescencia"
+      className="space-y-2 rounded border border-amber-300 bg-amber-50 p-3 text-sm"
+    >
+      <p className="font-semibold">Señales del alcance guardado</p>
+      {children && (
+        <p>
+          El alcance incluye niños y niñas (menores de 14 años): todos sus datos, sensibles o no,
+          requieren consentimiento de padres o representantes, salvo que la ley lo autorice
+          expresamente (art. 16 quáter). Esta señal sugiere que infancia y adolescencia corresponde.
+        </p>
+      )}
+      {adolescents && sensitive && (
+        <p>
+          Posible: el alcance incluye adolescentes y datos sensibles. Los datos sensibles de
+          adolescentes de 14 y 15 años requieren consentimiento de padres o representantes. Revisa
+          las edades en las notas de titulares del RAT antes de decidir.
+        </p>
+      )}
+      {adolescents && !sensitive && (
+        <p>
+          El alcance incluye adolescentes sin datos sensibles: se tratan con las reglas de los
+          adultos, así que esta señal no sugiere por sí sola que infancia y adolescencia
+          corresponda.
+        </p>
+      )}
+      <p>Es una señal, no una conclusión: la determinación y su fundamento los registras tú.</p>
+      {children && (
+        <button
+          type="button"
+          disabled={disabled || state === "corresponde"}
+          className="rounded border border-amber-600 bg-white px-3 py-2 font-semibold text-amber-900 disabled:opacity-50"
+          onClick={onSuggest}
+        >
+          Usar la sugerencia: «Corresponde»
+        </button>
+      )}
+    </div>
+  );
 }
 export function ConnectedApplicability({
   organizationId,
@@ -70,6 +129,7 @@ export function ConnectedApplicability({
   const [notice, setNotice] = useState("");
   const [queryNotice, setQueryNotice] = useState("");
   const [conflict, setConflict] = useState(false);
+  const [signals, setSignals] = useState<MinorsSignals | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [fiction, setFiction, fictionShared] = useFictionDeclaration();
@@ -146,6 +206,25 @@ export function ConnectedApplicability({
     refreshVersion,
     manualVersion,
   ]);
+  // Las señales vienen del alcance guardado en la evaluación; si no se pueden leer, no se muestran.
+  useEffect(() => {
+    let active = true;
+    setSignals(null);
+    (async () => {
+      try {
+        const row = await licitudApi.get(
+          { token: await token(), organizationId, treatmentId },
+          assessmentId
+        );
+        if (active && row.id === assessmentId) setSignals(minorsSignals(row.rat_context_snapshot));
+      } catch {
+        if (active) setSignals(null);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [organizationId, treatmentId, assessmentId, token, refreshVersion]);
   async function save(): Promise<boolean> {
     if (!saved) return false;
     setBusy(true);
@@ -306,6 +385,18 @@ export function ConnectedApplicability({
               </label>
             ))}
           </div>
+          {label === "infancia y adolescencia" && signals && (
+            <InfanciaSignals
+              signals={signals}
+              state={value.state}
+              disabled={readOnly || saved?.editable === false || busy || loading || !saved}
+              onSuggest={() => {
+                set({ ...value, state: "corresponde" });
+                setNotice("");
+                setQueryNotice("");
+              }}
+            />
+          )}
           <label className="block">
             Fundamento sobre {label}
             <textarea
