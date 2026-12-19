@@ -552,12 +552,12 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                     { id: "catalogo", label: connectedDestinations.licitud.catalogo },
                     ...(location.assessmentId
                       ? [
+                          { id: "alcance", label: connectedDestinations.licitud.alcance },
+                          { id: "base", label: connectedDestinations.licitud.base },
                           {
                             id: "aplicabilidad",
                             label: connectedDestinations.licitud.aplicabilidad,
                           },
-                          { id: "alcance", label: connectedDestinations.licitud.alcance },
-                          { id: "base", label: connectedDestinations.licitud.base },
                           { id: "anexos", label: connectedDestinations.licitud.anexos },
                         ]
                       : []),

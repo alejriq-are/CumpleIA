@@ -215,7 +215,7 @@ export function AssessmentScopeReview({
       <p>
         Guardar el RAT no incorpora automáticamente sus cambios aquí. Compara y actualiza
         expresamente este alcance antes de revisar las determinaciones. Si necesitas evaluar otra
-        finalidad, crea otra evaluación desde Evaluaciones y creación de borrador.
+        finalidad, crea otra evaluación desde Actividad y evaluaciones.
       </p>
       {onEditRat && (
         <div className="flex flex-wrap gap-2">

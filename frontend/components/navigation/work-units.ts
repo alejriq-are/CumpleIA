@@ -39,7 +39,7 @@ export const assessmentUnits: Record<
 export function pendingActionText(unit: WorkUnit): string {
   const id = unit.id;
   if (id.startsWith("create:"))
-    return "Para resolverlo: pulsa «Crear borrador» en Evaluaciones y creación de borrador. Si no quieres crearla, usa «Descartar todos los pendientes»: «Cancelar creación» no borra los campos.";
+    return "Para resolverlo: pulsa «Crear borrador» en Actividad y evaluaciones. Si no quieres crearla, usa «Descartar todos los pendientes»: «Cancelar creación» no borra los campos.";
   const kind = id.slice(id.lastIndexOf(":") + 1);
   const failed = unit.state.status === "error";
   const bar = (where: string) =>

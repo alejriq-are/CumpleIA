@@ -172,7 +172,7 @@ export function LiaForm({
               <>
                 {" "}
                 <button type="button" className="text-blue-800 underline" onClick={onViewScope}>
-                  Ver o corregir en Alcance del RAT
+                  Ver o corregir en Alcance de la evaluación
                 </button>
               </>
             )}

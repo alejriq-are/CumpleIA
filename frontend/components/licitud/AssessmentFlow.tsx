@@ -412,7 +412,7 @@ export function AssessmentFlow({
         >
           {(
             [
-              ["alcance", "1. Alcance del RAT"],
+              ["alcance", "1. Alcance de la evaluación"],
               ["base", "2. Base y fundamento"],
               ...(childRelevant ? [["infancia", "3. Infancia"]] : []),
             ] as ["alcance" | "base" | "infancia", string][]
@@ -453,7 +453,7 @@ export function AssessmentFlow({
         </nav>
         <div hidden={section !== "alcance"}>
           <section aria-label="Alcance RAT asociado" className="space-y-2 rounded border p-4">
-            <h2 className="font-semibold">1. Alcance del RAT · solo lectura</h2>
+            <h2 className="font-semibold">1. Alcance de la evaluación · solo lectura</h2>
             <ul className="list-disc space-y-1 pl-5">
               <li>Finalidad: {row?.purpose_snapshot ?? "Pendiente de carga"}</li>
               <li>

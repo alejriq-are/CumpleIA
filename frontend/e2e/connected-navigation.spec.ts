@@ -813,7 +813,7 @@ test("Resumen de la evaluación muestra lo guardado, el siguiente paso y Próxim
     main(page).getByRole("heading", { name: "Resumen de la evaluación", exact: true })
   ).toBeVisible();
   const next = main(page).getByRole("region", { name: "Siguiente paso recomendado" });
-  await expect(next).toContainText("Determinar aplicabilidad");
+  await expect(next).toContainText("Completar Base y fundamento");
   const stages = main(page).getByRole("region", { name: "Etapas de la evaluación" });
   await expect(stages.getByText("Próximamente", { exact: true })).toBeVisible();
   await expect(
@@ -2001,7 +2001,7 @@ test("barra Anterior y Siguiente recorre las secciones y la guía explica la act
     "La ayuda de esta sección estará disponible próximamente."
   );
   await bar.getByRole("button", { name: /^Siguiente: / }).click();
-  await expect(page.getByTestId("connected-destination")).toContainText("Determinar aplicabilidad");
+  await expect(page.getByTestId("connected-destination")).toContainText("Alcance de la evaluación");
   await expect(bar).toContainText("Sección 2 de");
   await bar.getByRole("button", { name: /^Anterior: / }).click();
   await expect(page.getByTestId("connected-destination")).toContainText("Resumen de la evaluación");
@@ -2017,8 +2017,31 @@ test("el Siguiente del Resumen no apunta a sí mismo aunque la URL arrastre un p
   const bar = page.getByTestId("step-bar");
   await expect(bar).toContainText("Sección 1 de");
   await expect(bar.getByRole("button", { name: /^Siguiente: / })).toHaveText(
-    "Siguiente: Determinar aplicabilidad"
+    "Siguiente: Alcance de la evaluación"
   );
+  expect(errors).toEqual([]);
+});
+test("el orden de la evaluación es alcance, base y fundamento, y recién después determinar aplicabilidad", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legalEntry(page);
+  await section(page, "Resumen de la evaluación");
+  const bar = page.getByTestId("step-bar");
+  const destination = page.getByTestId("connected-destination");
+  for (const [next, after] of [
+    ["Alcance de la evaluación", "Base y fundamento"],
+    ["Base y fundamento", "Determinar aplicabilidad"],
+    ["Determinar aplicabilidad", "Anexos de respaldo"],
+  ]) {
+    await bar.getByRole("button", { name: /^Siguiente: / }).click();
+    await expect(destination).toContainText(next);
+    await expect(bar.getByRole("button", { name: /^Siguiente: / })).toHaveText(
+      `Siguiente: ${after}`
+    );
+  }
+  // La primera pestaña de Preparar nombra la actividad y las evaluaciones, no solo el borrador.
+  await expect(page.getByText("Evaluaciones y creación de borrador")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 test("2c-2b «Ver última versión registrada» abre un panel de solo lectura desde el formulario", async ({
@@ -2285,7 +2308,7 @@ test("con cambios sin guardar se puede continuar sin guardar y se conservan", as
 test("fuera de la secuencia, la barra ofrece un Siguiente con destino", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await legalEntry(page);
-  await section(page, "Evaluaciones y creación de borrador");
+  await section(page, "Actividad y evaluaciones");
   const bar = page.getByTestId("step-bar");
   await expect(bar.getByRole("button", { name: "Anterior", exact: true })).toBeDisabled();
   await bar.getByRole("button", { name: /^Siguiente: Resumen/ }).click();
@@ -2341,7 +2364,7 @@ test("barra de secciones a 1440px no recorta ninguna entrada", async ({ page }) 
   expect(overflow).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);
 });
-test("abrir una evaluación entra en el Resumen y no en Determinar aplicabilidad", async ({
+test("abrir una evaluación entra en el Resumen y su siguiente paso es Base y fundamento", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -2353,9 +2376,10 @@ test("abrir una evaluación entra en el Resumen y no en Determinar aplicabilidad
     main(page).getByRole("heading", { name: "Determinar aplicabilidad", exact: true })
   ).not.toBeVisible();
   await main(page).getByTestId("summary-next").click();
+  await expect(main(page).getByRole("textbox", { name: "Fundamento", exact: true })).toBeVisible();
   await expect(
     main(page).getByRole("heading", { name: "Determinar aplicabilidad", exact: true })
-  ).toBeVisible();
+  ).not.toBeVisible();
   expect(errors).toEqual([]);
 });
 test("la tarjeta activa de cada documento se lee con contraste suficiente", async ({ page }) => {
@@ -3794,7 +3818,7 @@ test("7A escritorio: la etapa se elige con teclado y sus secciones quedan en la 
   await page.keyboard.press("Enter");
   await expect(prepare).toHaveAttribute("aria-current", "page");
   await expect(
-    row.getByRole("link", { name: "Evaluaciones y creación de borrador", exact: true })
+    row.getByRole("link", { name: "Actividad y evaluaciones", exact: true })
   ).toHaveAttribute("aria-current", "page");
   await expect(main(page)).toBeFocused();
   const eipd = stageTab(page, "Completar EIPD");
@@ -5345,7 +5369,7 @@ test("9B recupera la creación de evaluación en su panel original sin crear otr
   page,
 }) => {
   await legal(page);
-  await section(page, "Evaluaciones y creación de borrador");
+  await section(page, "Actividad y evaluaciones");
   await page
     .locator("[data-work-pane]:visible")
     .getByLabel("Tratamiento del RAT", { exact: true })
@@ -5543,7 +5567,7 @@ test("12A historial realiza una sola validación por destino restaurado", async 
   await main(page)
     .getByRole("textbox", { name: "Fundamento", exact: true })
     .fill("[FICTICIA] Historial 12A");
-  await section(page, "Alcance del RAT");
+  await section(page, "Alcance de la evaluación");
   calls.length = 0;
   await page.goBack();
   await expect(main(page).getByRole("textbox", { name: "Fundamento", exact: true })).toHaveValue(
@@ -5908,7 +5932,7 @@ test("alcance mixto: ida y vuelta al RAT, comparación explícita y borradores c
     .getByLabel("Fundamento sobre EIPD", { exact: true })
     .fill("PRUEBA fundamento pendiente");
   await main(page)
-    .getByRole("button", { name: "Revisar o actualizar alcance del RAT asociado" })
+    .getByRole("button", { name: "Revisar o actualizar el alcance de la evaluación" })
     .click();
   const scope = main(page).getByRole("region", { name: "Revisar alcance asociado" });
   await scope.getByRole("button", { name: "Revisar titulares y edades en el RAT" }).click();
@@ -5974,7 +5998,7 @@ test("alcance mixto: conflicto conserva propuesta y motivo sin guardar", async (
   mode = "scope-conflict";
   await legal(page);
   await main(page)
-    .getByRole("button", { name: "Revisar o actualizar alcance del RAT asociado" })
+    .getByRole("button", { name: "Revisar o actualizar el alcance de la evaluación" })
     .click();
   const scope = main(page).getByRole("region", { name: "Revisar alcance asociado" });
   await scope.getByRole("button", { name: "Consultar RAT actual para revisar alcance" }).click();
@@ -6137,7 +6161,7 @@ test("desde una etapa bloqueada, volver a Preparar o al Resumen funciona al prim
   await legal(page);
   const panel = main(page).getByTestId("availability-panel");
   // Estando en la primera sección de «Preparar», su pestaña apunta a la ubicación actual.
-  await section(page, "Evaluaciones y creación de borrador");
+  await section(page, "Actividad y evaluaciones");
   await stageTab(page, "Completar EIPD · Bloqueada").click();
   await expect(panel).toBeVisible();
   await stageTab(page, "Preparar").click();

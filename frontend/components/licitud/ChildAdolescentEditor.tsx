@@ -58,7 +58,7 @@ const pendingFields: Record<string, [string, string]> = {
   ],
   evidence: ["Evidencias", "Falta incorporar una evidencia con su referencia."],
   rat_context_snapshot: [
-    "Alcance del RAT",
+    "Alcance de la evaluación",
     "No se pudo comprobar el alcance del RAT asociado a la evaluación.",
   ],
   child_adolescent_assessment: [
@@ -657,7 +657,7 @@ export function ChildAdolescentEditor({
                                     onClick={() => onOpenAssessmentSection(destination)}
                                   >
                                     {destination === "alcance"
-                                      ? "Ir a Alcance del RAT"
+                                      ? "Ir a Alcance de la evaluación"
                                       : "Ir a Base y fundamento"}
                                   </button>
                                 ) : (

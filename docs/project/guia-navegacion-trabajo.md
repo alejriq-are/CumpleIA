@@ -18,8 +18,8 @@ El **Menú** cambia de módulo. **Secciones** muestra los destinos del módulo c
 | Encontrar cambios sin guardar | Ver pendientes (N) | Lista unidades de trabajo y permite volver a su destino/contexto. Los siete pasos EIPD cuentan como una unidad. | Abrir el listado o un pendiente no guarda. |
 | Responder el cuestionario | Autodiagnóstico → Cuestionario | Presenta las 50 preguntas reales distribuidas por secciones. N/A es una respuesta válida. | Las respuestas pendientes al navegar dentro de esta visita; usar su guardado para persistirlas. |
 | Mantener una actividad RAT | Inventario de tratamientos → actividad → Información general y demás secciones | Edita el registro del inventario. | Guardar persiste el registro; no sustituye automáticamente el alcance ya asociado a una evaluación. |
-| Abrir o crear una evaluación | Bases de licitud → Preparar → Evaluaciones y creación de borrador | Abrir una guardada cambia el trabajo seleccionado. Crear borrador registra una evaluación nueva. | Cancelar creación conserva los campos de preparación durante la visita; no crea la evaluación. |
-| Determinar EIPD e infancia | Bases de licitud → Preparar → Determinar aplicabilidad | Guarda las dos determinaciones y sus fundamentos en una revisión de aplicabilidad. | Antecedentes anteriores y borradores; cada tema se determina por separado aunque el guardado sea conjunto. |
+| Abrir o crear una evaluación | Bases de licitud → Preparar → Actividad y evaluaciones | Abrir una guardada cambia el trabajo seleccionado. Crear borrador registra una evaluación nueva. | Cancelar creación conserva los campos de preparación durante la visita; no crea la evaluación. |
+| Determinar EIPD e infancia | Bases de licitud → Preparar → Determinar aplicabilidad (después de Alcance de la evaluación y Base y fundamento) | Guarda las dos determinaciones y sus fundamentos en una revisión de aplicabilidad. | Antecedentes anteriores y borradores; cada tema se determina por separado aunque el guardado sea conjunto. |
 | Consultar aplicabilidad reciente | Consultar última determinación guardada | Lee el servidor, actualiza accesos y compara con las ediciones pendientes. No guarda, no recarga el RAT ni sincroniza ventanas. | El borrador pendiente; con formulario limpio puede cargar lo consultado. |
 | Completar la EIPD general | Bases de licitud → Completar EIPD | Abre el editor cuando corresponde según la determinación guardada asociada y los controles del servidor. | Un solo documento compartido entre sus siete pasos. |
 | Completar infancia | Bases de licitud → Infancia y adolescencia → Completar infancia y adolescencia | Edita los antecedentes de infancia cuando la determinación guardada lo permite. | Su contenido guardado es distinto de una versión documental histórica registrada. |
@@ -108,7 +108,7 @@ Los siguientes fragmentos van después de `/dashboard/trabajo`; conservan los pa
 | Panel principal | `#/panel/resumen` |
 | Cuestionario / resultado | `#/diagnostico/cuestionario` / `#/diagnostico/resultados` |
 | Inventario | `#/rat/catalogo` |
-| Evaluaciones y creación de borrador | `#/licitud/catalogo` |
+| Actividad y evaluaciones | `#/licitud/catalogo` |
 | Determinar aplicabilidad | `#/licitud/aplicabilidad` |
 | Alcance / base y fundamento | `#/licitud/alcance` / `#/licitud/base` |
 | Editor EIPD | `#/licitud/eipd` con `step=0` a `step=6` en sus parámetros |

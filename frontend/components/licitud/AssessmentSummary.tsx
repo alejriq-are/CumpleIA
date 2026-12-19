@@ -95,20 +95,8 @@ export function AssessmentSummary({
   const hasJustification = !!row?.justification?.trim();
   const preparation: Row[] = [
     {
-      id: "aplicabilidad",
-      label: "Determinar aplicabilidad",
-      state: determined(applicability)
-        ? "Determinación guardada"
-        : applicability && applicability.revision > 0
-          ? "Por revisar · alcance modificado"
-          : "Sin guardar",
-      tone: determined(applicability) ? "ok" : "warn",
-      done: determined(applicability),
-      open: onDetermine,
-    },
-    {
       id: "alcance",
-      label: "Alcance del RAT",
+      label: "Alcance de la evaluación",
       state: "Solo lectura",
       tone: "",
       done: true,
@@ -127,6 +115,18 @@ export function AssessmentSummary({
       tone: !row ? "" : hasBasis && hasJustification ? "ok" : "warn",
       done: hasBasis && hasJustification,
       open: () => onOpen("base"),
+    },
+    {
+      id: "aplicabilidad",
+      label: "Determinar aplicabilidad",
+      state: determined(applicability)
+        ? "Determinación guardada"
+        : applicability && applicability.revision > 0
+          ? "Por revisar · alcance modificado"
+          : "Sin guardar",
+      tone: determined(applicability) ? "ok" : "warn",
+      done: determined(applicability),
+      open: onDetermine,
     },
     {
       id: "anexos",
@@ -171,20 +171,20 @@ export function AssessmentSummary({
         action: "Ir a Base y fundamento",
         run: () => onOpen("base"),
       }
-    : !determined(applicability)
+    : !hasBasis || !hasJustification
       ? {
-          title: "Determinar aplicabilidad",
-          detail:
-            "Indica si corresponde una EIPD y el análisis de infancia y adolescencia. Al guardar se habilitan o se bloquean esas secciones.",
-          action: "Ir a Determinar aplicabilidad",
-          run: onDetermine,
+          title: "Completar Base y fundamento",
+          detail: "Elige la base de licitud y explica en qué se apoya.",
+          action: "Ir a Base y fundamento",
+          run: () => onOpen("base"),
         }
-      : !hasBasis || !hasJustification
+      : !determined(applicability)
         ? {
-            title: "Completar Base y fundamento",
-            detail: "Elige la base de licitud y explica en qué se apoya.",
-            action: "Ir a Base y fundamento",
-            run: () => onOpen("base"),
+            title: "Determinar aplicabilidad",
+            detail:
+              "Con la base y el fundamento ya definidos, indica si corresponde una EIPD y el análisis de infancia y adolescencia. Al guardar se habilitan o se bloquean esas secciones.",
+            action: "Ir a Determinar aplicabilidad",
+            run: onDetermine,
           }
         : scope.eipd
           ? {
