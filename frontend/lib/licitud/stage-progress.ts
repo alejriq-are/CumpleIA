@@ -11,11 +11,12 @@ export function isDetermined(applicability: Applicability | null | undefined) {
 export function preparationProgress(input: {
   applicability: Applicability | null | undefined;
   row: Assessment | null;
-  annexCount: number | null;
+  annexCount?: number | null;
 }): StageProgress {
-  const { applicability, row, annexCount } = input;
+  const { applicability, row } = input;
   const basis = !!row?.legal_basis && !!row?.justification?.trim();
   // «Alcance de la evaluación» es de solo lectura y siempre cuenta como consultado.
-  const done = [isDetermined(applicability), true, basis, !!annexCount].filter(Boolean).length;
-  return { done, total: 4 };
+  // Los anexos de respaldo son opcionales: no entran en el avance (pueden no existir).
+  const done = [isDetermined(applicability), true, basis].filter(Boolean).length;
+  return { done, total: 3 };
 }
