@@ -2382,6 +2382,68 @@ test("abrir una evaluación entra en el Resumen y su siguiente paso es Base y fu
   ).not.toBeVisible();
   expect(errors).toEqual([]);
 });
+function withScope(subject: object, sensitive: boolean) {
+  records[aid].rat_context_snapshot = {
+    ...detail,
+    data_categories: [{ ...detail.data_categories[0], is_sensitive: sensitive }],
+    data_subjects: [{ ...detail.data_subjects[0], ...subject }],
+  };
+}
+const signalsNote = (page: Page) =>
+  main(page).getByRole("note", { name: "Señales del alcance para infancia y adolescencia" });
+test("señales de infancia: niños y niñas sugieren «Corresponde» sin decidir por la persona", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  withScope({ includes_children: true, includes_adolescents: false }, false);
+  await legal(page);
+  const note = signalsNote(page);
+  await expect(note).toContainText("menores de 14 años");
+  await expect(note).toContainText("art. 16 quáter");
+  const group = main(page).getByRole("radiogroup", {
+    name: "¿Corresponde documentar infancia y adolescencia?",
+  });
+  await expect(
+    group.getByLabel(determinationText["corresponde"], { exact: true })
+  ).not.toBeChecked();
+  await note.getByRole("button", { name: "Usar la sugerencia: «Corresponde»" }).click();
+  await expect(group.getByLabel(determinationText["corresponde"], { exact: true })).toBeChecked();
+  // La sugerencia no escribe el fundamento ni guarda nada.
+  await expect(main(page).getByLabel("Fundamento sobre infancia y adolescencia")).toHaveValue("");
+  expect(calls.filter((c) => c.method !== "GET" && /applicab/i.test(c.path))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+test("señales de infancia: adolescentes con datos sensibles piden revisar las edades, sin sugerir", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  withScope({ includes_children: false, includes_adolescents: true }, true);
+  await legal(page);
+  const note = signalsNote(page);
+  await expect(note).toContainText("14 y 15 años");
+  await expect(note).toContainText("consentimiento de padres o representantes");
+  await expect(note.getByRole("button")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+test("señales de infancia: adolescentes sin datos sensibles se tratan con reglas de adultos", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  withScope({ includes_children: false, includes_adolescents: true }, false);
+  await legal(page);
+  const note = signalsNote(page);
+  await expect(note).toContainText("reglas de los adultos");
+  await expect(note).not.toContainText("14 y 15 años");
+  await expect(note.getByRole("button")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+test("señales de infancia: sin menores en el alcance no hay señales", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  withScope({ includes_children: false, includes_adolescents: false }, true);
+  await legal(page);
+  await expect(signalsNote(page)).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
 test("la tarjeta activa de cada documento se lee con contraste suficiente", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await legal(page);
