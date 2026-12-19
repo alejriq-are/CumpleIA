@@ -328,19 +328,6 @@ export function ConnectedApplicability({
           anteriores se conservan.
         </p>
       )}
-      <div className="rounded border border-blue-200 bg-blue-50 p-4">
-        <p>
-          Si el tratamiento ahora incluye adultos y menores, revisa el RAT y el alcance asociado
-          antes de guardar esta determinación. Incorporar menores no determina por sí solo una EIPD.
-        </p>
-        <button
-          type="button"
-          className="mt-2 rounded border border-blue-400 bg-white px-3 py-2 font-semibold text-blue-800"
-          onClick={() => onOpen("alcance")}
-        >
-          Revisar o actualizar el alcance de la evaluación
-        </button>
-      </div>
       {(
         [
           ["EIPD", eipd, setEipd, "Completar EIPD"],
