@@ -590,7 +590,7 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                   ? [
                       {
                         label: connectedDestinations.licitud.revisar,
-                        items: savedDocumentSections.map((label, step) => ({
+                        items: savedDocumentSections.map(({ label, step }) => ({
                           id: "revisar",
                           label,
                           step,

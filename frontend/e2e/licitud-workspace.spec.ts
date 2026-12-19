@@ -295,12 +295,10 @@ test("crea borrador, abre y guarda LIA y recupera el historial sin activar EIPD"
   }
 
   await page.getByRole("tab", { name: "Versiones registradas", exact: true }).click();
+  // El borrador se consulta en Completar EIPD; esta pestaña solo muestra versiones registradas.
   await expect(
     page.getByRole("region", { name: "Borrador EIPD guardado para consulta", exact: true })
-  ).toBeVisible();
-  await expect(
-    page.getByRole("region", { name: "Borrador EIPD guardado para consulta", exact: true })
-  ).toContainText("Contenido guardado para seguir trabajando");
+  ).toHaveCount(0);
   if (integrated) {
     await page.getByRole("tab", { name: "Completar datos", exact: true }).click();
     await page.getByRole("button", { name: "4. Valorar riesgos", exact: true }).click();
@@ -352,16 +350,6 @@ test("crea borrador, abre y guarda LIA y recupera el historial sin activar EIPD"
       .click();
     expect((await download).suggestedFilename()).toBe("matriz-ensayo.txt");
     await page.getByRole("tab", { name: "Versiones registradas", exact: true }).click();
-    await page
-      .getByRole("region", { name: "Borrador EIPD guardado para consulta", exact: true })
-      .getByText("Consultar borrador EIPD guardado", { exact: true })
-      .click();
-    await page.getByText("Contenido del documento EIPD guardado", { exact: true }).first().click();
-    await expect(
-      page
-        .getByRole("table", { name: "Valoración cualitativa de R1", exact: true })
-        .getByText("Alto", { exact: true })
-    ).toBeVisible();
     await expect(
       page.getByRole("region", { name: "Alcance RAT guardado", exact: true })
     ).toBeVisible();
@@ -724,16 +712,7 @@ for (const mode of ["adultos", "infancia", "error"] as const) {
       await page.getByRole("tab", { name: "Versiones registradas", exact: true }).click();
       await expect(
         page.getByRole("region", { name: "Borrador EIPD guardado para consulta", exact: true })
-      ).toBeVisible();
-      await page
-        .getByRole("region", { name: "Borrador EIPD guardado para consulta", exact: true })
-        .getByText("Consultar borrador EIPD guardado", { exact: true })
-        .click();
-      await expect(
-        page.getByText("Las revisiones se registran sobre una versión documental registrada", {
-          exact: false,
-        })
-      ).toBeVisible();
+      ).toHaveCount(0);
       await expect(history).toBeHidden();
       await expect(
         page.getByText("El registro de revisiones disponible abajo", { exact: false })
@@ -1339,7 +1318,7 @@ test("resumen de base y fundamento conserva lo guardado mientras se edita y se a
 });
 
 for (const width of [1280, 320]) {
-  test(`documentos guardados: versiones primero y borrador separado a ${width}px`, async ({
+  test(`documentos guardados: versiones primero y contexto guardado después a ${width}px`, async ({
     page,
   }) => {
     test.skip(integrated, "Recorrido de orden con respuestas ficticias");
@@ -1394,10 +1373,6 @@ for (const width of [1280, 320]) {
       name: "Versiones del documento EIPD",
       exact: true,
     });
-    const savedDraft = page.getByRole("region", {
-      name: "Borrador EIPD guardado para consulta",
-      exact: true,
-    });
     const context = page.getByRole("region", {
       name: "Evaluación de licitud guardada",
       exact: true,
@@ -1407,16 +1382,12 @@ for (const width of [1280, 320]) {
     ).toBeVisible();
     const options = versions.getByRole("button", { name: /^Consultar versión EIPD/ });
     await expect(options).toHaveText(["Consultar versión EIPD 5", "Consultar versión EIPD 1"]);
-    expect((await versions.boundingBox())!.y).toBeLessThan((await savedDraft.boundingBox())!.y);
-    expect((await savedDraft.boundingBox())!.y).toBeLessThan((await context.boundingBox())!.y);
+    expect((await versions.boundingBox())!.y).toBeLessThan((await context.boundingBox())!.y);
     await expect(
       versions.getByRole("region", { name: "Registrar versión EIPD", exact: true })
     ).toHaveCount(0);
-    expect(await savedDraft.locator("details[open]").count()).toBe(0);
     await expect(context).toBeVisible();
     await page.screenshot({ path: `/tmp/cumpleia-documents-order-${width}.png`, fullPage: true });
-    await savedDraft.getByText("Consultar borrador EIPD guardado", { exact: true }).click();
-    await expect(savedDraft.getByText("SIMULADA-ORDEN", { exact: true })).toBeVisible();
     const basis = page.getByRole("region", { name: "Evaluación de licitud guardada", exact: true });
     await basis.getByText("Consultar evaluación de licitud y LIA", { exact: true }).click();
     await expect(basis.getByText("Referencia EIPD", { exact: true })).toHaveCount(0);

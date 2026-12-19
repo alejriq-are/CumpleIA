@@ -108,7 +108,12 @@ export function AssessmentFlow({
   const tab = navigation?.location.tab ?? localTab;
   const section = navigation?.location.section ?? localSection;
   const savedDocumentStep =
-    navigation && tab === "revisar" && navigation.location.step <= 4 ? navigation.location.step : 0;
+    navigation &&
+    tab === "revisar" &&
+    navigation.location.step <= 4 &&
+    navigation.location.step !== 1
+      ? navigation.location.step
+      : 0;
   const eipdStep = navigation?.location.step ?? localStep;
   function setTab(value: FlowTab) {
     if (navigation) navigation.go({ ...navigation.location, tab: value });
@@ -609,54 +614,6 @@ export function AssessmentFlow({
             onPending={setVersionReviewDirty}
           />
         </div>
-        {row?.eipd_resolution_assessment && (
-          <section
-            className="space-y-3 rounded border p-4"
-            aria-label="Borrador EIPD guardado para consulta"
-            hidden={!!navigation && savedDocumentStep !== 1}
-          >
-            <h3 className="text-lg font-semibold">
-              Borrador EIPD guardado · evaluación n.º {row.version}
-            </h3>
-            <p>
-              Contenido guardado para seguir trabajando. Sus cambios posteriores no modifican las
-              versiones registradas.
-            </p>
-            <details open={navigation ? true : undefined}>
-              <summary className={documentDisclosureClass}>
-                Consultar borrador EIPD guardado
-              </summary>
-              <p className="my-3">
-                Consulta de solo lectura. Para modificarlo, abre Completar EIPD. Las revisiones se
-                registran sobre una versión documental registrada, no sobre este borrador.
-              </p>
-              <dl className="space-y-3">
-                <div>
-                  <dt className="bg-blue-100 p-2 font-semibold text-blue-950">Referencia EIPD</dt>
-                  <dd className="bg-white p-3">
-                    {String(row.eipd_resolution_assessment.document_reference ?? "Sin referencia")}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="bg-blue-100 p-2 font-semibold text-blue-950">
-                    {documentLabels.edition}
-                  </dt>
-                  <dd className="bg-white p-3">
-                    {String(
-                      row.eipd_resolution_assessment.document_version ?? "Sin nombre de edición"
-                    )}
-                  </dd>
-                </div>
-              </dl>
-              <EipdDocumentView
-                value={row.eipd_resolution_assessment}
-                valuation={support?.risk_evaluation}
-                annexes={support?.annexes}
-              />
-            </details>
-          </section>
-        )}
-
         {row && (
           <>
             <section
@@ -664,7 +621,7 @@ export function AssessmentFlow({
               aria-label="Alcance RAT guardado"
               className="space-y-3 rounded border p-4"
             >
-              <h3 className="text-lg font-semibold">Alcance RAT asociado guardado</h3>
+              <h3 className="text-lg font-semibold">Alcance guardado de la evaluación</h3>
               <details open={navigation ? true : undefined}>
                 <summary className={documentDisclosureClass}>Consultar alcance RAT</summary>
                 <DossierDocumentView
@@ -726,9 +683,6 @@ export function AssessmentFlow({
             Elige una resolución y lee su contenido. Revisar deja una observación; decidir por la
             organización requiere facultad vigente. Ninguna acción edita el original.
           </p>
-        )}
-        {savedDocumentStep === 1 && !row?.eipd_resolution_assessment && (
-          <p>No hay un borrador EIPD guardado en esta evaluación.</p>
         )}
         {(savedDocumentStep === 2 || savedDocumentStep === 3) && !row && (
           <p>Los antecedentes guardados de esta evaluación no están disponibles.</p>

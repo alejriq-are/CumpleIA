@@ -40,12 +40,13 @@ export const connectedDestinations = {
   },
 } as const;
 
+// El paso 1 (antes «Borrador EIPD guardado») ya no existe: el borrador se ve en Completar EIPD.
+// Se conserva la numeración para no romper enlaces guardados.
 export const savedDocumentSections = [
-  "Versiones EIPD",
-  "Borrador EIPD guardado",
-  "Evaluación de licitud guardada",
-  "Alcance RAT asociado",
-  "Versiones de infancia y adolescencia",
+  { step: 0, label: "Versiones EIPD" },
+  { step: 2, label: "Evaluación de licitud guardada" },
+  { step: 3, label: "Alcance guardado de la evaluación" },
+  { step: 4, label: "Versiones de infancia y adolescencia" },
 ] as const;
 // Cada documento tiene su propia entrada; los otros pasos son consultas de solo lectura.
 export const savedDocumentSteps = { eipd: 0, base: 2, infancia: 4 } as const;
@@ -65,7 +66,10 @@ export function connectedDestinationLabel(
   if (location.module === "licitud" && location.section === "eipd")
     return eipdSections[location.step];
   if (location.module === "licitud" && location.section === "revisar" && location.step)
-    return savedDocumentSections[location.step] ?? connectedDestinations.licitud.revisar;
+    return (
+      savedDocumentSections.find((item) => item.step === location.step)?.label ??
+      connectedDestinations.licitud.revisar
+    );
   const destinations: Partial<Record<ModuleId, Readonly<Record<string, string>>>> =
     connectedDestinations;
   const label = destinations[location.module]?.[location.section];
