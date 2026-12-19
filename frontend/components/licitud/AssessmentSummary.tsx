@@ -20,6 +20,7 @@ type Row = {
   state: string;
   tone: Tone;
   done: boolean;
+  optional?: boolean;
   open: () => void;
 };
 
@@ -135,10 +136,11 @@ export function AssessmentSummary({
         annexCount === null
           ? "Cargando"
           : annexCount === 0
-            ? "Sin anexos registrados"
+            ? "Opcional · sin anexos registrados"
             : `${annexCount} registrado${annexCount === 1 ? "" : "s"}`,
       tone: annexCount ? "ok" : "",
       done: !!annexCount,
+      optional: true,
       open: () => onOpen("anexos"),
     },
   ];
@@ -162,7 +164,7 @@ export function AssessmentSummary({
       open: () => (scope.infancia ? onOpen("infancia") : onDetermine()),
     },
   ];
-  const prepared = preparationProgress({ applicability, row, annexCount }).done;
+  const { done: prepared, total: preparedTotal } = preparationProgress({ applicability, row });
   const next = hasUnsaved
     ? {
         title: "Guardar los cambios pendientes",
@@ -277,16 +279,17 @@ export function AssessmentSummary({
           <li className="space-y-1 rounded border p-3">
             <p className="font-semibold">1. Preparar</p>
             <p className="text-sm">
-              {prepared} de {preparation.length} secciones con datos guardados.
+              {prepared} de {preparedTotal} secciones con datos guardados. Los anexos son
+              opcionales.
             </p>
             <div
               role="img"
-              aria-label={`${prepared} de ${preparation.length} secciones de Preparar con datos guardados`}
+              aria-label={`${prepared} de ${preparedTotal} secciones de Preparar con datos guardados`}
               className="h-2 rounded bg-slate-200"
             >
               <div
                 className="h-2 rounded bg-blue-800"
-                style={{ width: `${(prepared / preparation.length) * 100}%` }}
+                style={{ width: `${(prepared / preparedTotal) * 100}%` }}
               />
             </div>
           </li>

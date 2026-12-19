@@ -864,8 +864,11 @@ test("4c-2 la pestaña Preparar muestra el mismo avance que el Resumen", async (
     return done;
   };
   const before = await read();
+  // Los anexos son opcionales: sin anexos el avance no queda incompleto por eso.
+  await expect(main(page)).toContainText("Opcional · sin anexos registrados");
+  await expect(summary).toContainText("Los anexos son opcionales.");
   await expect(stageTab(page, "Preparar")).toHaveAccessibleDescription(
-    `${before} de 4 secciones con datos guardados`
+    `${before} de 3 secciones con datos guardados`
   );
   await expect(stageTab(page, "Completar EIPD")).toHaveCount(0);
   await section(page, "Determinar aplicabilidad");
@@ -882,7 +885,7 @@ test("4c-3 el panel móvil marca la etapa actual y muestra el avance de Preparar
   await section(page, "Resumen de la evaluación");
   await page.getByRole("button", { name: "Secciones", exact: true }).click();
   const drawer = page.getByRole("dialog", { name: "Secciones del módulo", exact: true });
-  const progress = drawer.getByText(/^\d+ de 4 secciones con datos guardados$/);
+  const progress = drawer.getByText(/^\d+ de 3 secciones con datos guardados$/);
   await expect(progress).toHaveCount(1);
   const current = drawer.locator('[data-current-stage="true"]');
   await expect(current).toHaveCount(1);
@@ -894,7 +897,7 @@ test("4c-3 el panel móvil marca la etapa actual y muestra el avance de Preparar
   const [done] = (await progress.innerText()).split(" ").map(Number);
   await page.keyboard.press("Escape");
   await expect(main(page).getByRole("region", { name: "Etapas de la evaluación" })).toContainText(
-    `${done} de 4 secciones con datos guardados.`
+    `${done} de 3 secciones con datos guardados.`
   );
   await capture(page, "4c3-panel-movil.png");
   expect(errors).toEqual([]);

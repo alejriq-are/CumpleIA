@@ -169,19 +169,17 @@ export function AssessmentFlow({
   const [supportDirty, setSupportDirty] = useState(false);
   const [support, setSupport] = useState<Support | null>(null);
   const applicabilityForProgress = navigation?.applicability;
-  const annexTotal = support ? support.annexes.length : null;
   useEffect(() => {
     if (!onPreparation) return;
     onPreparation(
-      row && annexTotal !== null
+      row
         ? preparationProgress({
             applicability: applicabilityForProgress,
             row,
-            annexCount: annexTotal,
           })
         : null
     );
-  }, [onPreparation, row, annexTotal, applicabilityForProgress]);
+  }, [onPreparation, row, applicabilityForProgress]);
   const dirty = scopeDirty || legalDirty || childDirty || eipdDirty;
   const hasUnsaved =
     dirty ||
