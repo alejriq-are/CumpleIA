@@ -364,7 +364,7 @@ export function AssessmentFlow({
           <>
             <h2 className="text-xl font-semibold">Recorrido de esta evaluación</h2>
             <ol className="list-decimal space-y-2 pl-6">
-              <li>Revisa el alcance del RAT asociado a esta evaluación.</li>
+              <li>Revisa el alcance asociado a esta evaluación.</li>
               <li>Completa y guarda base, fundamento y los análisis que correspondan.</li>
               <li>Consulta la versión documental antes de emitir una revisión o decisión.</li>
               <li>Consulta el historial y descarga el paquete del expediente guardado.</li>
