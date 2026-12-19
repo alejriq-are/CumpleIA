@@ -35,14 +35,18 @@ export type AssessmentSummary = {
 export type Assessment = AssessmentSummary & {
   rat_context_hash?: string;
   rat_context_snapshot?: {
-    data_categories?: { category_code: string; category_name: string }[];
+    data_categories?: { category_code: string; category_name: string; is_sensitive?: boolean }[];
     data_subjects?: {
       category_code: string;
       category_name: string;
       includes_children?: boolean;
       includes_adolescents?: boolean;
     }[];
-    special_regimes?: { includes_children?: boolean; includes_adolescents?: boolean };
+    special_regimes?: {
+      includes_children?: boolean;
+      includes_adolescents?: boolean;
+      has_sensitive_data?: boolean;
+    };
     data_sources?: { source_type?: string; description?: string | null }[];
   };
   child_adolescent_assessment?: unknown;

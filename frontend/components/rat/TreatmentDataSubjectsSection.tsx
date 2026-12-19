@@ -197,6 +197,11 @@ export function TreatmentDataSubjectsSection({
             Grupo vulnerable
           </label>
         </div>
+        <p className="text-xs text-gray-500">
+          Niños y niñas son menores de 14 años; adolescentes, de 14 a 17. Si incluyes adolescentes
+          de 14 o 15 años, anota sus edades en las notas: sus datos sensibles requieren
+          consentimiento de padres o representantes.
+        </p>
 
         <label className="block text-sm font-medium text-gray-900">
           Notas sobre los titulares y edades (opcional)
