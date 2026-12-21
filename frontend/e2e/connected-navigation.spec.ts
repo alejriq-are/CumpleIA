@@ -37,6 +37,8 @@ const initialMembers = () => [
     email: "persona.prueba@example.test",
     full_name: "Persona de prueba",
     role: "owner",
+    job_title: "Gerenta general" as string | null,
+    area: "Dirección" as string | null,
     created_at: "2026-01-01T00:00:00Z",
   },
   {
@@ -44,6 +46,8 @@ const initialMembers = () => [
     email: "revisora.prueba@example.test",
     full_name: null as string | null,
     role: "editor",
+    job_title: null as string | null,
+    area: null as string | null,
     created_at: "2026-01-02T00:00:00Z",
   },
 ];
@@ -274,6 +278,23 @@ test.beforeEach(async ({ page }) => {
       return route.fulfill({ status: 204, headers });
     }
     if (pathname === "/organizations/members/events") return result(memberEvents);
+    if (pathname === "/organizations/members/directory")
+      return result(
+        members.map((m) => ({
+          profile_id: m.profile_id,
+          full_name: m.full_name,
+          role: m.role,
+          job_title: m.job_title,
+          area: m.area,
+        }))
+      );
+    if (pathname.startsWith("/organizations/members/") && pathname.endsWith("/details")) {
+      const who = members.find((m) => m.profile_id === pathname.split("/").slice(-2)[0]);
+      if (!who) return result({ detail: { code: "miembro_no_encontrado" } }, 404);
+      if ("job_title" in body) who.job_title = body.job_title || null;
+      if ("area" in body) who.area = body.area || null;
+      return result(who);
+    }
     if (pathname === "/organizations/members/functions")
       return mode === "functions-fail"
         ? result({ detail: "PRUEBA funciones no disponibles" }, 503)
@@ -1308,12 +1329,15 @@ for (const c of dutyCases) {
     await expect(waiting.getByTestId("duty-base")).toHaveCount(0);
   });
 }
-// Las funciones se administran en Mi organización → Personas y funciones: desde el Resumen del
+// Las funciones se administran en Mi organización → Personas y roles: desde el Resumen del
 // expediente se llega con el enlace «Administrar roles y funciones», que conserva el expediente.
 async function openFunctionsAdmin(page: Page) {
   await section(page, "Resumen de la evaluación");
   await main(page).getByRole("link", { name: "Administrar roles y funciones" }).click();
-  const block = main(page).getByRole("region", { name: "Funciones por expediente" });
+  const block = main(page).getByRole("region", {
+    name: "Facultades sobre los documentos",
+    exact: true,
+  });
   await expect(block.getByLabel("Evaluación")).not.toHaveValue("");
   return block.getByRole("region", { name: "Funciones de este expediente" });
 }
@@ -1381,7 +1405,7 @@ test("Funciones de este expediente: matriz vacía y otorgamiento a EIPD y Base e
     "«No disponible»: no se pudo consultar"
   );
   const row = matrix.getByRole("row").filter({ hasText: "revisora.prueba@example.test" });
-  await expect(row.getByRole("cell", { name: "Vigente" })).toHaveCount(6);
+  await expect(row.getByText("Vigente", { exact: true })).toHaveCount(6);
   const child = calls.filter(
     (c) => c.method === "POST" && /eipd-child\/v4\/review-authorities$/.test(c.path)
   );
@@ -1557,9 +1581,9 @@ test("Funciones de este expediente: la facultad de un Lector figura Inactiva y s
     .getByRole("row")
     .filter({ hasText: "revisora.prueba@example.test" });
   // Solo sustituye a «Vigente» (con o sin vencimiento); «Revocada» no cambia.
-  await expect(row.getByRole("cell", { name: "Inactiva rol Lector" })).toHaveCount(2);
-  await expect(row.getByRole("cell", { name: "Vigente" })).toHaveCount(0);
-  await expect(row.getByRole("cell", { name: "Revocada" })).toHaveCount(1);
+  await expect(row.getByText("Inactiva", { exact: true })).toHaveCount(2);
+  await expect(row.getByText("Vigente", { exact: true })).toHaveCount(0);
+  await expect(row.getByText("Revocada", { exact: true })).toHaveCount(1);
   await expect(region.getByTestId("functions-legend")).toContainText(
     "«Inactiva»: la función se conserva"
   );
@@ -1583,22 +1607,22 @@ test("Funciones de este expediente: cambiar un rol en Mi organización se reflej
       .getByTestId("functions-matrix")
       .getByRole("row")
       .filter({ hasText: "revisora.prueba@example.test" });
-  await expect(matrix().getByRole("cell", { name: "Vigente" })).toHaveCount(2);
+  await expect(matrix().getByText("Vigente", { exact: true })).toHaveCount(2);
   // Se baja a Lector en Mi organización y se vuelve a la pantalla que ya estaba abierta.
   await mod(page, "Mi organización");
-  await section(page, "Personas y funciones");
+  await section(page, "Personas y roles");
   const row = main(page)
-    .getByRole("region", { name: "Personas y funciones", exact: true })
+    .getByRole("region", { name: "Personas y roles", exact: true })
     .getByTestId("members-list")
-    .getByRole("listitem")
+    .locator("tbody")
     .nth(1);
   await row
     .getByRole("combobox", { name: "Rol de revisora.prueba@example.test" })
     .selectOption({ label: "Lector" });
   await expect(row.getByTestId("member-ok")).toBeVisible();
   await mod(page, "Bases de licitud");
-  await expect(matrix().getByRole("cell", { name: "Inactiva rol Lector" })).toHaveCount(2);
-  await expect(matrix().getByRole("cell", { name: "Vigente" })).toHaveCount(0);
+  await expect(matrix().getByText("Inactiva", { exact: true })).toHaveCount(2);
+  await expect(matrix().getByText("Vigente", { exact: true })).toHaveCount(0);
   // Al devolverle el rol de Editor, vuelve a Vigente.
   await mod(page, "Mi organización");
   await row
@@ -1606,7 +1630,7 @@ test("Funciones de este expediente: cambiar un rol en Mi organización se reflej
     .selectOption({ label: "Editor" });
   await expect(row.getByTestId("member-ok")).toContainText("ahora es Editor");
   await mod(page, "Bases de licitud");
-  await expect(matrix().getByRole("cell", { name: "Vigente" })).toHaveCount(2);
+  await expect(matrix().getByText("Vigente", { exact: true })).toHaveCount(2);
   expect(errors).toEqual([]);
 });
 test("Funciones de este expediente: una persona quitada se nombra y su facultad figura Inactiva", async ({
@@ -1667,7 +1691,7 @@ test("Funciones de este expediente: con un rol suficiente la facultad sigue Vige
     .getByTestId("functions-matrix")
     .getByRole("row")
     .filter({ hasText: "revisora.prueba@example.test" });
-  await expect(row.getByRole("cell", { name: "Vigente" })).toHaveCount(1);
+  await expect(row.getByText("Vigente", { exact: true })).toHaveCount(1);
   await expect(row.getByRole("cell", { name: /Inactiva/ })).toHaveCount(0);
 });
 test("una organización a la que ya no se pertenece ofrece ir a la propia, no reintentar", async ({
@@ -1688,7 +1712,7 @@ test("una organización a la que ya no se pertenece ofrece ir a la propia, no re
   await expect(page).toHaveURL(new RegExp(`organizationId=${org}`));
   expect(errors).toEqual([]);
 });
-test("Funciones de este expediente: el Resumen es de solo lectura y enlaza a Personas y funciones", async ({
+test("Funciones de este expediente: el Resumen es de solo lectura y enlaza a Personas y roles", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -1700,11 +1724,11 @@ test("Funciones de este expediente: el Resumen es de solo lectura y enlaza a Per
   await expect(region.getByRole("button", { name: "Registrar en los documentos" })).toHaveCount(0);
   await expect(region.getByRole("link", { name: "Administrar roles y funciones" })).toHaveAttribute(
     "href",
-    /#\/organizacion\/personas\?.*assessmentId=/
+    /#\/organizacion\/facultades\?.*assessmentId=/
   );
   expect(errors).toEqual([]);
 });
-test("Funciones por expediente: el registro muestra cada acto y la vista vuelve a la matriz", async ({
+test("Facultades sobre los documentos: el registro muestra cada acto y la vista vuelve a la matriz", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -1734,7 +1758,7 @@ test("Funciones por expediente: el registro muestra cada acto y la vista vuelve 
   await expect(region.getByTestId("functions-matrix")).toBeVisible();
   expect(errors).toEqual([]);
 });
-test("Funciones por expediente: se puede otorgar solo en los documentos marcados", async ({
+test("Facultades sobre los documentos: se puede otorgar solo en los documentos marcados", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -1782,11 +1806,9 @@ test("Funciones de este expediente muestra la decisión de Infancia con su propi
   await section(page, "Resumen de la evaluación");
   const region = main(page).getByRole("region", { name: "Funciones de este expediente" });
   const matrix = region.getByTestId("functions-matrix");
-  await expect(
-    matrix.getByRole("columnheader", { name: "Infancia y adolescencia · Decisión" })
-  ).toBeVisible();
+  await expect(matrix.getByRole("columnheader", { name: "Infancia y adolescencia" })).toBeVisible();
   const row = matrix.getByRole("row").filter({ hasText: "revisora.prueba@example.test" });
-  await expect(row.getByRole("cell", { name: "Vigente" })).toHaveCount(1);
+  await expect(row.locator('td[data-doc="infancia"]')).toContainText("Decisión: Vigente");
   await expect(region.getByTestId("functions-child-note")).toContainText("módulo de aceptación");
   expect(errors).toEqual([]);
 });
@@ -1819,7 +1841,7 @@ test("P1 Mi organización: dos pestañas y «Guardar cambios» al pie", async ({
     "aria-current",
     "page"
   );
-  await expect(tabs.getByRole("link", { name: "Personas y funciones" })).toBeVisible();
+  await expect(tabs.getByRole("link", { name: "Personas y roles" })).toBeVisible();
   await expect(main(page).getByTestId("members-list")).toBeHidden();
   // El botón de guardar vive en la barra del pie, no dentro del formulario.
   const bar = main(page).getByTestId("page-action-bar");
@@ -1828,7 +1850,7 @@ test("P1 Mi organización: dos pestañas y «Guardar cambios» al pie", async ({
   // Cambiar de pestaña no descarta lo escrito.
   const name = main(page).getByLabel("Nombre de la organización", { exact: true });
   await name.fill("[FICTICIA] Organización P1");
-  await tabs.getByRole("link", { name: "Personas y funciones" }).click();
+  await tabs.getByRole("link", { name: "Personas y roles" }).click();
   await expect(name).toBeHidden();
   await expect(main(page).getByTestId("members-list")).toBeVisible();
   await expect(bar.getByRole("button", { name: "Guardar cambios", exact: true })).toBeVisible();
@@ -1868,22 +1890,20 @@ test("Mi organización: un correo sin dominio completo se explica y no se envía
   expect(calls.filter((v) => v.method === "PATCH")).toHaveLength(1);
   expect(errors).toEqual([]);
 });
-test("Mi organización: el enlace directo abre la pestaña Personas y funciones", async ({
-  page,
-}) => {
+test("Mi organización: el enlace directo abre la pestaña Personas y roles", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.evaluate((hash) => {
     window.location.hash = hash;
   }, `#/organizacion/personas?organizationId=${org}`);
   const tabs = page.getByRole("navigation", { name: "Etapas del módulo" });
-  await expect(tabs.getByRole("link", { name: "Personas y funciones" })).toHaveAttribute(
+  await expect(tabs.getByRole("link", { name: "Personas y roles" })).toHaveAttribute(
     "aria-current",
     "page"
   );
   await expect(main(page).getByTestId("members-list")).toBeVisible();
   await expect(main(page).getByLabel("Nombre de la organización", { exact: true })).toBeHidden();
   await expect(page.getByTestId("connected-destination")).toHaveText(
-    "Mi organización › Personas y funciones"
+    "Mi organización › Personas y roles"
   );
   expect(errors).toEqual([]);
 });
@@ -1936,13 +1956,13 @@ test("Mi organización: ingresos en UF clasifican el tamaño y los datos nuevos 
 test("Mi organización lista las personas con su rol y marca a quien consulta", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await mod(page, "Mi organización");
-  await section(page, "Personas y funciones");
-  const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
+  await section(page, "Personas y roles");
+  const people = main(page).getByRole("region", { name: "Personas y roles", exact: true });
   const list = people.getByTestId("members-list");
-  await expect(list.getByRole("listitem")).toHaveCount(2);
-  await expect(list.getByRole("listitem").first()).toContainText("Persona de prueba (tú)");
-  await expect(list.getByRole("listitem").nth(1)).toContainText("revisora.prueba@example.test");
-  await expect(list.getByRole("listitem").nth(1)).toContainText("Editor");
+  await expect(list.locator("tbody")).toHaveCount(2);
+  await expect(list.locator("tbody").first()).toContainText("Persona de prueba (tú)");
+  await expect(list.locator("tbody").nth(1)).toContainText("revisora.prueba@example.test");
+  await expect(list.locator("tbody").nth(1)).toContainText("Editor");
   await expect(people).toContainText("el rol por sí solo no las incluye");
   expect(calls.filter((v) => v.path === "/organizations/members")[0].org).toBeTruthy();
   expect(calls.some((v) => v.method !== "GET")).toBe(false);
@@ -1952,13 +1972,13 @@ test("Mi organización resume las funciones de cada persona y abre el expediente
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await mod(page, "Mi organización");
-  await section(page, "Personas y funciones");
-  const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
+  await section(page, "Personas y roles");
+  const people = main(page).getByRole("region", { name: "Personas y roles", exact: true });
   const list = people.getByTestId("members-list");
   // Quien consulta no tiene funciones: el resumen lo dice sin inventar nada.
-  const own = list.getByRole("listitem").first().getByTestId("member-functions");
+  const own = list.locator("tbody").first().getByTestId("member-functions");
   await expect(own.locator("summary")).toHaveText("Funciones en expedientes · ninguna");
-  const row = list.getByRole("listitem").nth(1);
+  const row = list.locator("tbody").nth(1);
   const details = row.getByTestId("member-functions");
   await expect(details.locator("summary")).toHaveText(
     "Funciones en expedientes · 4 funciones vigentes en 2 expedientes"
@@ -2002,11 +2022,11 @@ test("Mi organización: un Lector ve sus funciones vigentes como Inactiva", asyn
   await page.setViewportSize({ width: 1280, height: 900 });
   members[1].role = "viewer";
   await mod(page, "Mi organización");
-  await section(page, "Personas y funciones");
+  await section(page, "Personas y roles");
   const row = main(page)
-    .getByRole("region", { name: "Personas y funciones", exact: true })
+    .getByRole("region", { name: "Personas y roles", exact: true })
     .getByTestId("members-list")
-    .getByRole("listitem")
+    .locator("tbody")
     .nth(1);
   const details = row.getByTestId("member-functions");
   await details.locator("summary").click();
@@ -2020,10 +2040,10 @@ test("Mi organización: si no se pueden consultar las funciones no se afirma nad
   await page.setViewportSize({ width: 1280, height: 900 });
   mode = "functions-fail";
   await mod(page, "Mi organización");
-  await section(page, "Personas y funciones");
-  const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
+  await section(page, "Personas y roles");
+  const people = main(page).getByRole("region", { name: "Personas y roles", exact: true });
   await expect(people.getByTestId("functions-unavailable")).toBeVisible();
-  const row = people.getByTestId("members-list").getByRole("listitem").nth(1);
+  const row = people.getByTestId("members-list").locator("tbody").nth(1);
   await expect(row.getByTestId("member-functions")).toHaveCount(0);
   await row.getByRole("button", { name: "Quitar a revisora.prueba@example.test" }).click();
   await expect(row.getByTestId("remove-functions-count")).toHaveCount(0);
@@ -2034,13 +2054,18 @@ test("Mi organización: el Propietario cambia el rol de otra persona y queda en 
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await mod(page, "Mi organización");
-  await section(page, "Personas y funciones");
-  const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
+  await section(page, "Personas y roles");
+  const people = main(page).getByRole("region", { name: "Personas y roles", exact: true });
   const list = people.getByTestId("members-list");
   // A sí mismo no se ofrece cambiar ni quitar.
-  await expect(list.getByRole("listitem").first().getByRole("combobox")).toHaveCount(0);
-  await expect(list.getByRole("listitem").first().getByRole("button")).toHaveCount(0);
-  const row = list.getByRole("listitem").nth(1);
+  await expect(list.locator("tbody").first().getByRole("combobox")).toHaveCount(0);
+  await expect(
+    list
+      .locator("tbody")
+      .first()
+      .getByRole("button", { name: /Quitar/ })
+  ).toHaveCount(0);
+  const row = list.locator("tbody").nth(1);
   const select = row.getByRole("combobox", { name: "Rol de revisora.prueba@example.test" });
   await expect(select.getByRole("option")).toHaveText(["Administrador", "Editor", "Lector"]);
   await select.selectOption({ label: "Lector" });
@@ -2050,7 +2075,7 @@ test("Mi organización: el Propietario cambia el rol de otra persona y queda en 
   await expect(row.getByTestId("member-ok")).toContainText(
     "Tenía 4 funciones vigentes en 2 expedientes; quedan inactivas mientras sea Lector."
   );
-  await expect(row).toContainText("Lector · Solo consulta.");
+  await expect(row).toContainText("Solo consulta.");
   const patch = calls.find((c) => c.method === "PATCH");
   expect(patch?.path).toBe("/organizations/members/10000000-0000-0000-0000-000000000042");
   expect(patch?.body).toEqual({ role: "viewer" });
@@ -2066,10 +2091,10 @@ test("Mi organización: quitar a una persona pide confirmación y se puede cance
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await mod(page, "Mi organización");
-  await section(page, "Personas y funciones");
-  const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
+  await section(page, "Personas y roles");
+  const people = main(page).getByRole("region", { name: "Personas y roles", exact: true });
   const list = people.getByTestId("members-list");
-  const row = list.getByRole("listitem").nth(1);
+  const row = list.locator("tbody").nth(1);
   await row.getByRole("button", { name: "Quitar a revisora.prueba@example.test" }).click();
   await expect(row).toContainText("le retira el acceso a la organización");
   await expect(row.getByTestId("remove-functions-count")).toHaveText(
@@ -2077,12 +2102,12 @@ test("Mi organización: quitar a una persona pide confirmación y se puede cance
   );
   await row.getByRole("button", { name: "Cancelar" }).click();
   expect(calls.some((c) => c.method === "DELETE")).toBe(false);
-  await expect(list.getByRole("listitem")).toHaveCount(2);
+  await expect(list.locator("tbody")).toHaveCount(2);
   await row.getByRole("button", { name: "Quitar a revisora.prueba@example.test" }).click();
   await row
     .getByRole("button", { name: "Confirmar: quitar a revisora.prueba@example.test" })
     .click();
-  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await expect(list.locator("tbody")).toHaveCount(1);
   await expect(people.getByTestId("member-ok")).toContainText(
     "revisora.prueba@example.test ya no pertenece a la organización."
   );
@@ -2098,11 +2123,11 @@ test("Mi organización muestra en español el motivo cuando no se permite el cam
   await page.setViewportSize({ width: 1280, height: 900 });
   mode = "member-hierarchy";
   await mod(page, "Mi organización");
-  await section(page, "Personas y funciones");
+  await section(page, "Personas y roles");
   const list = main(page)
-    .getByRole("region", { name: "Personas y funciones", exact: true })
+    .getByRole("region", { name: "Personas y roles", exact: true })
     .getByTestId("members-list");
-  const row = list.getByRole("listitem").nth(1);
+  const row = list.locator("tbody").nth(1);
   await row
     .getByRole("combobox", { name: "Rol de revisora.prueba@example.test" })
     .selectOption({ label: "Administrador" });
@@ -2117,8 +2142,8 @@ test("Mi organización: invitar muestra el enlace una sola vez y lo deja pendien
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await mod(page, "Mi organización");
-  await section(page, "Personas y funciones");
-  const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
+  await section(page, "Personas y roles");
+  const people = main(page).getByRole("region", { name: "Personas y roles", exact: true });
   const form = people.getByRole("region", { name: "Invitar persona" });
   await expect(people).toContainText("No hay invitaciones pendientes.");
   await expect(form.getByLabel("Rol").getByRole("option")).toHaveText([
@@ -2156,8 +2181,8 @@ test("Mi organización: invitar muestra el enlace una sola vez y lo deja pendien
 test("Mi organización: cancelar una invitación la pasa a anteriores", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await mod(page, "Mi organización");
-  await section(page, "Personas y funciones");
-  const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
+  await section(page, "Personas y roles");
+  const people = main(page).getByRole("region", { name: "Personas y roles", exact: true });
   const form = people.getByRole("region", { name: "Invitar persona" });
   await form.getByLabel("Correo de la persona").fill("otra@example.test");
   await form.getByRole("button", { name: "Crear invitación" }).click();
@@ -2183,8 +2208,8 @@ test("Mi organización muestra en español por qué no se pudo invitar", async (
   await page.setViewportSize({ width: 1280, height: 900 });
   mode = "invite-fail";
   await mod(page, "Mi organización");
-  await section(page, "Personas y funciones");
-  const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
+  await section(page, "Personas y roles");
+  const people = main(page).getByRole("region", { name: "Personas y roles", exact: true });
   const form = people.getByRole("region", { name: "Invitar persona" });
   await form.getByLabel("Correo de la persona").fill("ya@example.test");
   await form.getByRole("button", { name: "Crear invitación" }).click();
@@ -2195,9 +2220,9 @@ test("Mi organización informa si no se puede consultar la lista de personas", a
   await page.setViewportSize({ width: 1280, height: 900 });
   mode = "members-fail";
   await mod(page, "Mi organización");
-  await section(page, "Personas y funciones");
+  await section(page, "Personas y roles");
   await expect(
-    main(page).getByRole("region", { name: "Personas y funciones", exact: true })
+    main(page).getByRole("region", { name: "Personas y roles", exact: true })
   ).toContainText("No se pudo consultar la lista de personas.");
 });
 test("el encabezado de otros módulos no muestra finalidad", async ({ page }) => {
@@ -3182,12 +3207,15 @@ test("evaluación de solo consulta explica el bloqueo indicado por servidor", as
   expect(errors).toEqual([]);
 });
 
-test("rol de consulta no pide ni ve la lista de personas", async ({ page }) => {
+test("rol de consulta ve el directorio pero no pide ni ve la lista con correos", async ({
+  page,
+}) => {
   await visit(page, "", viewerHarness.script);
   await mod(page, "Mi organización");
-  await section(page, "Personas y funciones");
-  const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
-  await expect(people).toContainText("solo quienes administran la organización");
+  await section(page, "Personas y roles");
+  const people = main(page).getByRole("region", { name: "Personas y roles", exact: true });
+  await expect(people).toContainText("El correo y la administración de personas");
+  await expect(people.getByTestId("members-directory")).toBeVisible();
   await expect(people.getByTestId("members-list")).toHaveCount(0);
   expect(calls.some((v) => v.path === "/organizations/members")).toBe(false);
 });
@@ -6569,3 +6597,75 @@ test("R3 Mi organización no repite el título en la miga y la ficha distingue e
     .evaluate((el) => Number(getComputedStyle(el).fontWeight));
   expect(value).toBeGreaterThan(label.weight);
 });
+
+test("Mi organización tiene tres pestañas y Personas y roles muestra Cargo y Área", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await mod(page, "Mi organización");
+  for (const name of [
+    "Datos de la organización",
+    "Personas y roles",
+    "Facultades sobre los documentos",
+  ]) {
+    await section(page, name);
+    await expect(page).toHaveURL(/#\/organizacion\//);
+  }
+  await section(page, "Personas y roles");
+  const list = main(page).getByTestId("members-list");
+  for (const name of ["Nombre", "Correo", "Cargo", "Área", "Rol"])
+    await expect(list.getByRole("columnheader", { name, exact: true })).toBeVisible();
+  await expect(list.locator("tbody").first()).toContainText("Gerenta general");
+  await expect(list.locator("tbody").first()).toContainText("Dirección");
+  expect(errors).toEqual([]);
+});
+test("Personas y roles: la propietaria edita Cargo y Área de otra persona y de sí misma", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await mod(page, "Mi organización");
+  await section(page, "Personas y roles");
+  const list = main(page).getByTestId("members-list");
+  const row = list.locator("tbody").nth(1);
+  await row
+    .getByRole("button", { name: "Editar cargo y área de revisora.prueba@example.test" })
+    .click();
+  await row
+    .getByRole("textbox", { name: "Cargo de revisora.prueba@example.test" })
+    .fill("  Jefa de TI ");
+  await row
+    .getByRole("textbox", { name: "Área de revisora.prueba@example.test" })
+    .fill("Tecnología");
+  await row.getByRole("button", { name: "Guardar cargo y área" }).click();
+  await expect(row).toContainText("Jefa de TI");
+  await expect(row).toContainText("Tecnología");
+  const patch = calls.find((c) => c.method === "PATCH" && c.path.endsWith("/details"));
+  expect(patch?.path).toBe("/organizations/members/10000000-0000-0000-0000-000000000042/details");
+  expect(String(patch?.body.job_title).trim()).toBe("Jefa de TI");
+  expect(patch?.body.area).toBe("Tecnología");
+  // La propietaria también edita los suyos.
+  const mine = list.locator("tbody").first();
+  await expect(mine.getByRole("button", { name: /Editar cargo y área de/ })).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+for (const [label, harness] of [
+  ["Lector", () => viewerHarness],
+  ["Editor", () => editorHarness],
+] as const) {
+  test(`Personas y roles: ${label} ve el directorio sin correo ni acciones`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await visit(page, "", harness().script);
+    await mod(page, "Mi organización");
+    await section(page, "Personas y roles");
+    const dir = main(page).getByTestId("members-directory");
+    for (const name of ["Nombre", "Cargo", "Área", "Rol"])
+      await expect(dir.getByRole("columnheader", { name, exact: true })).toBeVisible();
+    await expect(dir.getByRole("columnheader", { name: "Correo" })).toHaveCount(0);
+    await expect(dir).toContainText("Gerenta general");
+    await expect(dir.getByRole("button")).toHaveCount(0);
+    await expect(main(page).getByTestId("members-list")).toHaveCount(0);
+    expect(calls.some((c) => c.path === "/organizations/members/directory")).toBe(true);
+    expect(calls.some((c) => c.path === "/organizations/members")).toBe(false);
+    expect(errors).toEqual([]);
+  });
+}

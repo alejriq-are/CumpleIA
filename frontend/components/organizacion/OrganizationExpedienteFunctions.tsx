@@ -79,8 +79,8 @@ export function OrganizationExpedienteFunctions({
   }, [organizationId, treatmentId]);
 
   return (
-    <section aria-label="Funciones por expediente" className="mt-8 space-y-3">
-      <h3 className="text-lg font-semibold">Funciones por expediente</h3>
+    <section aria-label="Facultades sobre los documentos" className="mt-8 space-y-3">
+      <h3 className="text-lg font-semibold">Facultades sobre los documentos</h3>
       <p className="text-sm">
         Un expediente es una evaluación concreta de un tratamiento, con sus documentos. Revisar y
         decidir son funciones aparte del rol: se otorgan por expediente y documento, y no pasan a la

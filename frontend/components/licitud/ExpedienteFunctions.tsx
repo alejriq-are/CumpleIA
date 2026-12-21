@@ -13,6 +13,7 @@ import {
   standingOf,
   subjectsOf,
   type Cell,
+  type Faculty,
   type FunctionHistory,
   type Grant,
   type GrantDoc,
@@ -41,6 +42,12 @@ const chipClass: Record<Cell, string> = {
   vencida: "bg-slate-200 text-slate-900",
   sin: "text-slate-700",
 };
+// Columnas de la matriz, en el orden de trabajo: Base y fundamento, EIPD, Infancia y adolescencia.
+const matrixDocs: { key: GrantDoc; name: string }[] = [
+  { key: "base", name: "Base y fundamento" },
+  { key: "eipd", name: "EIPD" },
+  { key: "infancia", name: "Infancia y adolescencia" },
+];
 const allDocs: GrantDoc[] = grantDocs.map((d) => d.key);
 const empty: Grant = {
   docs: allDocs,
@@ -239,59 +246,56 @@ export function ExpedienteFunctions({
       {history && subjects.length > 0 && view === "matriz" && (
         <div className="overflow-x-auto">
           <table
-            className="w-full min-w-[64rem] table-fixed text-left text-sm"
+            className="w-full min-w-[40rem] table-fixed border-collapse text-left text-sm"
             data-testid="functions-matrix"
           >
             <caption className="sr-only">Funciones por persona y documento</caption>
-            <thead>
+            <thead className="bg-slate-200">
               <tr>
-                <th scope="col" className="w-64 pr-3">
-                  Persona
+                <th scope="col" className="w-64 p-2">
+                  Nombre
                 </th>
-                {functionDocs.flatMap((d) =>
-                  functionKinds.map((k) => (
-                    <th scope="col" key={`${d.key}:${k.key}`} className="pr-3 align-bottom">
-                      {d.name} · {k.name}
-                    </th>
-                  ))
-                )}
-                <th scope="col" className="pr-3 align-bottom">
-                  Infancia y adolescencia · Revisión
-                </th>
-                <th scope="col" className="pr-3 align-bottom">
-                  Infancia y adolescencia · Decisión
-                </th>
+                {matrixDocs.map((d) => (
+                  <th scope="col" key={d.key} className="p-2 align-bottom">
+                    {d.name}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
               {subjects.map((id) => {
                 const standing = standingOf(members, events, id);
                 return (
-                  <tr key={id} className="border-t">
-                    <th scope="row" className="break-words font-normal">
-                      {standing?.removedEmail
-                        ? `${standing.removedEmail} · ya no pertenece`
-                        : personLabel(members, id)}
+                  <tr key={id} className="border-t align-top">
+                    <th scope="row" className="break-words p-2 font-normal">
+                      {who(id)}
                     </th>
-                    {functionDocs.flatMap((d) =>
-                      functionKinds.map((k) => {
-                        const h = holding(history[`${d.key}:${k.key}`], id);
-                        return (
-                          <td key={`${d.key}:${k.key}`}>
-                            {chip(h.state, standing)}
-                            {inactiveNote(h.state, standing)}
-                            {h.expires && <span className="block text-xs">hasta {h.expires}</span>}
-                          </td>
-                        );
-                      })
-                    )}
-                    {(["review", "decision"] as const).map((kind) => {
-                      const list = history[`infancia:${kind}`];
-                      const state = list ? holding(list, id).state : null;
+                    {matrixDocs.map((d) => {
+                      const items = functionKinds.map((k) => {
+                        const list = history[`${d.key}:${k.key}`] as Faculty[] | null;
+                        return { kind: k.name, h: list ? holding(list, id) : null };
+                      });
+                      const given = items.filter((i) => !i.h || i.h.state !== "sin");
                       return (
-                        <td key={kind}>
-                          {state ? chip(state, standing) : "No disponible"}
-                          {state && inactiveNote(state, standing)}
+                        <td key={d.key} className="space-y-1 p-2" data-doc={d.key}>
+                          {given.length === 0
+                            ? "N/A"
+                            : given.map((i) => (
+                                <div key={i.kind}>
+                                  {i.kind}:{" "}
+                                  {i.h ? (
+                                    <>
+                                      {chip(i.h.state, standing)}
+                                      {inactiveNote(i.h.state, standing)}
+                                      {i.h.expires && (
+                                        <span className="block text-xs">hasta {i.h.expires}</span>
+                                      )}
+                                    </>
+                                  ) : (
+                                    "No disponible"
+                                  )}
+                                </div>
+                              ))}
                         </td>
                       );
                     })}
@@ -304,7 +308,7 @@ export function ExpedienteFunctions({
       )}
       {history && subjects.length > 0 && view === "matriz" && (
         <p className="text-sm" data-testid="functions-legend">
-          «—»: sin función. «Vigente»: la tiene hoy. «Revocada» o «Vencida»: la tuvo y ya no.
+          «N/A»: sin función. «Vigente»: la tiene hoy. «Revocada» o «Vencida»: la tuvo y ya no.
           «Inactiva»: la función se conserva, pero la persona hoy no tiene un rol que permita
           usarla; vuelve a estar vigente si recupera un rol de Editor o superior. «No disponible»:
           no se pudo consultar esa columna; no significa que falte la función.
@@ -321,7 +325,7 @@ export function ExpedienteFunctions({
             <a href={manageHref} className="font-semibold text-blue-800 underline">
               Administrar roles y funciones
             </a>{" "}
-            en Mi organización → Personas y funciones.
+            en Mi organización → Facultades sobre los documentos.
           </p>
         ) : (
           <p className="text-sm">

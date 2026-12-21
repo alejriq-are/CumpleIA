@@ -62,6 +62,18 @@ export type OrganizationMemberOut = {
   full_name: string | null;
   role: string;
   created_at: string;
+  // Cargo y área en esta organización (opcionales).
+  job_title?: string | null;
+  area?: string | null;
+};
+
+// Lo que ve cualquier rol de las demás personas: sin correo.
+export type MemberDirectoryOut = {
+  profile_id: string;
+  full_name: string | null;
+  role: string;
+  job_title: string | null;
+  area: string | null;
 };
 
 // Estado de una función de revisión o decisión de una persona en una evaluación (U2, solo lectura).
@@ -503,6 +515,24 @@ export const api = {
         organizationId,
         method: "PATCH",
         body: { role },
+      }),
+
+    // Nombre, rol, cargo y área de las personas, para cualquier rol (sin correo).
+    memberDirectory: (token: string, organizationId: string): Promise<MemberDirectoryOut[]> =>
+      apiFetch<MemberDirectoryOut[]>("/organizations/members/directory", { token, organizationId }),
+
+    // Edita cargo y área de una persona (solo quien administra). Vacío o null borra el campo.
+    updateMemberDetails: (
+      token: string,
+      organizationId: string,
+      profileId: string,
+      body: { job_title?: string | null; area?: string | null }
+    ): Promise<OrganizationMemberOut> =>
+      apiFetch<OrganizationMemberOut>(`/organizations/members/${profileId}/details`, {
+        token,
+        organizationId,
+        method: "PATCH",
+        body,
       }),
 
     // Quita a otra persona de la organización (no borra su cuenta).

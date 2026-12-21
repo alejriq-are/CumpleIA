@@ -34,7 +34,8 @@ export const connectedDestinations = {
   },
   organizacion: {
     resumen: "Datos de la organización",
-    personas: "Personas y funciones",
+    personas: "Personas y roles",
+    facultades: "Facultades sobre los documentos",
   },
   evidencia: {
     resumen: "Resumen",

@@ -5,6 +5,7 @@ import {
   ApiError,
   type InvitationCreated,
   type InvitationOut,
+  type MemberDirectoryOut,
   type MemberFunctionOut,
   type MembershipEventOut,
   type OrganizationMemberOut,
@@ -81,6 +82,11 @@ export function OrganizationMembers({
   const [events, setEvents] = useState<MembershipEventOut[] | null>(null);
   // null: no se pudo consultar; no se afirma nada sobre las funciones de nadie.
   const [functions, setFunctions] = useState<MemberFunctionOut[] | null>(null);
+  // Quien no administra ve solo el directorio (sin correo): nombre, rol, cargo y área.
+  const [directory, setDirectory] = useState<MemberDirectoryOut[] | null>(null);
+  const [editing, setEditing] = useState<{ id: string; job_title: string; area: string } | null>(
+    null
+  );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -110,6 +116,18 @@ export function OrganizationMembers({
     setEvents(Array.isArray(history) ? history : []);
     setInvitations(Array.isArray(invites) ? invites : []);
   }, [organizationId]);
+
+  useEffect(() => {
+    if (canView) return;
+    let active = true;
+    sessionToken()
+      .then((token) => api.organizations.memberDirectory(token, organizationId))
+      .then((list) => active && setDirectory(Array.isArray(list) ? list : []))
+      .catch(() => active && setError("No se pudo consultar la lista de personas."));
+    return () => {
+      active = false;
+    };
+  }, [organizationId, canView]);
 
   useEffect(() => {
     if (!canView) return;
@@ -203,11 +221,59 @@ export function OrganizationMembers({
   };
 
   return (
-    <section aria-label="Personas y funciones" className="space-y-3">
+    <section aria-label="Personas y roles" className="space-y-3">
       {!canView ? (
-        <p className="text-sm">
-          La lista de personas la ven solo quienes administran la organización.
-        </p>
+        error ? (
+          <p role="alert" className="text-sm">
+            {error}
+          </p>
+        ) : !directory ? (
+          <p className="text-sm">Cargando personas…</p>
+        ) : (
+          <>
+            <p className="text-sm">
+              Estas son las personas de la organización y su rol. El correo y la administración de
+              personas los ve solo quien administra la organización.
+            </p>
+            <div className="overflow-x-auto">
+              <table
+                className="w-full min-w-[40rem] border-collapse text-left text-sm"
+                data-testid="members-directory"
+              >
+                <caption className="sr-only">Personas de la organización</caption>
+                <thead className="bg-slate-200">
+                  <tr>
+                    <th scope="col" className="p-2">
+                      Nombre
+                    </th>
+                    <th scope="col" className="p-2">
+                      Cargo
+                    </th>
+                    <th scope="col" className="p-2">
+                      Área
+                    </th>
+                    <th scope="col" className="p-2">
+                      Rol
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {directory.map((p) => (
+                    <tr key={p.profile_id} className="border-t">
+                      <th scope="row" className="p-2 font-medium">
+                        {p.full_name || "Persona sin nombre registrado"}
+                        {p.profile_id === currentProfileId && " (tú)"}
+                      </th>
+                      <td className="p-2">{p.job_title ?? "—"}</td>
+                      <td className="p-2">{p.area ?? "—"}</td>
+                      <td className="p-2">{roleNames[p.role] ?? "Rol no identificado"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )
       ) : error ? (
         <p role="alert" className="text-sm">
           {error}
@@ -217,9 +283,9 @@ export function OrganizationMembers({
       ) : (
         <>
           <p className="text-sm">
-            El rol define qué puede hacer cada persona. Revisar y decidir son funciones aparte: las
-            otorga una persona administradora por expediente y documento, y el rol por sí solo no
-            las incluye.
+            El rol define qué puede hacer cada persona. Revisar y decidir son facultades aparte: se
+            otorgan por expediente y documento en la pestaña «Facultades sobre los documentos», y el
+            rol por sí solo no las incluye.
             {currentRole === "admin" &&
               " Como Administrador puedes cambiar el rol de Editores y Lectores; los demás roles los gestiona el Propietario."}
           </p>
@@ -228,189 +294,322 @@ export function OrganizationMembers({
               No se pudieron consultar las funciones de cada persona en los expedientes.
             </p>
           )}
-          <ul className="divide-y rounded border" data-testid="members-list">
-            {people.map((p) => {
-              const self = p.profile_id === currentProfileId;
-              const manageable = !self && canManage(currentRole, p.role);
-              const working = busy === p.profile_id;
-              const mine = functions?.filter((f) => f.profile_id === p.profile_id) ?? null;
-              const mineNow = mine ? summarize(mine) : null;
-              const shown = feedback?.id === p.profile_id ? feedback : null;
-              return (
-                <li key={p.profile_id} className="space-y-2 p-3" data-member={p.profile_id}>
-                  <p className="font-medium">
-                    {nameOf(p)}
-                    {self && " (tú)"}
-                  </p>
-                  {p.full_name && <p className="text-sm">{p.email}</p>}
-                  <p className="text-sm">
-                    <span className="font-medium">
-                      {roleNames[p.role] ?? "Rol no identificado"}
-                    </span>
-                    {roleHelp[p.role] ? ` · ${roleHelp[p.role]}` : ""}
-                  </p>
-                  {mine && (
-                    <details data-testid="member-functions">
-                      <summary className="cursor-pointer text-sm">
-                        Funciones en expedientes ·{" "}
-                        {mineNow && mineNow.current > 0
-                          ? summaryText(mineNow)
-                          : mine.length > 0
-                            ? "sin funciones vigentes"
-                            : "ninguna"}
-                      </summary>
-                      {mine.length === 0 ? (
-                        <p className="mt-1 text-sm">
-                          No tiene funciones de revisar ni de decidir en ningún expediente.
-                        </p>
-                      ) : (
-                        <ol className="mt-1 list-decimal space-y-2 pl-5 text-sm">
-                          {groupByAssessment(mine).map((group) => (
-                            <li key={group[0].assessment_id}>
-                              <p>
-                                <span className="font-medium">{group[0].treatment_name}</span>
-                                {` · Evaluación n.º ${group[0].assessment_version} · `}
-                                <a
-                                  className="underline"
-                                  href={openExpedienteHref(group[0], organizationId)}
-                                  aria-label={`Abrir expediente de ${group[0].treatment_name}, evaluación n.º ${group[0].assessment_version}`}
-                                >
-                                  Abrir expediente
-                                </a>
-                              </p>
-                              <ol className="ml-4 list-decimal pl-4">
-                                {group.map((f) => (
-                                  <li key={`${f.document}-${f.function}`}>
-                                    {documentNames[f.document]} · {functionNames[f.function]}:{" "}
-                                    {shownState(f, p.role)}
-                                    {f.document === "infancia" &&
-                                      f.function === "decision" &&
-                                      f.quality &&
-                                      ` (calidad: ${qualityNames[f.quality]})`}
-                                    {` · ${registeredText(f)}`}
-                                  </li>
-                                ))}
-                              </ol>
-                            </li>
-                          ))}
-                        </ol>
-                      )}
-                    </details>
-                  )}
-                  {manageable && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <label className="text-sm">
-                        <span className="mr-2">Cambiar rol de {nameOf(p)}</span>
-                        <select
-                          className="rounded border p-1"
-                          value={p.role}
-                          disabled={working}
-                          aria-label={`Rol de ${nameOf(p)}`}
-                          onChange={(e) => {
-                            const role = e.target.value;
-                            if (role === p.role) return;
-                            void act(p, async (token) => {
-                              await api.organizations.changeMemberRole(
-                                token,
-                                organizationId,
-                                p.profile_id,
-                                role
-                              );
-                              const base = `${nameOf(p)} ahora es ${roleNames[role] ?? role}.`;
-                              if (role !== "viewer") return base;
-                              if (!mineNow)
-                                return `${base} Si tenía funciones de revisar o decidir, quedan inactivas mientras sea Lector.`;
-                              return mineNow.current > 0
-                                ? `${base} Tenía ${summaryText(mineNow)}; quedan inactivas mientras sea Lector.`
-                                : base;
-                            });
-                          }}
-                        >
-                          {["owner", "admin", "editor", "viewer"]
-                            .filter((r) => r === p.role || assignable(currentRole).includes(r))
-                            .map((r) => (
-                              <option
-                                key={r}
-                                value={r}
-                                disabled={!assignable(currentRole).includes(r)}
-                              >
-                                {roleNames[r] ?? r}
-                              </option>
-                            ))}
-                        </select>
-                      </label>
-                      {confirming === p.profile_id ? (
-                        <>
-                          <button
-                            type="button"
-                            className="rounded border border-red-700 px-3 py-1 text-sm font-medium text-red-800"
-                            disabled={working}
-                            onClick={() =>
-                              void act(p, async (token) => {
-                                await api.organizations.removeMember(
-                                  token,
-                                  organizationId,
-                                  p.profile_id
-                                );
-                                return `${nameOf(p)} ya no pertenece a la organización.`;
-                              })
+          <div className="overflow-x-auto">
+            <table
+              className="w-full min-w-[56rem] border-collapse text-left text-sm"
+              data-testid="members-list"
+            >
+              <caption className="sr-only">
+                Personas de la organización, con su rol, cargo y área
+              </caption>
+              <thead className="bg-slate-200">
+                <tr>
+                  <th scope="col" className="p-2">
+                    Nombre
+                  </th>
+                  <th scope="col" className="p-2">
+                    Correo
+                  </th>
+                  <th scope="col" className="p-2">
+                    Cargo
+                  </th>
+                  <th scope="col" className="p-2">
+                    Área
+                  </th>
+                  <th scope="col" className="p-2">
+                    Rol
+                  </th>
+                  <th scope="col" className="p-2">
+                    Acciones
+                  </th>
+                </tr>
+              </thead>
+              {people.map((p) => {
+                const self = p.profile_id === currentProfileId;
+                const manageable = !self && canManage(currentRole, p.role);
+                // Cargo y área: el Propietario edita los de cualquiera; el Administrador, los
+                // suyos y los de Editores y Lectores.
+                const detailsEditable = self ? true : canManage(currentRole, p.role);
+                const working = busy === p.profile_id;
+                const mine = functions?.filter((f) => f.profile_id === p.profile_id) ?? null;
+                const mineNow = mine ? summarize(mine) : null;
+                const shown = feedback?.id === p.profile_id ? feedback : null;
+                const editingHere = editing?.id === p.profile_id ? editing : null;
+                return (
+                  <tbody
+                    key={p.profile_id}
+                    data-member={p.profile_id}
+                    className="border-t align-top"
+                  >
+                    <tr>
+                      <th scope="row" className="break-words p-2 font-medium">
+                        {nameOf(p)}
+                        {self && " (tú)"}
+                      </th>
+                      <td className="break-words p-2">{p.email}</td>
+                      <td className="p-2">
+                        {editingHere ? (
+                          <input
+                            aria-label={`Cargo de ${nameOf(p)}`}
+                            maxLength={120}
+                            className="w-full rounded border p-1"
+                            value={editingHere.job_title}
+                            onChange={(e) =>
+                              setEditing({ ...editingHere, job_title: e.target.value })
                             }
-                          >
-                            Confirmar: quitar a {nameOf(p)}
-                          </button>
-                          <button
-                            type="button"
-                            className="rounded border px-3 py-1 text-sm"
-                            onClick={() => setConfirming(null)}
-                          >
-                            Cancelar
-                          </button>
-                        </>
-                      ) : (
-                        <button
-                          type="button"
-                          className="rounded border px-3 py-1 text-sm"
-                          disabled={working}
-                          onClick={() => {
-                            setFeedback(null);
-                            setConfirming(p.profile_id);
-                          }}
-                        >
-                          Quitar a {nameOf(p)}
-                        </button>
-                      )}
-                    </div>
-                  )}
-                  {confirming === p.profile_id && (
-                    <p className="text-sm">
-                      Quitar a una persona le retira el acceso a la organización. Su cuenta y lo que
-                      ya registró se conservan, y las funciones de revisar o decidir que tenga
-                      quedarán inactivas.
-                      {mineNow && mineNow.current > 0 && (
-                        <>
-                          {" "}
-                          <strong data-testid="remove-functions-count">
-                            Hoy tiene {summaryText(mineNow)}.
-                          </strong>
-                        </>
-                      )}
-                    </p>
-                  )}
-                  {shown && (
-                    <p
-                      role={shown.ok ? "status" : "alert"}
-                      data-testid={shown.ok ? "member-ok" : "member-error"}
-                      className={`rounded p-2 text-sm ${
-                        shown.ok ? "bg-green-50 text-green-900" : "bg-red-50 text-red-900"
-                      }`}
-                    >
-                      {shown.text}
-                    </p>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+                          />
+                        ) : (
+                          (p.job_title ?? "—")
+                        )}
+                      </td>
+                      <td className="p-2">
+                        {editingHere ? (
+                          <input
+                            aria-label={`Área de ${nameOf(p)}`}
+                            maxLength={120}
+                            className="w-full rounded border p-1"
+                            value={editingHere.area}
+                            onChange={(e) => setEditing({ ...editingHere, area: e.target.value })}
+                          />
+                        ) : (
+                          (p.area ?? "—")
+                        )}
+                      </td>
+                      <td className="p-2">
+                        <p className="font-medium">{roleNames[p.role] ?? "Rol no identificado"}</p>
+                        {roleHelp[p.role] && (
+                          <p className="text-xs text-slate-700">{roleHelp[p.role]}</p>
+                        )}
+                        {manageable && (
+                          <div className="mt-1">
+                            <label className="text-sm">
+                              <span className="sr-only">Cambiar rol de {nameOf(p)}</span>
+                              <select
+                                className="rounded border p-1"
+                                value={p.role}
+                                disabled={working}
+                                aria-label={`Rol de ${nameOf(p)}`}
+                                onChange={(e) => {
+                                  const role = e.target.value;
+                                  if (role === p.role) return;
+                                  void act(p, async (token) => {
+                                    await api.organizations.changeMemberRole(
+                                      token,
+                                      organizationId,
+                                      p.profile_id,
+                                      role
+                                    );
+                                    const base = `${nameOf(p)} ahora es ${roleNames[role] ?? role}.`;
+                                    if (role !== "viewer") return base;
+                                    if (!mineNow)
+                                      return `${base} Si tenía funciones de revisar o decidir, quedan inactivas mientras sea Lector.`;
+                                    return mineNow.current > 0
+                                      ? `${base} Tenía ${summaryText(mineNow)}; quedan inactivas mientras sea Lector.`
+                                      : base;
+                                  });
+                                }}
+                              >
+                                {["owner", "admin", "editor", "viewer"]
+                                  .filter(
+                                    (r) => r === p.role || assignable(currentRole).includes(r)
+                                  )
+                                  .map((r) => (
+                                    <option
+                                      key={r}
+                                      value={r}
+                                      disabled={!assignable(currentRole).includes(r)}
+                                    >
+                                      {roleNames[r] ?? r}
+                                    </option>
+                                  ))}
+                              </select>
+                            </label>
+                          </div>
+                        )}
+                      </td>
+                      <td className="space-y-2 p-2">
+                        {detailsEditable &&
+                          (editingHere ? (
+                            <div className="flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                className="rounded border border-blue-700 bg-blue-700 px-3 py-1 text-sm font-medium text-white"
+                                disabled={working}
+                                onClick={() =>
+                                  void act(p, async (token) => {
+                                    await api.organizations.updateMemberDetails(
+                                      token,
+                                      organizationId,
+                                      p.profile_id,
+                                      {
+                                        job_title: editingHere.job_title.trim() || null,
+                                        area: editingHere.area.trim() || null,
+                                      }
+                                    );
+                                    setEditing(null);
+                                    return `Cargo y área de ${nameOf(p)} guardados.`;
+                                  })
+                                }
+                              >
+                                Guardar cargo y área
+                              </button>
+                              <button
+                                type="button"
+                                className="rounded border px-3 py-1 text-sm"
+                                onClick={() => setEditing(null)}
+                              >
+                                Cancelar
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              className="rounded border px-3 py-1 text-sm"
+                              onClick={() => {
+                                setFeedback(null);
+                                setEditing({
+                                  id: p.profile_id,
+                                  job_title: p.job_title ?? "",
+                                  area: p.area ?? "",
+                                });
+                              }}
+                            >
+                              Editar cargo y área de {nameOf(p)}
+                            </button>
+                          ))}
+                        {manageable && (
+                          <div className="flex flex-wrap items-center gap-2">
+                            {confirming === p.profile_id ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="rounded border border-red-700 px-3 py-1 text-sm font-medium text-red-800"
+                                  disabled={working}
+                                  onClick={() =>
+                                    void act(p, async (token) => {
+                                      await api.organizations.removeMember(
+                                        token,
+                                        organizationId,
+                                        p.profile_id
+                                      );
+                                      return `${nameOf(p)} ya no pertenece a la organización.`;
+                                    })
+                                  }
+                                >
+                                  Confirmar: quitar a {nameOf(p)}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="rounded border px-3 py-1 text-sm"
+                                  onClick={() => setConfirming(null)}
+                                >
+                                  Cancelar
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                className="rounded border px-3 py-1 text-sm"
+                                disabled={working}
+                                onClick={() => {
+                                  setFeedback(null);
+                                  setConfirming(p.profile_id);
+                                }}
+                              >
+                                Quitar a {nameOf(p)}
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                    {(mine || confirming === p.profile_id || shown) && (
+                      <tr>
+                        <td colSpan={6} className="space-y-2 p-2 pt-0">
+                          {mine && (
+                            <details data-testid="member-functions">
+                              <summary className="cursor-pointer text-sm">
+                                Funciones en expedientes ·{" "}
+                                {mineNow && mineNow.current > 0
+                                  ? summaryText(mineNow)
+                                  : mine.length > 0
+                                    ? "sin funciones vigentes"
+                                    : "ninguna"}
+                              </summary>
+                              {mine.length === 0 ? (
+                                <p className="mt-1 text-sm">
+                                  No tiene funciones de revisar ni de decidir en ningún expediente.
+                                </p>
+                              ) : (
+                                <ol className="mt-1 list-decimal space-y-2 pl-5 text-sm">
+                                  {groupByAssessment(mine).map((group) => (
+                                    <li key={group[0].assessment_id}>
+                                      <p>
+                                        <span className="font-medium">
+                                          {group[0].treatment_name}
+                                        </span>
+                                        {` · Evaluación n.º ${group[0].assessment_version} · `}
+                                        <a
+                                          className="underline"
+                                          href={openExpedienteHref(group[0], organizationId)}
+                                          aria-label={`Abrir expediente de ${group[0].treatment_name}, evaluación n.º ${group[0].assessment_version}`}
+                                        >
+                                          Abrir expediente
+                                        </a>
+                                      </p>
+                                      <ol className="ml-4 list-decimal pl-4">
+                                        {group.map((f) => (
+                                          <li key={`${f.document}-${f.function}`}>
+                                            {documentNames[f.document]} ·{" "}
+                                            {functionNames[f.function]}: {shownState(f, p.role)}
+                                            {f.document === "infancia" &&
+                                              f.function === "decision" &&
+                                              f.quality &&
+                                              ` (calidad: ${qualityNames[f.quality]})`}
+                                            {` · ${registeredText(f)}`}
+                                          </li>
+                                        ))}
+                                      </ol>
+                                    </li>
+                                  ))}
+                                </ol>
+                              )}
+                            </details>
+                          )}
+                          {confirming === p.profile_id && (
+                            <p className="text-sm">
+                              Quitar a una persona le retira el acceso a la organización. Su cuenta
+                              y lo que ya registró se conservan, y las funciones de revisar o
+                              decidir que tenga quedarán inactivas.
+                              {mineNow && mineNow.current > 0 && (
+                                <>
+                                  {" "}
+                                  <strong data-testid="remove-functions-count">
+                                    Hoy tiene {summaryText(mineNow)}.
+                                  </strong>
+                                </>
+                              )}
+                            </p>
+                          )}
+                          {shown && (
+                            <p
+                              role={shown.ok ? "status" : "alert"}
+                              data-testid={shown.ok ? "member-ok" : "member-error"}
+                              className={`rounded p-2 text-sm ${
+                                shown.ok ? "bg-green-50 text-green-900" : "bg-red-50 text-red-900"
+                              }`}
+                            >
+                              {shown.text}
+                            </p>
+                          )}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                );
+              })}
+            </table>
+          </div>
           {feedback && !people.some((p) => p.profile_id === feedback.id) && (
             <p
               role="status"
