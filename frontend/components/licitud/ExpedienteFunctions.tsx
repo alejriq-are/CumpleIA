@@ -7,15 +7,19 @@ import {
   functionDocs,
   functionKinds,
   holding,
+  grantDocs,
   loadFunctions,
+  registryRows,
   standingOf,
   subjectsOf,
   type Cell,
   type FunctionHistory,
   type Grant,
+  type GrantDoc,
   type Outcome,
   type Standing,
 } from "@/lib/licitud/expediente-functions";
+import { stamp as stampOf } from "@/lib/organizacion/member-functions";
 import {
   RecipientField,
   personLabel,
@@ -30,7 +34,16 @@ const cellText: Record<Cell, string> = {
   vencida: "Vencida",
   sin: "—",
 };
+const chipClass: Record<Cell, string> = {
+  vigente: "bg-green-100 text-green-900",
+  vence: "bg-green-100 text-green-900",
+  revocada: "bg-red-100 text-red-900",
+  vencida: "bg-slate-200 text-slate-900",
+  sin: "text-slate-700",
+};
+const allDocs: GrantDoc[] = grantDocs.map((d) => d.key);
 const empty: Grant = {
+  docs: allDocs,
   subject: "",
   action: "grant",
   review: true,
@@ -53,12 +66,18 @@ export function ExpedienteFunctions({
   assessmentId,
   canManage,
   onChanged,
+  mode = "manage",
+  manageHref,
 }: {
   organizationId: string;
   treatmentId: string;
   assessmentId: string;
   canManage: boolean;
   onChanged?: () => void;
+  // «summary»: solo lectura (por ejemplo en el Resumen de la evaluación), con un enlace al lugar
+  // donde se administran. «manage»: matriz, registro y panel para otorgar o revocar.
+  mode?: "manage" | "summary";
+  manageHref?: string;
 }) {
   const members = useOrganizationMembers(organizationId, canManage);
   // Las bajas permiten nombrar a quien ya no pertenece; si no se puede consultar, se usa el
@@ -80,6 +99,7 @@ export function ExpedienteFunctions({
   const [error, setError] = useState("");
   const [form, setForm] = useState<Grant>(empty);
   const [busy, setBusy] = useState(false);
+  const [view, setView] = useState<"matriz" | "registro">("matriz");
   const [outcomes, setOutcomes] = useState<Outcome[]>([]);
   // A quién y qué actuación corresponde el resultado mostrado (el formulario se reinicia).
   const [outcomeFor, setOutcomeFor] = useState<{ subject: string; action: Grant["action"] } | null>(
@@ -103,21 +123,46 @@ export function ExpedienteFunctions({
   }, [read]);
   const subjects = history ? subjectsOf(history) : [];
   // «Inactiva» solo sustituye a «Vigente»: la facultad se conserva y no se crea ningún registro.
-  const shown = (state: Cell, standing: Standing | null) =>
+  const shownText = (state: Cell, standing: Standing | null) =>
     standing && !standing.active && (state === "vigente" || state === "vence")
       ? "Inactiva"
       : cellText[state];
+  const chip = (state: Cell, standing: Standing | null) => {
+    const label = shownText(state, standing);
+    if (state === "sin") return label;
+    const inactive = label === "Inactiva";
+    return (
+      <span
+        className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${
+          inactive ? "bg-amber-100 text-amber-900" : chipClass[state]
+        }`}
+      >
+        {label}
+      </span>
+    );
+  };
   const inactiveNote = (state: Cell, standing: Standing | null) =>
     standing && !standing.active && (state === "vigente" || state === "vence") ? (
       <span className="block text-xs">{standing.reason}</span>
     ) : null;
+  const registry = history ? registryRows(history) : [];
+  const who = (id: string) => {
+    const standing = standingOf(members, events, id);
+    return standing?.removedEmail
+      ? `${standing.removedEmail} · ya no pertenece`
+      : personLabel(members, id);
+  };
   const needsCompat = form.action === "grant" && form.decision;
   const ready =
     !!form.subject.trim() &&
     (form.review || form.decision) &&
     !!form.reason.trim() &&
     !!form.reference.trim() &&
-    (!form.decision || form.quality !== "encargado" || !!form.party.trim());
+    (form.docs ?? allDocs).length > 0 &&
+    (!form.decision ||
+      !(form.docs ?? allDocs).includes("infancia") ||
+      form.quality !== "encargado" ||
+      !!form.party.trim());
   return (
     <section aria-label="Funciones de este expediente" className="space-y-3">
       <h3 className="font-semibold">Funciones de este expediente</h3>
@@ -127,10 +172,71 @@ export function ExpedienteFunctions({
         cumplimiento.
       </p>
       {error && <p role="alert">{error}</p>}
+      {history && subjects.length > 0 && (
+        <div
+          role="group"
+          aria-label="Vista"
+          className="inline-flex overflow-hidden rounded border border-slate-400"
+        >
+          {(["matriz", "registro"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={view === v}
+              onClick={() => setView(v)}
+              className={`px-4 py-2 text-sm ${
+                view === v ? "bg-blue-900 font-semibold text-white" : "bg-white text-slate-900"
+              }`}
+            >
+              {v === "matriz" ? "Matriz" : "Registro"}
+            </button>
+          ))}
+        </div>
+      )}
       {history && subjects.length === 0 && (
         <p data-testid="functions-empty">Todavía no hay funciones otorgadas en este expediente.</p>
       )}
-      {history && subjects.length > 0 && (
+      {history && subjects.length > 0 && view === "registro" && (
+        <div className="overflow-x-auto">
+          <table
+            className="w-full min-w-[56rem] border-collapse text-left text-sm"
+            data-testid="functions-registry"
+          >
+            <caption className="sr-only">Registro de funciones otorgadas y revocadas</caption>
+            <thead className="bg-slate-200">
+              <tr>
+                {["Fecha", "Persona", "Documento", "Función", "Acto", "Referencia", "Vigencia"].map(
+                  (h) => (
+                    <th scope="col" key={h} className="border-b p-2">
+                      {h}
+                    </th>
+                  )
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {registry.map((r) => (
+                <tr key={r.key} className="border-t">
+                  <td className="p-2">{r.at ? stampOf(r.at) : "—"}</td>
+                  <th scope="row" className="break-words p-2 font-normal">
+                    {who(r.subject)}
+                  </th>
+                  <td className="p-2">{r.document}</td>
+                  <td className="p-2">{r.kind}</td>
+                  <td className="p-2">{r.action === "grant" ? "Otorgada" : "Revocada"}</td>
+                  <td className="break-words p-2">{r.reference || "—"}</td>
+                  <td className="p-2">{r.expires ? `hasta ${stampOf(r.expires)}` : "sin plazo"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-2 text-sm">
+            Cada fila es un hecho registrado y no se edita: para cambiar algo se otorga o revoca de
+            nuevo y queda otra fila.
+          </p>
+        </div>
+      )}
+      {history && subjects.length > 0 && view === "matriz" && (
         <div className="overflow-x-auto">
           <table
             className="w-full min-w-[64rem] table-fixed text-left text-sm"
@@ -172,7 +278,7 @@ export function ExpedienteFunctions({
                         const h = holding(history[`${d.key}:${k.key}`], id);
                         return (
                           <td key={`${d.key}:${k.key}`}>
-                            {shown(h.state, standing)}
+                            {chip(h.state, standing)}
                             {inactiveNote(h.state, standing)}
                             {h.expires && <span className="block text-xs">hasta {h.expires}</span>}
                           </td>
@@ -184,7 +290,7 @@ export function ExpedienteFunctions({
                       const state = list ? holding(list, id).state : null;
                       return (
                         <td key={kind}>
-                          {state ? shown(state, standing) : "No disponible"}
+                          {state ? chip(state, standing) : "No disponible"}
                           {state && inactiveNote(state, standing)}
                         </td>
                       );
@@ -196,7 +302,7 @@ export function ExpedienteFunctions({
           </table>
         </div>
       )}
-      {history && subjects.length > 0 && (
+      {history && subjects.length > 0 && view === "matriz" && (
         <p className="text-sm" data-testid="functions-legend">
           «—»: sin función. «Vigente»: la tiene hoy. «Revocada» o «Vencida»: la tuvo y ya no.
           «Inactiva»: la función se conserva, pero la persona hoy no tiene un rol que permita
@@ -209,7 +315,21 @@ export function ExpedienteFunctions({
         organización, y por eso pide además la calidad con que se decide (Responsable o Encargado).
         Esa calidad no es el rol de acceso de la persona.
       </p>
-      {canManage ? (
+      {mode === "summary" ? (
+        canManage && manageHref ? (
+          <p className="text-sm">
+            <a href={manageHref} className="font-semibold text-blue-800 underline">
+              Administrar roles y funciones
+            </a>{" "}
+            en Mi organización → Personas y funciones.
+          </p>
+        ) : (
+          <p className="text-sm">
+            Solo la propietaria o un administrador de la organización puede otorgar o revocar
+            funciones.
+          </p>
+        )
+      ) : canManage ? (
         <details>
           <summary>Otorgar o revocar funciones</summary>
           <form
@@ -241,9 +361,9 @@ export function ExpedienteFunctions({
             }}
           >
             <p className="text-sm">
-              La misma actuación se registra en EIPD, en Base y fundamento y en Infancia y
-              adolescencia. No puedes otorgarte una función a ti mismo, y quien registra una versión
-              no decide sobre ella.
+              La misma actuación se registra en los documentos que marques (por omisión, los tres:
+              EIPD, Base y fundamento e Infancia y adolescencia). No puedes otorgarte una función a
+              ti mismo, y quien registra una versión no decide sobre ella.
             </p>
             <fieldset disabled={busy || !history} className="min-w-0 space-y-2">
               <RecipientField
@@ -261,6 +381,26 @@ export function ExpedienteFunctions({
                   <option value="revoke">Revocar</option>
                 </select>
               </label>
+              <div role="group" aria-label="Documentos" className="space-x-4">
+                {grantDocs.map((d) => (
+                  <label key={d.key}>
+                    <input
+                      type="checkbox"
+                      checked={(form.docs ?? allDocs).includes(d.key)}
+                      onChange={(e) => {
+                        const now = form.docs ?? allDocs;
+                        setForm({
+                          ...form,
+                          docs: e.target.checked
+                            ? allDocs.filter((k) => k === d.key || now.includes(k))
+                            : now.filter((k) => k !== d.key),
+                        });
+                      }}
+                    />{" "}
+                    {d.name}
+                  </label>
+                ))}
+              </div>
               <div role="group" aria-label="Funciones">
                 <label className="mr-4">
                   <input
@@ -308,7 +448,7 @@ export function ExpedienteFunctions({
                   onChange={(e) => setForm({ ...form, expires: e.target.value })}
                 />
               </label>
-              {form.decision && (
+              {form.decision && (form.docs ?? allDocs).includes("infancia") && (
                 <fieldset className="min-w-0 space-y-2 rounded border p-3">
                   <legend className="text-sm font-semibold">
                     Calidad con que decide en Infancia y adolescencia

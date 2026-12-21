@@ -21,6 +21,7 @@ import { DossierDocumentView } from "./DossierDocumentView";
 import type { Support } from "@/lib/api/assessment-support";
 import { ChildAdolescentPage } from "./ChildAdolescentPage";
 import { AssessmentSummary } from "./AssessmentSummary";
+import { encodeWork } from "@/components/navigation/connected-navigation";
 import { ExpedienteFunctions } from "./ExpedienteFunctions";
 import { preparationProgress, type StageProgress } from "@/lib/licitud/stage-progress";
 import { loadDocumentStatus, type DocumentStatus } from "@/lib/licitud/document-status";
@@ -363,6 +364,15 @@ export function AssessmentFlow({
                 assessmentId={assessmentId}
                 canManage={canManageFunctions && !readOnly}
                 onChanged={() => setRefreshVersion((n) => n + 1)}
+                mode="summary"
+                manageHref={encodeWork({
+                  module: "organizacion",
+                  section: "personas",
+                  organizationId,
+                  treatmentId,
+                  assessmentId,
+                  step: 0,
+                })}
               />
             )}
           </>
