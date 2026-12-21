@@ -330,7 +330,7 @@ export function ConnectedApplicability({
       )}
       {(
         [
-          ["EIPD", eipd, setEipd, "Completar EIPD"],
+          ["EIPD", eipd, setEipd, "EIPD"],
           ["infancia y adolescencia", infancia, setInfancia, "Infancia y adolescencia"],
         ] as const
       ).map(([label, value, set, access]) => (

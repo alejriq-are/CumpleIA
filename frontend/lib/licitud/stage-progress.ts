@@ -13,10 +13,9 @@ export function preparationProgress(input: {
   row: Assessment | null;
   annexCount?: number | null;
 }): StageProgress {
-  const { applicability, row } = input;
-  const basis = !!row?.legal_basis && !!row?.justification?.trim();
-  // «Alcance de la evaluación» es de solo lectura y siempre cuenta como consultado.
-  // Los anexos de respaldo son opcionales: no entran en el avance (pueden no existir).
-  const done = [isDetermined(applicability), true, basis].filter(Boolean).length;
-  return { done, total: 3 };
+  const { applicability } = input;
+  // «Alcance de la evaluación» es de solo lectura y siempre cuenta como consultado. Base y
+  // fundamento y los anexos de respaldo son documentos aparte: no entran en el avance de Preparar.
+  const done = [isDetermined(applicability), true].filter(Boolean).length;
+  return { done, total: 2 };
 }

@@ -52,7 +52,7 @@ export function pendingActionText(unit: WorkUnit): string {
     case "base":
       return bar("Base y fundamento");
     case "eipd":
-      return bar("cualquiera de los siete pasos de Completar EIPD: guarda el borrador completo");
+      return bar("cualquiera de los siete pasos de EIPD: guarda el borrador completo");
     case "valoracion":
       return bar("Valorar riesgos");
     case "infancia":

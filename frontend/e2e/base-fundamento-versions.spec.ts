@@ -241,7 +241,7 @@ test("prepara una base pendiente, incluye el anexo elegido y recupera el registr
   ).toBeVisible();
   await expect(page.getByText(/conserva una respuesta incompatible/)).toBeVisible();
   // El bloqueo indica dónde corregir y qué campo es.
-  await expect(page.getByText(/Corrige cada punto en Preparar → Base y fundamento/)).toBeVisible();
+  await expect(page.getByText(/Corrige cada punto en Base y fundamento/)).toBeVisible();
   await expect(
     page
       .getByRole("region", { name: "Requisitos esenciales que bloquean Favorable" })

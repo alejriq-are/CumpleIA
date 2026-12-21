@@ -566,21 +566,24 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                       ...(location.assessmentId
                         ? [
                             { id: "alcance", label: connectedDestinations.licitud.alcance },
-                            { id: "base", label: connectedDestinations.licitud.base },
                             {
                               id: "aplicabilidad",
                               label: connectedDestinations.licitud.aplicabilidad,
                             },
-                            { id: "anexos", label: connectedDestinations.licitud.anexos },
                           ]
                         : []),
                     ],
                   },
+                  // Los tres documentos van al mismo nivel, con el nombre del documento.
                   ...(location.assessmentId
                     ? [
                         {
-                          label: "Completar EIPD",
-                          availabilityLabel: "Completar EIPD · Bloqueada",
+                          label: connectedDestinations.licitud.base,
+                          items: [{ id: "base", label: connectedDestinations.licitud.base }],
+                        },
+                        {
+                          label: "EIPD",
+                          availabilityLabel: "EIPD · Bloqueada",
                           reason: eipdReason,
                           items: eipdReason
                             ? []
@@ -596,6 +599,10 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                                 { id: "infancia", label: connectedDestinations.licitud.infancia },
                                 { id: "preparar", label: connectedDestinations.licitud.preparar },
                               ],
+                        },
+                        {
+                          label: connectedDestinations.licitud.anexos,
+                          items: [{ id: "anexos", label: connectedDestinations.licitud.anexos }],
                         },
                       ]
                     : []),
@@ -1394,8 +1401,7 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
 }
 
 const availabilityAbout: Record<string, string> = {
-  "Completar EIPD":
-    "Aquí se completa la EIPD (evaluación de impacto): tratamiento y alcance, necesidad y proporcionalidad, riesgos, medidas, referencias y riesgo residual.",
+  EIPD: "Aquí se completa la EIPD (evaluación de impacto): tratamiento y alcance, necesidad y proporcionalidad, riesgos, medidas, referencias y riesgo residual.",
   "Infancia y adolescencia":
     "Aquí se documenta el análisis de infancia y adolescencia cuando el tratamiento involucra a niños, niñas o adolescentes.",
 };

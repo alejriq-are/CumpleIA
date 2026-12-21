@@ -246,7 +246,7 @@ export function EipdDraftEditor({
       </h2>
       {externalNavigation && (
         <p className="font-medium text-blue-900">
-          Paso {activeStep + 1} de {eipdStepLabels.length} · Completar EIPD
+          Paso {activeStep + 1} de {eipdStepLabels.length} · EIPD
         </p>
       )}
       <p>

@@ -54,7 +54,7 @@ export function BaseFundamentoRequirements({
   const groups = [
     {
       title: "Requisitos esenciales que bloquean Favorable",
-      help: "Corrige cada punto en Preparar → Base y fundamento (o en Anexos de respaldo si se trata del respaldo), guarda el borrador y registra una nueva versión antes de solicitar una revisión Favorable.",
+      help: "Corrige cada punto en Base y fundamento (o en Anexos de respaldo si se trata del respaldo), guarda el borrador y registra una nueva versión antes de solicitar una revisión Favorable.",
       items: requirements.filter((r) => !r.resolution && !unresolved(r)),
     },
     {
