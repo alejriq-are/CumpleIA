@@ -294,6 +294,7 @@ export function ConnectedApplicability({
           // Sin determinación vigente (nunca guardada o desactualizada) también hay algo por
           // registrar aunque las respuestas no cambien, siempre que se declare lo ficticio.
           dirty: dirty || (!!saved && !saved.current && fiction),
+          note: dirty ? undefined : "Esta determinación todavía no está guardada.",
           busy,
           canSave: !busy && !loading && valid && fiction,
           reason: missing.length ? `Para guardar, completa: ${missing.join("; ")}.` : undefined,

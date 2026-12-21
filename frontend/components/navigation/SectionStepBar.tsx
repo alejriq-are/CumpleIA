@@ -69,6 +69,8 @@ export function SectionStepBar({
   const dirty = savers.filter((s) => s.dirty);
   const blocked = dirty.find((s) => !s.canSave && !s.deferred);
   const hasChanges = dirty.length > 0;
+  // Lo pendiente no son ediciones sino algo aún no registrado: se dice con otras palabras.
+  const registerNote = hasChanges && dirty.every((s) => s.note) ? dirty[0].note : undefined;
   const busy = saving || savers.some((s) => s.busy);
   async function run(): Promise<boolean> {
     if (!registry) return false;
@@ -111,8 +113,10 @@ export function SectionStepBar({
         {hasChanges && (
           <p id={noteId} className="text-sm" data-testid="step-bar-note">
             {blocked
-              ? `${blocked.reason ?? "Esta sección no permite guardar todavía."} Los cambios se conservan durante esta visita.`
-              : "Hay cambios sin guardar en esta sección."}
+              ? `${blocked.reason ?? "Esta sección no permite guardar todavía."}${
+                  registerNote ? "" : " Los cambios se conservan durante esta visita."
+                }`
+              : (registerNote ?? "Hay cambios sin guardar en esta sección.")}
           </p>
         )}
         {status && (
