@@ -11,9 +11,9 @@ const statusNames: Record<string, string> = {
   reemplazado: "reemplazada",
 };
 
-// Funciones por expediente: el lugar único donde se administran las funciones de revisar y de
-// decidir. Se elige el expediente (tratamiento y evaluación) y se ven y gestionan las funciones
-// de sus tres documentos. Las funciones valen solo para ese expediente.
+// Facultades por expediente: el lugar único donde se administran las facultades de revisar y de
+// decidir. Se elige el expediente (tratamiento y evaluación) y se ven y gestionan las facultades
+// de sus tres documentos. Las facultades valen solo para ese expediente.
 export function OrganizationExpedienteFunctions({
   organizationId,
   canManage,
@@ -83,8 +83,8 @@ export function OrganizationExpedienteFunctions({
       <h3 className="text-lg font-semibold">Facultades sobre los documentos</h3>
       <p className="text-sm">
         Un expediente es una evaluación concreta de un tratamiento, con sus documentos. Revisar y
-        decidir son funciones aparte del rol: se otorgan por expediente y documento, y no pasan a la
-        evaluación siguiente.
+        decidir son facultades aparte del rol: se otorgan por expediente y documento, y no pasan a
+        la evaluación siguiente.
       </p>
       {error && <p role="alert">{error}</p>}
       <div className="flex flex-wrap gap-4">
@@ -140,7 +140,7 @@ export function OrganizationExpedienteFunctions({
         />
       ) : (
         <p className="text-sm" data-testid="functions-choose">
-          Elige un tratamiento y una evaluación para ver y gestionar sus funciones.
+          Elige un tratamiento y una evaluación para ver y gestionar sus facultades.
         </p>
       )}
     </section>

@@ -1,6 +1,6 @@
 import { apiFetch, ApiError } from "@/lib/api/client";
 
-// Funciones (revisar y decidir) de un expediente, por documento. EIPD, Base y fundamento e
+// Facultades (revisar y decidir) de un expediente, por documento. EIPD, Base y fundamento e
 // Infancia tienen ambas y se otorgan con una sola actuación; la decisión de Infancia pide además
 // la calidad con que se decide (Responsable o Encargado), que no es un rol de acceso.
 export type FunctionDoc = "eipd" | "base";
@@ -18,7 +18,7 @@ export type Faculty = {
   action: "grant" | "revoke";
   sequence: number;
   expires_at: string | null;
-  // Datos del registro, si el servidor los informa (sirven al Registro de funciones).
+  // Datos del registro, si el servidor los informa (sirven al Registro de facultades).
   created_at?: string;
   created_by?: string;
   reason?: string;
@@ -123,7 +123,8 @@ export async function loadFunctions(s: Scope): Promise<FunctionHistory> {
           organizationId: s.organizationId,
           cache: "no-store",
         });
-        if (!valid(list)) throw new Error("La respuesta de funciones del expediente no es válida.");
+        if (!valid(list))
+          throw new Error("La respuesta de facultades del expediente no es válida.");
         out[`${d.key}:${k.key}`] = list;
       })
     )
@@ -135,7 +136,7 @@ export const lastOf = (list: Faculty[], subject: string) =>
     .filter((f) => f.subject_id === subject)
     .reduce<Faculty | undefined>((a, b) => (!a || b.sequence > a.sequence ? b : a), undefined);
 
-// Estado actual de una persona en una función: la última actuación decide. Es informativo;
+// Estado actual de una persona en una facultad: la última actuación decide. Es informativo;
 // el servidor valida cada acción.
 export function holding(list: Faculty[], subject: string, now = Date.now()): Holding {
   const last = lastOf(list, subject);
@@ -259,7 +260,7 @@ export async function applyGrant(s: Scope, history: FunctionHistory, g: Grant) {
     const label = "Infancia y adolescencia · Decisión";
     const known = history["infancia:decision"];
     if (known === null) {
-      outcomes.push({ label, ok: false, message: "no se pudo consultar la función de Infancia" });
+      outcomes.push({ label, ok: false, message: "no se pudo consultar la facultad de Infancia" });
     } else if (g.quality === "encargado" && !g.party.trim()) {
       outcomes.push({
         label,
@@ -325,7 +326,7 @@ export function standingOf(
   return { active: false, reason: "ya no pertenece", removedEmail: removal?.target_email };
 }
 
-// Registro de funciones: una fila por hecho registrado (otorgada o revocada), del más reciente al
+// Registro de facultades: una fila por hecho registrado (otorgada o revocada), del más reciente al
 // más antiguo. Solo muestra lo que informa el servidor; no acredita cumplimiento.
 export type RegistryRow = {
   key: string;

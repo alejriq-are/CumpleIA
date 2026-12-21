@@ -27,11 +27,11 @@ import { sessionToken } from "@/lib/auth/session";
 import { roleNames } from "@/components/navigation/SessionIdentity";
 
 // Personas de la organización y su rol. El Propietario gestiona a todas las personas menos a sí
-// mismo; el Administrador gestiona solo Editores y Lectores. Revisar y decidir son funciones
+// mismo; el Administrador gestiona solo Editores y Lectores. Revisar y decidir son facultades
 // distintas del rol y se otorgan por expediente; aquí solo se explican y se resumen (solo lectura).
 const roleHelp: Record<string, string> = {
-  owner: "Gestiona la organización y las personas; otorga funciones.",
-  admin: "Gestiona la organización y las personas; otorga funciones.",
+  owner: "Gestiona la organización y las personas; otorga facultades.",
+  admin: "Gestiona la organización y las personas; otorga facultades.",
   editor: "Edita contenido y registra versiones de documentos.",
   viewer: "Solo consulta.",
 };
@@ -80,7 +80,7 @@ export function OrganizationMembers({
 }) {
   const [people, setPeople] = useState<OrganizationMemberOut[] | null>(null);
   const [events, setEvents] = useState<MembershipEventOut[] | null>(null);
-  // null: no se pudo consultar; no se afirma nada sobre las funciones de nadie.
+  // null: no se pudo consultar; no se afirma nada sobre las facultades de nadie.
   const [functions, setFunctions] = useState<MemberFunctionOut[] | null>(null);
   // Quien no administra ve solo el directorio (sin correo): nombre, rol, cargo y área.
   const [directory, setDirectory] = useState<MemberDirectoryOut[] | null>(null);
@@ -291,12 +291,12 @@ export function OrganizationMembers({
           </p>
           {functions === null && (
             <p className="text-sm" data-testid="functions-unavailable">
-              No se pudieron consultar las funciones de cada persona en los expedientes.
+              No se pudieron consultar las facultades de cada persona en los expedientes.
             </p>
           )}
           <div className="overflow-x-auto">
             <table
-              className="w-full min-w-[56rem] border-collapse text-left text-sm"
+              className="w-full min-w-[64rem] border-collapse text-left text-sm"
               data-testid="members-list"
             >
               <caption className="sr-only">
@@ -310,10 +310,10 @@ export function OrganizationMembers({
                   <th scope="col" className="p-2">
                     Correo
                   </th>
-                  <th scope="col" className="p-2">
+                  <th scope="col" className="min-w-[14rem] p-2">
                     Cargo
                   </th>
-                  <th scope="col" className="p-2">
+                  <th scope="col" className="min-w-[14rem] p-2">
                     Área
                   </th>
                   <th scope="col" className="p-2">
@@ -352,7 +352,7 @@ export function OrganizationMembers({
                           <input
                             aria-label={`Cargo de ${nameOf(p)}`}
                             maxLength={120}
-                            className="w-full rounded border p-1"
+                            className="w-full min-w-[13rem] rounded border bg-white px-2 py-1.5"
                             value={editingHere.job_title}
                             onChange={(e) =>
                               setEditing({ ...editingHere, job_title: e.target.value })
@@ -367,7 +367,7 @@ export function OrganizationMembers({
                           <input
                             aria-label={`Área de ${nameOf(p)}`}
                             maxLength={120}
-                            className="w-full rounded border p-1"
+                            className="w-full min-w-[13rem] rounded border bg-white px-2 py-1.5"
                             value={editingHere.area}
                             onChange={(e) => setEditing({ ...editingHere, area: e.target.value })}
                           />
@@ -402,7 +402,7 @@ export function OrganizationMembers({
                                     const base = `${nameOf(p)} ahora es ${roleNames[role] ?? role}.`;
                                     if (role !== "viewer") return base;
                                     if (!mineNow)
-                                      return `${base} Si tenía funciones de revisar o decidir, quedan inactivas mientras sea Lector.`;
+                                      return `${base} Si tenía facultades de revisar o decidir, quedan inactivas mientras sea Lector.`;
                                     return mineNow.current > 0
                                       ? `${base} Tenía ${summaryText(mineNow)}; quedan inactivas mientras sea Lector.`
                                       : base;
@@ -529,16 +529,16 @@ export function OrganizationMembers({
                           {mine && (
                             <details data-testid="member-functions">
                               <summary className="cursor-pointer text-sm">
-                                Funciones en expedientes ·{" "}
+                                Facultades en expedientes ·{" "}
                                 {mineNow && mineNow.current > 0
                                   ? summaryText(mineNow)
                                   : mine.length > 0
-                                    ? "sin funciones vigentes"
+                                    ? "sin facultades vigentes"
                                     : "ninguna"}
                               </summary>
                               {mine.length === 0 ? (
                                 <p className="mt-1 text-sm">
-                                  No tiene funciones de revisar ni de decidir en ningún expediente.
+                                  No tiene facultades de revisar ni de decidir en ningún expediente.
                                 </p>
                               ) : (
                                 <ol className="mt-1 list-decimal space-y-2 pl-5 text-sm">
@@ -579,7 +579,7 @@ export function OrganizationMembers({
                           {confirming === p.profile_id && (
                             <p className="text-sm">
                               Quitar a una persona le retira el acceso a la organización. Su cuenta
-                              y lo que ya registró se conservan, y las funciones de revisar o
+                              y lo que ya registró se conservan, y las facultades de revisar o
                               decidir que tenga quedarán inactivas.
                               {mineNow && mineNow.current > 0 && (
                                 <>
