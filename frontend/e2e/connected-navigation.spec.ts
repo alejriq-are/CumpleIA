@@ -1330,18 +1330,18 @@ for (const c of dutyCases) {
   });
 }
 // Las funciones se administran en Mi organización → Personas y roles: desde el Resumen del
-// expediente se llega con el enlace «Administrar roles y funciones», que conserva el expediente.
+// expediente se llega con el enlace «Administrar roles y facultades», que conserva el expediente.
 async function openFunctionsAdmin(page: Page) {
   await section(page, "Resumen de la evaluación");
-  await main(page).getByRole("link", { name: "Administrar roles y funciones" }).click();
+  await main(page).getByRole("link", { name: "Administrar roles y facultades" }).click();
   const block = main(page).getByRole("region", {
     name: "Facultades sobre los documentos",
     exact: true,
   });
   await expect(block.getByLabel("Evaluación")).not.toHaveValue("");
-  return block.getByRole("region", { name: "Funciones de este expediente" });
+  return block.getByRole("region", { name: "Facultades de este expediente" });
 }
-test("Funciones de este expediente: matriz vacía y otorgamiento a EIPD y Base en una acción", async ({
+test("Facultades de este expediente: matriz vacía y otorgamiento a EIPD y Base en una acción", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -1349,7 +1349,7 @@ test("Funciones de este expediente: matriz vacía y otorgamiento a EIPD y Base e
   await legal(page);
   const region = await openFunctionsAdmin(page);
   await expect(region.getByTestId("functions-empty")).toBeVisible();
-  await region.getByText("Otorgar o revocar funciones").click();
+  await region.getByText("Otorgar o revocar facultades").click();
   const person = "10000000-0000-0000-0000-000000000042";
   await region.getByLabel("Elegir una persona de la organización").selectOption(person);
   await expect(region.getByLabel("Identificador de la persona destinataria")).toHaveCount(0);
@@ -1418,17 +1418,17 @@ test("Funciones de este expediente: matriz vacía y otorgamiento a EIPD y Base e
     faculty_reference: "[FICTICIA] Designación de prueba",
     evidence_reference: "[FICTICIA] Acta de prueba",
   });
-  await capture(page, "paso3-funciones.png");
+  await capture(page, "paso3-facultades.png");
   expect(errors).toEqual([]);
 });
-test("Funciones de este expediente informa por documento cuando una actuación falla", async ({
+test("Facultades de este expediente informa por documento cuando una actuación falla", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   facultyFailure = "base:review";
   await legal(page);
   const region = await openFunctionsAdmin(page);
-  await region.getByText("Otorgar o revocar funciones").click();
+  await region.getByText("Otorgar o revocar facultades").click();
   const person = "10000000-0000-0000-0000-000000000042";
   await region.getByLabel("Elegir una persona de la organización").selectOption(person);
   await region.getByLabel("Motivo", { exact: true }).fill("[FICTICIA] Motivo");
@@ -1460,14 +1460,14 @@ const grantOf = (
   created_at: "2026-12-01T12:00:00Z",
   expires_at,
 });
-test("Funciones de este expediente: el Encargado exige el responsable por cuya cuenta actúa", async ({
+test("Facultades de este expediente: el Encargado exige el responsable por cuya cuenta actúa", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   childAuthorities = [];
   await legal(page);
   const region = await openFunctionsAdmin(page);
-  await region.getByText("Otorgar o revocar funciones").click();
+  await region.getByText("Otorgar o revocar facultades").click();
   const person = "10000000-0000-0000-0000-000000000042";
   await region.getByLabel("Elegir una persona de la organización").selectOption(person);
   // La calidad solo se pide cuando se otorga la decisión.
@@ -1501,7 +1501,7 @@ test("Funciones de este expediente: el Encargado exige el responsable por cuya c
   });
   expect(errors).toEqual([]);
 });
-test("Funciones de este expediente: revocar la decisión de Infancia usa la revisión conocida", async ({
+test("Facultades de este expediente: revocar la decisión de Infancia usa la revisión conocida", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -1516,7 +1516,7 @@ test("Funciones de este expediente: revocar la decisión de Infancia usa la revi
   ];
   await legal(page);
   const region = await openFunctionsAdmin(page);
-  await region.getByText("Otorgar o revocar funciones").click();
+  await region.getByText("Otorgar o revocar facultades").click();
   await region
     .getByLabel("Elegir una persona de la organización")
     .selectOption("10000000-0000-0000-0000-000000000042");
@@ -1538,13 +1538,13 @@ test("Funciones de este expediente: revocar la decisión de Infancia usa la revi
   expect(acceptance[0].body).toMatchObject({ action: "revocar", expected_revision: 1 });
   expect(errors).toEqual([]);
 });
-test("Funciones de este expediente: si no se puede consultar Infancia, la decisión no se inventa", async ({
+test("Facultades de este expediente: si no se puede consultar Infancia, la decisión no se inventa", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await legal(page);
   const region = await openFunctionsAdmin(page);
-  await region.getByText("Otorgar o revocar funciones").click();
+  await region.getByText("Otorgar o revocar facultades").click();
   await region
     .getByLabel("Elegir una persona de la organización")
     .selectOption("10000000-0000-0000-0000-000000000042");
@@ -1557,13 +1557,13 @@ test("Funciones de este expediente: si no se puede consultar Infancia, la decisi
   await region.getByLabel(/Razón de compatibilidad/).fill("[FICTICIA] Compatibilidad de prueba");
   await region.getByRole("button", { name: "Registrar en los documentos" }).click();
   await expect(region.getByTestId("functions-outcomes")).toContainText(
-    "Infancia y adolescencia · Decisión: no se registró (no se pudo consultar la función de Infancia)"
+    "Infancia y adolescencia · Decisión: no se registró (no se pudo consultar la facultad de Infancia)"
   );
   expect(calls.some((c) => c.method === "POST" && c.path.includes("organization-acceptance"))).toBe(
     false
   );
 });
-test("Funciones de este expediente: la facultad de un Lector figura Inactiva y se conserva", async ({
+test("Facultades de este expediente: la facultad de un Lector figura Inactiva y se conserva", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -1575,7 +1575,7 @@ test("Funciones de este expediente: la facultad de un Lector figura Inactiva y s
   members[1].role = "viewer";
   await legal(page);
   await section(page, "Resumen de la evaluación");
-  const region = main(page).getByRole("region", { name: "Funciones de este expediente" });
+  const region = main(page).getByRole("region", { name: "Facultades de este expediente" });
   const row = region
     .getByTestId("functions-matrix")
     .getByRole("row")
@@ -1585,13 +1585,13 @@ test("Funciones de este expediente: la facultad de un Lector figura Inactiva y s
   await expect(row.getByText("Vigente", { exact: true })).toHaveCount(0);
   await expect(row.getByText("Revocada", { exact: true })).toHaveCount(1);
   await expect(region.getByTestId("functions-legend")).toContainText(
-    "«Inactiva»: la función se conserva"
+    "«Inactiva»: la facultad se conserva"
   );
   // No se escribe nada: la facultad se conserva sin registro nuevo.
   expect(calls.some((c) => c.method === "POST")).toBe(false);
   expect(errors).toEqual([]);
 });
-test("Funciones de este expediente: cambiar un rol en Mi organización se refleja sin recargar", async ({
+test("Facultades de este expediente: cambiar un rol en Mi organización se refleja sin recargar", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -1603,7 +1603,7 @@ test("Funciones de este expediente: cambiar un rol en Mi organización se reflej
   await section(page, "Resumen de la evaluación");
   const matrix = () =>
     main(page)
-      .getByRole("region", { name: "Funciones de este expediente" })
+      .getByRole("region", { name: "Facultades de este expediente" })
       .getByTestId("functions-matrix")
       .getByRole("row")
       .filter({ hasText: "revisora.prueba@example.test" });
@@ -1633,7 +1633,7 @@ test("Funciones de este expediente: cambiar un rol en Mi organización se reflej
   await expect(matrix().getByText("Vigente", { exact: true })).toHaveCount(2);
   expect(errors).toEqual([]);
 });
-test("Funciones de este expediente: una persona quitada se nombra y su facultad figura Inactiva", async ({
+test("Facultades de este expediente: una persona quitada se nombra y su facultad figura Inactiva", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -1654,7 +1654,7 @@ test("Funciones de este expediente: una persona quitada se nombra y su facultad 
   members = members.filter((m) => m.profile_id !== holder);
   await legal(page);
   await section(page, "Resumen de la evaluación");
-  const region = main(page).getByRole("region", { name: "Funciones de este expediente" });
+  const region = main(page).getByRole("region", { name: "Facultades de este expediente" });
   const row = region
     .getByTestId("functions-matrix")
     .getByRole("row")
@@ -1663,7 +1663,7 @@ test("Funciones de este expediente: una persona quitada se nombra y su facultad 
   await expect(row).not.toContainText(holder);
   expect(errors).toEqual([]);
 });
-test("Funciones de este expediente: una persona quitada sin registro de la baja conserva su identificador", async ({
+test("Facultades de este expediente: una persona quitada sin registro de la baja conserva su identificador", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -1672,14 +1672,14 @@ test("Funciones de este expediente: una persona quitada sin registro de la baja 
   await legal(page);
   await section(page, "Resumen de la evaluación");
   const row = main(page)
-    .getByRole("region", { name: "Funciones de este expediente" })
+    .getByRole("region", { name: "Facultades de este expediente" })
     .getByTestId("functions-matrix")
     .getByRole("row")
     .filter({ hasText: holder });
   await expect(row.getByRole("cell", { name: "Inactiva ya no pertenece" })).toHaveCount(1);
   expect(errors).toEqual([]);
 });
-test("Funciones de este expediente: con un rol suficiente la facultad sigue Vigente", async ({
+test("Facultades de este expediente: con un rol suficiente la facultad sigue Vigente", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -1687,7 +1687,7 @@ test("Funciones de este expediente: con un rol suficiente la facultad sigue Vige
   await legal(page);
   await section(page, "Resumen de la evaluación");
   const row = main(page)
-    .getByRole("region", { name: "Funciones de este expediente" })
+    .getByRole("region", { name: "Facultades de este expediente" })
     .getByTestId("functions-matrix")
     .getByRole("row")
     .filter({ hasText: "revisora.prueba@example.test" });
@@ -1712,20 +1712,19 @@ test("una organización a la que ya no se pertenece ofrece ir a la propia, no re
   await expect(page).toHaveURL(new RegExp(`organizationId=${org}`));
   expect(errors).toEqual([]);
 });
-test("Funciones de este expediente: el Resumen es de solo lectura y enlaza a Personas y roles", async ({
+test("Facultades de este expediente: el Resumen es de solo lectura y enlaza a Personas y roles", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   childAuthorities = [];
   await legal(page);
   await section(page, "Resumen de la evaluación");
-  const region = main(page).getByRole("region", { name: "Funciones de este expediente" });
-  await expect(region.getByText("Otorgar o revocar funciones")).toHaveCount(0);
+  const region = main(page).getByRole("region", { name: "Facultades de este expediente" });
+  await expect(region.getByText("Otorgar o revocar facultades")).toHaveCount(0);
   await expect(region.getByRole("button", { name: "Registrar en los documentos" })).toHaveCount(0);
-  await expect(region.getByRole("link", { name: "Administrar roles y funciones" })).toHaveAttribute(
-    "href",
-    /#\/organizacion\/facultades\?.*assessmentId=/
-  );
+  await expect(
+    region.getByRole("link", { name: "Administrar roles y facultades" })
+  ).toHaveAttribute("href", /#\/organizacion\/facultades\?.*assessmentId=/);
   expect(errors).toEqual([]);
 });
 test("Facultades sobre los documentos: el registro muestra cada acto y la vista vuelve a la matriz", async ({
@@ -1765,7 +1764,7 @@ test("Facultades sobre los documentos: se puede otorgar solo en los documentos m
   childAuthorities = [];
   await legal(page);
   const region = await openFunctionsAdmin(page);
-  await region.getByText("Otorgar o revocar funciones").click();
+  await region.getByText("Otorgar o revocar facultades").click();
   await region
     .getByLabel("Elegir una persona de la organización")
     .selectOption("10000000-0000-0000-0000-000000000042");
@@ -1782,19 +1781,19 @@ test("Facultades sobre los documentos: se puede otorgar solo en los documentos m
   expect(posts[0].path).toContain("base-fundamento-versions");
   expect(errors).toEqual([]);
 });
-test("Funciones de este expediente: quien solo consulta no ve el formulario", async ({ page }) => {
+test("Facultades de este expediente: quien solo consulta no ve el formulario", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await visit(page, "", viewerHarness.script);
   await legal(page);
   await section(page, "Resumen de la evaluación");
-  const region = main(page).getByRole("region", { name: "Funciones de este expediente" });
+  const region = main(page).getByRole("region", { name: "Facultades de este expediente" });
   await expect(region).toContainText("Solo la propietaria o un administrador");
   await expect(region.getByRole("button", { name: "Registrar en los documentos" })).toHaveCount(0);
   expect(calls.some((c) => c.path === "/organizations/members")).toBe(false);
   expect(calls.some((c) => c.method === "POST")).toBe(false);
   expect(errors).toEqual([]);
 });
-test("Funciones de este expediente muestra la decisión de Infancia con su propio circuito", async ({
+test("Facultades de este expediente muestra la decisión de Infancia con su propio circuito", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -1804,7 +1803,7 @@ test("Funciones de este expediente muestra la decisión de Infancia con su propi
   ];
   await legal(page);
   await section(page, "Resumen de la evaluación");
-  const region = main(page).getByRole("region", { name: "Funciones de este expediente" });
+  const region = main(page).getByRole("region", { name: "Facultades de este expediente" });
   const matrix = region.getByTestId("functions-matrix");
   await expect(matrix.getByRole("columnheader", { name: "Infancia y adolescencia" })).toBeVisible();
   const row = matrix.getByRole("row").filter({ hasText: "revisora.prueba@example.test" });
@@ -1812,14 +1811,14 @@ test("Funciones de este expediente muestra la decisión de Infancia con su propi
   await expect(region.getByTestId("functions-child-note")).toContainText("módulo de aceptación");
   expect(errors).toEqual([]);
 });
-test("Funciones de este expediente no inventa Infancia cuando no se puede consultar", async ({
+test("Facultades de este expediente no inventa Infancia cuando no se puede consultar", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   childAuthorities = null;
   await legal(page);
   await section(page, "Resumen de la evaluación");
-  const region = main(page).getByRole("region", { name: "Funciones de este expediente" });
+  const region = main(page).getByRole("region", { name: "Facultades de este expediente" });
   await expect(region.getByTestId("functions-child-note")).toBeVisible();
   await expect(region.getByTestId("functions-empty")).toBeVisible();
   await expect(region.getByTestId("functions-matrix")).toHaveCount(0);
@@ -1967,7 +1966,7 @@ test("Mi organización lista las personas con su rol y marca a quien consulta", 
   expect(calls.filter((v) => v.path === "/organizations/members")[0].org).toBeTruthy();
   expect(calls.some((v) => v.method !== "GET")).toBe(false);
 });
-test("Mi organización resume las funciones de cada persona y abre el expediente", async ({
+test("Mi organización resume las facultades de cada persona y abre el expediente", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -1975,13 +1974,13 @@ test("Mi organización resume las funciones de cada persona y abre el expediente
   await section(page, "Personas y roles");
   const people = main(page).getByRole("region", { name: "Personas y roles", exact: true });
   const list = people.getByTestId("members-list");
-  // Quien consulta no tiene funciones: el resumen lo dice sin inventar nada.
+  // Quien consulta no tiene facultades: el resumen lo dice sin inventar nada.
   const own = list.locator("tbody").first().getByTestId("member-functions");
-  await expect(own.locator("summary")).toHaveText("Funciones en expedientes · ninguna");
+  await expect(own.locator("summary")).toHaveText("Facultades en expedientes · ninguna");
   const row = list.locator("tbody").nth(1);
   const details = row.getByTestId("member-functions");
   await expect(details.locator("summary")).toHaveText(
-    "Funciones en expedientes · 4 funciones vigentes en 2 expedientes"
+    "Facultades en expedientes · 4 facultades vigentes en 2 expedientes"
   );
   await details.locator("summary").click();
   await expect(details).toContainText("[FICTICIA] Actividad mixta · Evaluación n.º 1");
@@ -1992,7 +1991,7 @@ test("Mi organización resume las funciones de cada persona y abre el expediente
   );
   await expect(details).toContainText("[FICTICIA] Actividad mixta · Evaluación n.º 2");
   await expect(details).toContainText("EIPD · Decisión: Revocada");
-  // Numerado: expedientes 1, 2… y, dentro de cada uno, sus funciones 1, 2…
+  // Numerado: expedientes 1, 2… y, dentro de cada uno, sus facultades 1, 2…
   await expect(details.locator("ol").first().locator(":scope > li")).toHaveCount(2);
   await expect(details.locator("ol ol").first().locator(":scope > li")).toHaveCount(3);
   await expect(details.locator("ol ol").nth(1).locator(":scope > li")).toHaveCount(2);
@@ -2018,7 +2017,7 @@ test("Mi organización resume las funciones de cada persona y abre el expediente
   ).toBeVisible();
   expect(errors).toEqual([]);
 });
-test("Mi organización: un Lector ve sus funciones vigentes como Inactiva", async ({ page }) => {
+test("Mi organización: un Lector ve sus facultades vigentes como Inactiva", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   members[1].role = "viewer";
   await mod(page, "Mi organización");
@@ -2073,7 +2072,7 @@ test("Mi organización: el Propietario cambia el rol de otra persona y queda en 
     "revisora.prueba@example.test ahora es Lector."
   );
   await expect(row.getByTestId("member-ok")).toContainText(
-    "Tenía 4 funciones vigentes en 2 expedientes; quedan inactivas mientras sea Lector."
+    "Tenía 4 facultades vigentes en 2 expedientes; quedan inactivas mientras sea Lector."
   );
   await expect(row).toContainText("Solo consulta.");
   const patch = calls.find((c) => c.method === "PATCH");
@@ -2098,7 +2097,7 @@ test("Mi organización: quitar a una persona pide confirmación y se puede cance
   await row.getByRole("button", { name: "Quitar a revisora.prueba@example.test" }).click();
   await expect(row).toContainText("le retira el acceso a la organización");
   await expect(row.getByTestId("remove-functions-count")).toHaveText(
-    "Hoy tiene 4 funciones vigentes en 2 expedientes."
+    "Hoy tiene 4 facultades vigentes en 2 expedientes."
   );
   await row.getByRole("button", { name: "Cancelar" }).click();
   expect(calls.some((c) => c.method === "DELETE")).toBe(false);

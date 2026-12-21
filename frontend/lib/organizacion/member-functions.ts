@@ -23,7 +23,7 @@ const stateNames: Record<string, string> = {
   revocada: "Revocada",
 };
 
-// Roles con los que se puede usar una función (los mismos que exige el servidor y que usa la
+// Roles con los que se puede usar una facultad (los mismos que exige el servidor y que usa la
 // matriz «Funciones de este expediente»). Un Lector la conserva, pero inactiva.
 const usableRoles = ["owner", "admin", "editor"];
 
@@ -48,9 +48,9 @@ export function summarize(items: MemberFunctionOut[]): FunctionsSummary {
   };
 }
 
-/** «1 función vigente en 1 expediente», «3 funciones vigentes en 2 expedientes». */
+/** «1 facultad vigente en 1 expediente», «3 facultades vigentes en 2 expedientes». */
 export function summaryText({ current, assessments }: FunctionsSummary): string {
-  const f = current === 1 ? "1 función vigente" : `${current} funciones vigentes`;
+  const f = current === 1 ? "1 facultad vigente" : `${current} facultades vigentes`;
   const e = assessments === 1 ? "1 expediente" : `${assessments} expedientes`;
   return `${f} en ${e}`;
 }
@@ -93,7 +93,7 @@ export function openExpedienteHref(item: MemberFunctionOut, organizationId: stri
   });
 }
 
-/** Una línea por evaluación, en orden estable: tratamiento, versión, documento y función. */
+/** Una línea por evaluación, en orden estable: tratamiento, versión, documento y facultad. */
 export function groupByAssessment(items: MemberFunctionOut[]) {
   const groups = new Map<string, MemberFunctionOut[]>();
   for (const item of items) {

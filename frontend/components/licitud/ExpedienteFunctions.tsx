@@ -63,9 +63,9 @@ const empty: Grant = {
   party: "",
 };
 
-// Funciones de este expediente (evaluación): quién revisa y quién decide en EIPD, en Base y
+// Facultades de este expediente (evaluación): quién revisa y quién decide en EIPD, en Base y
 // fundamento y en Infancia y adolescencia. Quien administra la organización puede otorgar o
-// revocar en los tres documentos con una sola acción. Las funciones no pasan a la evaluación
+// revocar en los tres documentos con una sola acción. Las facultades no pasan a la evaluación
 // siguiente.
 export function ExpedienteFunctions({
   organizationId,
@@ -122,7 +122,7 @@ export function ExpedienteFunctions({
       setError("");
     } catch (e) {
       setHistory(null);
-      setError(e instanceof Error ? e.message : "No se pudieron consultar las funciones.");
+      setError(e instanceof Error ? e.message : "No se pudieron consultar las facultades.");
     }
   }, [scope]);
   useEffect(() => {
@@ -171,8 +171,8 @@ export function ExpedienteFunctions({
       form.quality !== "encargado" ||
       !!form.party.trim());
   return (
-    <section aria-label="Funciones de este expediente" className="space-y-3">
-      <h3 className="font-semibold">Funciones de este expediente</h3>
+    <section aria-label="Facultades de este expediente" className="space-y-3">
+      <h3 className="font-semibold">Facultades de este expediente</h3>
       <p className="text-sm">
         Quién puede revisar y quién puede decidir en nombre de la organización, por documento. Se
         otorgan de forma expresa y valen solo para esta evaluación. Esta vista no acredita
@@ -201,7 +201,7 @@ export function ExpedienteFunctions({
         </div>
       )}
       {history && subjects.length === 0 && (
-        <p data-testid="functions-empty">Todavía no hay funciones otorgadas en este expediente.</p>
+        <p data-testid="functions-empty">Todavía no hay facultades otorgadas en este expediente.</p>
       )}
       {history && subjects.length > 0 && view === "registro" && (
         <div className="overflow-x-auto">
@@ -209,16 +209,22 @@ export function ExpedienteFunctions({
             className="w-full min-w-[56rem] border-collapse text-left text-sm"
             data-testid="functions-registry"
           >
-            <caption className="sr-only">Registro de funciones otorgadas y revocadas</caption>
+            <caption className="sr-only">Registro de facultades otorgadas y revocadas</caption>
             <thead className="bg-slate-200">
               <tr>
-                {["Fecha", "Persona", "Documento", "Función", "Acto", "Referencia", "Vigencia"].map(
-                  (h) => (
-                    <th scope="col" key={h} className="border-b p-2">
-                      {h}
-                    </th>
-                  )
-                )}
+                {[
+                  "Fecha",
+                  "Persona",
+                  "Documento",
+                  "Facultad",
+                  "Acto",
+                  "Referencia",
+                  "Vigencia",
+                ].map((h) => (
+                  <th scope="col" key={h} className="border-b p-2">
+                    {h}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -249,7 +255,7 @@ export function ExpedienteFunctions({
             className="w-full min-w-[40rem] table-fixed border-collapse text-left text-sm"
             data-testid="functions-matrix"
           >
-            <caption className="sr-only">Funciones por persona y documento</caption>
+            <caption className="sr-only">Facultades por persona y documento</caption>
             <thead className="bg-slate-200">
               <tr>
                 <th scope="col" className="w-64 p-2">
@@ -308,10 +314,10 @@ export function ExpedienteFunctions({
       )}
       {history && subjects.length > 0 && view === "matriz" && (
         <p className="text-sm" data-testid="functions-legend">
-          «N/A»: sin función. «Vigente»: la tiene hoy. «Revocada» o «Vencida»: la tuvo y ya no.
-          «Inactiva»: la función se conserva, pero la persona hoy no tiene un rol que permita
+          «N/A»: sin facultad. «Vigente»: la tiene hoy. «Revocada» o «Vencida»: la tuvo y ya no.
+          «Inactiva»: la facultad se conserva, pero la persona hoy no tiene un rol que permita
           usarla; vuelve a estar vigente si recupera un rol de Editor o superior. «No disponible»:
-          no se pudo consultar esa columna; no significa que falte la función.
+          no se pudo consultar esa columna; no significa que falte la facultad.
         </p>
       )}
       <p className="text-sm" data-testid="functions-child-note">
@@ -323,19 +329,19 @@ export function ExpedienteFunctions({
         canManage && manageHref ? (
           <p className="text-sm">
             <a href={manageHref} className="font-semibold text-blue-800 underline">
-              Administrar roles y funciones
+              Administrar roles y facultades
             </a>{" "}
             en Mi organización → Facultades sobre los documentos.
           </p>
         ) : (
           <p className="text-sm">
             Solo la propietaria o un administrador de la organización puede otorgar o revocar
-            funciones.
+            facultades.
           </p>
         )
       ) : canManage ? (
         <details>
-          <summary>Otorgar o revocar funciones</summary>
+          <summary>Otorgar o revocar facultades</summary>
           <form
             className="space-y-2"
             onSubmit={(e) => {
@@ -366,7 +372,7 @@ export function ExpedienteFunctions({
           >
             <p className="text-sm">
               La misma actuación se registra en los documentos que marques (por omisión, los tres:
-              EIPD, Base y fundamento e Infancia y adolescencia). No puedes otorgarte una función a
+              EIPD, Base y fundamento e Infancia y adolescencia). No puedes otorgarte una facultad a
               ti mismo, y quien registra una versión no decide sobre ella.
             </p>
             <fieldset disabled={busy || !history} className="min-w-0 space-y-2">
@@ -405,7 +411,7 @@ export function ExpedienteFunctions({
                   </label>
                 ))}
               </div>
-              <div role="group" aria-label="Funciones">
+              <div role="group" aria-label="Facultades">
                 <label className="mr-4">
                   <input
                     type="checkbox"
@@ -534,7 +540,7 @@ export function ExpedienteFunctions({
       ) : (
         <p className="text-sm">
           Solo la propietaria o un administrador de la organización puede otorgar o revocar
-          funciones.
+          facultades.
         </p>
       )}
     </section>
