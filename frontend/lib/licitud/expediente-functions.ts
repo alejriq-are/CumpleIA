@@ -18,6 +18,11 @@ export type Faculty = {
   action: "grant" | "revoke";
   sequence: number;
   expires_at: string | null;
+  // Datos del registro, si el servidor los informa (sirven al Registro de funciones).
+  created_at?: string;
+  created_by?: string;
+  reason?: string;
+  reference?: string;
 };
 export type Cell = "vigente" | "vence" | "revocada" | "vencida" | "sin";
 export type Holding = { state: Cell; expires?: string };
@@ -52,7 +57,16 @@ function valid(list: unknown): list is Faculty[] {
     )
   );
 }
-type ChildAuthority = { actor_id?: unknown; action?: unknown; revision?: unknown };
+type ChildAuthority = {
+  actor_id?: unknown;
+  action?: unknown;
+  revision?: unknown;
+  created_at?: unknown;
+  created_by?: unknown;
+  faculty_reference?: unknown;
+  evidence_reference?: unknown;
+};
+const text = (v: unknown) => (typeof v === "string" && v ? v : undefined);
 // Infancia tiene su propia facultad de decisión (otorgar/revocar, por revisión). Se lee con la
 // misma forma que las demás para mostrarla en la matriz; si no se puede consultar, no se
 // inventa nada.
@@ -85,6 +99,10 @@ async function loadChildAuthorities(s: Scope, tail: string): Promise<Faculty[] |
         action: a.action === "otorgar" ? "grant" : "revoke",
         sequence: Number(a.revision),
         expires_at: null,
+        created_at: text(a.created_at),
+        created_by: text(a.created_by),
+        reason: text(a.faculty_reference),
+        reference: text(a.evidence_reference),
       });
     }
     return list;
@@ -133,7 +151,15 @@ export function subjectsOf(history: FunctionHistory): string[] {
   for (const list of Object.values(history)) for (const f of list ?? []) ids.add(f.subject_id);
   return [...ids].sort();
 }
+export type GrantDoc = "eipd" | "base" | "infancia";
+export const grantDocs: { key: GrantDoc; name: string }[] = [
+  { key: "eipd", name: "EIPD" },
+  { key: "base", name: "Base y fundamento" },
+  { key: "infancia", name: "Infancia y adolescencia" },
+];
 export type Grant = {
+  // Documentos en los que se registra la actuación (por omisión, los tres).
+  docs?: GrantDoc[];
   subject: string;
   action: "grant" | "revoke";
   review: boolean;
@@ -169,7 +195,8 @@ function childProblem(e: unknown) {
 export async function applyGrant(s: Scope, history: FunctionHistory, g: Grant) {
   const outcomes: Outcome[] = [];
   const kinds = functionKinds.filter((k) => (k.key === "review" ? g.review : g.decision));
-  for (const d of functionDocs) {
+  const docs = g.docs ?? grantDocs.map((d) => d.key);
+  for (const d of functionDocs.filter((d) => docs.includes(d.key))) {
     for (const k of kinds) {
       const label = `${d.name} · ${k.name}`;
       try {
@@ -201,7 +228,7 @@ export async function applyGrant(s: Scope, history: FunctionHistory, g: Grant) {
       }
     }
   }
-  if (g.review) {
+  if (g.review && docs.includes("infancia")) {
     const label = "Infancia y adolescencia · Revisión";
     const known = history["infancia:review"];
     if (known === null) {
@@ -228,7 +255,7 @@ export async function applyGrant(s: Scope, history: FunctionHistory, g: Grant) {
       }
     }
   }
-  if (g.decision) {
+  if (g.decision && docs.includes("infancia")) {
     const label = "Infancia y adolescencia · Decisión";
     const known = history["infancia:decision"];
     if (known === null) {
@@ -296,4 +323,43 @@ export function standingOf(
     .filter((e) => e.action === "removed" && e.target_profile_id === subject)
     .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   return { active: false, reason: "ya no pertenece", removedEmail: removal?.target_email };
+}
+
+// Registro de funciones: una fila por hecho registrado (otorgada o revocada), del más reciente al
+// más antiguo. Solo muestra lo que informa el servidor; no acredita cumplimiento.
+export type RegistryRow = {
+  key: string;
+  at: string | null;
+  subject: string;
+  document: string;
+  kind: string;
+  action: "grant" | "revoke";
+  reference: string;
+  reason: string;
+  expires: string | null;
+  by: string | null;
+};
+export function registryRows(history: FunctionHistory): RegistryRow[] {
+  const rows: RegistryRow[] = [];
+  const add = (list: Faculty[] | null, document: string, kind: string, tag: string) => {
+    for (const f of list ?? [])
+      rows.push({
+        key: `${tag}:${f.subject_id}:${f.sequence}`,
+        at: f.created_at ?? null,
+        subject: f.subject_id,
+        document,
+        kind,
+        action: f.action,
+        reference: f.reference ?? "",
+        reason: f.reason ?? "",
+        expires: f.expires_at,
+        by: f.created_by ?? null,
+      });
+  };
+  for (const d of functionDocs)
+    for (const k of functionKinds)
+      add(history[`${d.key}:${k.key}`], d.name, k.name, `${d.key}:${k.key}`);
+  add(history["infancia:review"], "Infancia y adolescencia", "Revisión", "infancia:review");
+  add(history["infancia:decision"], "Infancia y adolescencia", "Decisión", "infancia:decision");
+  return rows.sort((a, b) => (b.at ?? "").localeCompare(a.at ?? "") || b.key.localeCompare(a.key));
 }

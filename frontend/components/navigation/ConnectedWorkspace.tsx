@@ -24,6 +24,7 @@ import { FooterActionsProvider, PageActionBar } from "./FooterActions";
 import { CajaPlegable } from "./CajaPlegable";
 import { FictionDeclarationProvider, FictionRibbonCheckbox } from "./FictionDeclaration";
 import { OrganizationMembers } from "@/components/organizacion/OrganizationMembers";
+import { OrganizationExpedienteFunctions } from "@/components/organizacion/OrganizationExpedienteFunctions";
 import { SessionIdentity, roleNames, type SessionPerson } from "./SessionIdentity";
 import { ConnectedContextSummary, type SelectedEvaluation } from "./ConnectedContextSummary";
 import { ConnectedAssessment } from "./ConnectedAssessment";
@@ -1319,6 +1320,12 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                           canView={!organizationReadOnly}
                           currentProfileId={currentUser?.id}
                           currentRole={organization.role}
+                        />
+                        <OrganizationExpedienteFunctions
+                          organizationId={organization.id}
+                          canManage={!organizationReadOnly}
+                          initialTreatmentId={v.treatmentId || undefined}
+                          initialAssessmentId={v.assessmentId || undefined}
                         />
                       </div>
                       <PageActionBar

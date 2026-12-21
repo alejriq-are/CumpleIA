@@ -1308,14 +1308,22 @@ for (const c of dutyCases) {
     await expect(waiting.getByTestId("duty-base")).toHaveCount(0);
   });
 }
+// Las funciones se administran en Mi organización → Personas y funciones: desde el Resumen del
+// expediente se llega con el enlace «Administrar roles y funciones», que conserva el expediente.
+async function openFunctionsAdmin(page: Page) {
+  await section(page, "Resumen de la evaluación");
+  await main(page).getByRole("link", { name: "Administrar roles y funciones" }).click();
+  const block = main(page).getByRole("region", { name: "Funciones por expediente" });
+  await expect(block.getByLabel("Evaluación")).not.toHaveValue("");
+  return block.getByRole("region", { name: "Funciones de este expediente" });
+}
 test("Funciones de este expediente: matriz vacía y otorgamiento a EIPD y Base en una acción", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   childAuthorities = [];
   await legal(page);
-  await section(page, "Resumen de la evaluación");
-  const region = main(page).getByRole("region", { name: "Funciones de este expediente" });
+  const region = await openFunctionsAdmin(page);
   await expect(region.getByTestId("functions-empty")).toBeVisible();
   await region.getByText("Otorgar o revocar funciones").click();
   const person = "10000000-0000-0000-0000-000000000042";
@@ -1395,8 +1403,7 @@ test("Funciones de este expediente informa por documento cuando una actuación f
   await page.setViewportSize({ width: 1280, height: 900 });
   facultyFailure = "base:review";
   await legal(page);
-  await section(page, "Resumen de la evaluación");
-  const region = main(page).getByRole("region", { name: "Funciones de este expediente" });
+  const region = await openFunctionsAdmin(page);
   await region.getByText("Otorgar o revocar funciones").click();
   const person = "10000000-0000-0000-0000-000000000042";
   await region.getByLabel("Elegir una persona de la organización").selectOption(person);
@@ -1435,8 +1442,7 @@ test("Funciones de este expediente: el Encargado exige el responsable por cuya c
   await page.setViewportSize({ width: 1280, height: 900 });
   childAuthorities = [];
   await legal(page);
-  await section(page, "Resumen de la evaluación");
-  const region = main(page).getByRole("region", { name: "Funciones de este expediente" });
+  const region = await openFunctionsAdmin(page);
   await region.getByText("Otorgar o revocar funciones").click();
   const person = "10000000-0000-0000-0000-000000000042";
   await region.getByLabel("Elegir una persona de la organización").selectOption(person);
@@ -1485,8 +1491,7 @@ test("Funciones de este expediente: revocar la decisión de Infancia usa la revi
     },
   ];
   await legal(page);
-  await section(page, "Resumen de la evaluación");
-  const region = main(page).getByRole("region", { name: "Funciones de este expediente" });
+  const region = await openFunctionsAdmin(page);
   await region.getByText("Otorgar o revocar funciones").click();
   await region
     .getByLabel("Elegir una persona de la organización")
@@ -1514,8 +1519,7 @@ test("Funciones de este expediente: si no se puede consultar Infancia, la decisi
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await legal(page);
-  await section(page, "Resumen de la evaluación");
-  const region = main(page).getByRole("region", { name: "Funciones de este expediente" });
+  const region = await openFunctionsAdmin(page);
   await region.getByText("Otorgar o revocar funciones").click();
   await region
     .getByLabel("Elegir una persona de la organización")
@@ -1682,6 +1686,76 @@ test("una organización a la que ya no se pertenece ofrece ir a la propia, no re
   await page.getByRole("button", { name: "Ir a mi organización", exact: true }).click();
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page).toHaveURL(new RegExp(`organizationId=${org}`));
+  expect(errors).toEqual([]);
+});
+test("Funciones de este expediente: el Resumen es de solo lectura y enlaza a Personas y funciones", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  childAuthorities = [];
+  await legal(page);
+  await section(page, "Resumen de la evaluación");
+  const region = main(page).getByRole("region", { name: "Funciones de este expediente" });
+  await expect(region.getByText("Otorgar o revocar funciones")).toHaveCount(0);
+  await expect(region.getByRole("button", { name: "Registrar en los documentos" })).toHaveCount(0);
+  await expect(region.getByRole("link", { name: "Administrar roles y funciones" })).toHaveAttribute(
+    "href",
+    /#\/organizacion\/personas\?.*assessmentId=/
+  );
+  expect(errors).toEqual([]);
+});
+test("Funciones por expediente: el registro muestra cada acto y la vista vuelve a la matriz", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const person = "10000000-0000-0000-0000-000000000042";
+  childAuthorities = [
+    {
+      actor_id: person,
+      action: "otorgar",
+      revision: 1,
+      organization_role: "responsable",
+      created_at: "2026-12-18T15:30:00Z",
+      faculty_reference: "[FICTICIA] Designación",
+      evidence_reference: "[FICTICIA] Acta 12",
+    },
+  ];
+  await legal(page);
+  const region = await openFunctionsAdmin(page);
+  await expect(region.getByTestId("functions-matrix")).toBeVisible();
+  await region.getByRole("button", { name: "Registro" }).click();
+  const registry = region.getByTestId("functions-registry");
+  await expect(
+    registry.getByRole("row").filter({ hasText: "Infancia y adolescencia" })
+  ).toContainText("Otorgada");
+  await expect(registry).toContainText("[FICTICIA] Acta 12");
+  await expect(region.getByTestId("functions-matrix")).toHaveCount(0);
+  await region.getByRole("button", { name: "Matriz" }).click();
+  await expect(region.getByTestId("functions-matrix")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+test("Funciones por expediente: se puede otorgar solo en los documentos marcados", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  childAuthorities = [];
+  await legal(page);
+  const region = await openFunctionsAdmin(page);
+  await region.getByText("Otorgar o revocar funciones").click();
+  await region
+    .getByLabel("Elegir una persona de la organización")
+    .selectOption("10000000-0000-0000-0000-000000000042");
+  await region.getByRole("checkbox", { name: "EIPD" }).uncheck();
+  await region.getByRole("checkbox", { name: "Infancia y adolescencia" }).uncheck();
+  await region.getByLabel("Motivo", { exact: true }).fill("[FICTICIA] Solo Base");
+  await region.getByLabel("Referencia de respaldo", { exact: true }).fill("[FICTICIA] Acta");
+  await region.getByRole("button", { name: "Registrar en los documentos" }).click();
+  await expect(region.getByTestId("functions-outcomes").getByRole("listitem")).toHaveCount(1);
+  const posts = calls.filter(
+    (c) => c.method === "POST" && /-authorities$|\/authority$/.test(c.path)
+  );
+  expect(posts).toHaveLength(1);
+  expect(posts[0].path).toContain("base-fundamento-versions");
   expect(errors).toEqual([]);
 });
 test("Funciones de este expediente: quien solo consulta no ve el formulario", async ({ page }) => {
