@@ -1726,6 +1726,32 @@ test("P1 Mi organización: dos pestañas y «Guardar cambios» al pie", async ({
   expect(calls.some((v) => v.method !== "GET")).toBe(false);
   expect(errors).toEqual([]);
 });
+test("Mi organización: un correo sin dominio completo se explica y no se envía", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await mod(page, "Mi organización");
+  const bar = main(page).getByTestId("page-action-bar");
+  const save = bar.getByRole("button", { name: "Guardar cambios", exact: true });
+  // «abc@hh» pasa la validación del navegador pero el servidor lo rechaza: se avisa antes.
+  await main(page).locator("#rep-email").fill("abc@hh");
+  await save.click();
+  await expect(
+    main(page).getByText("El correo del representante legal no es válido.")
+  ).toBeVisible();
+  await main(page).locator("#rep-email").fill("");
+  await main(page).locator("#dpo-email").fill("abc");
+  await save.click();
+  await expect(
+    main(page).getByText("El correo del delegado de protección de datos no es válido.")
+  ).toBeVisible();
+  expect(calls.some((v) => v.method !== "GET")).toBe(false);
+  await main(page).locator("#dpo-email").fill("delegado@empresa.cl");
+  await save.click();
+  await expect(main(page).getByText("no es válido")).toHaveCount(0);
+  expect(calls.filter((v) => v.method === "PATCH")).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
 test("Mi organización: el enlace directo abre la pestaña Personas y funciones", async ({
   page,
 }) => {
