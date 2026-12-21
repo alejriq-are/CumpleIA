@@ -327,7 +327,16 @@ async def test_owner_lista_personas_de_su_organizacion(client_a, org_a_id):
     assert resp.status_code == 200
     data = resp.json()
     assert data and all(
-        set(m) == {"profile_id", "email", "full_name", "role", "created_at"}
+        set(m)
+        == {
+            "profile_id",
+            "email",
+            "full_name",
+            "role",
+            "created_at",
+            "job_title",
+            "area",
+        }
         for m in data
     )
     assert any(m["role"] == "owner" for m in data)

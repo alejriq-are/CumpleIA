@@ -366,3 +366,93 @@ async def test_historial_no_se_puede_modificar(
             )
         ).all()
     assert len(count) == 1
+
+
+# --- Cargo y área (P1) ----------------------------------------------------
+
+
+async def _details(team, actor, target, body):
+    async with team.act_as(actor) as c:
+        return await c.patch(
+            f"/organizations/members/{team.profiles[target]}/details",
+            headers=team.headers,
+            json=body,
+        )
+
+
+@pytest.mark.asyncio
+async def test_propietario_edita_cargo_y_area_de_otros_y_propios(team):
+    resp = await _details(
+        team, "owner", "editor", {"job_title": "  Jefa  de TI ", "area": "Tecnología"}
+    )
+    assert resp.status_code == 200
+    assert resp.json()["job_title"] == "Jefa de TI"  # espacios normalizados
+    assert resp.json()["area"] == "Tecnología"
+    own = await _details(team, "owner", "owner", {"job_title": "Gerente general"})
+    assert own.status_code == 200
+    async with team.act_as("owner") as c:
+        people = (await c.get("/organizations/members", headers=team.headers)).json()
+    editor = next(p for p in people if p["profile_id"] == str(team.profiles["editor"]))
+    assert editor["job_title"] == "Jefa de TI" and editor["area"] == "Tecnología"
+    # El rol no cambia ni se registra en el historial de roles.
+    assert editor["role"] == "editor"
+    async with team.act_as("owner") as c:
+        events = (
+            await c.get("/organizations/members/events", headers=team.headers)
+        ).json()
+    assert events == []
+
+
+@pytest.mark.asyncio
+async def test_campo_omitido_no_se_toca_y_vacio_lo_borra(team):
+    await _details(team, "owner", "viewer", {"job_title": "Analista", "area": "TI"})
+    resp = await _details(team, "owner", "viewer", {"area": ""})
+    assert resp.json()["job_title"] == "Analista"
+    assert resp.json()["area"] is None
+    resp = await _details(team, "owner", "viewer", {"job_title": None})
+    assert resp.json()["job_title"] is None
+
+
+@pytest.mark.asyncio
+async def test_admin_edita_lo_suyo_y_a_editor_lector_pero_no_a_owner_ni_pares(team):
+    assert (
+        await _details(team, "admin", "admin", {"area": "Legal"})
+    ).status_code == 200
+    assert (
+        await _details(team, "admin", "editor", {"area": "Legal"})
+    ).status_code == 200
+    assert (
+        await _details(team, "admin", "viewer", {"area": "Legal"})
+    ).status_code == 200
+    blocked = await _details(team, "admin", "owner", {"area": "Legal"})
+    assert blocked.status_code == 403 and _code(blocked) == "jerarquia_roles"
+
+
+@pytest.mark.asyncio
+async def test_editor_y_lector_no_editan_cargo_ni_area(team):
+    for actor in ("editor", "viewer"):
+        resp = await _details(team, actor, "viewer", {"area": "X"})
+        assert resp.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_cargo_demasiado_largo_se_rechaza(team):
+    resp = await _details(team, "owner", "editor", {"job_title": "x" * 121})
+    assert resp.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_directorio_lo_ven_todos_los_roles_y_no_expone_correo(team):
+    await _details(team, "owner", "editor", {"job_title": "Jefa", "area": "TI"})
+    for actor in ROLES:
+        async with team.act_as(actor) as c:
+            resp = await c.get("/organizations/members/directory", headers=team.headers)
+        assert resp.status_code == 200, actor
+        people = resp.json()
+        assert len(people) == 4
+        assert all("email" not in p for p in people)
+        editor = next(
+            p for p in people if p["profile_id"] == str(team.profiles["editor"])
+        )
+        assert editor["job_title"] == "Jefa" and editor["area"] == "TI"
+        assert editor["role"] == "editor"

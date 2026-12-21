@@ -271,6 +271,64 @@ class OrganizationMemberOut(BaseModel):
     full_name: str | None
     role: UserRole
     created_at: datetime
+    job_title: str | None = None
+    area: str | None = None
+
+
+class MemberDirectoryOut(BaseModel):
+    """Lo que ve cualquier rol de las demás personas: sin correo."""
+
+    profile_id: uuid.UUID
+    full_name: str | None
+    role: UserRole
+    job_title: str | None
+    area: str | None
+
+
+def _member_out(r) -> OrganizationMemberOut:
+    return OrganizationMemberOut(
+        profile_id=r.profile_id,
+        email=r.email,
+        full_name=r.full_name,
+        role=r.role,
+        created_at=r.created_at,
+        job_title=r.job_title,
+        area=r.area,
+    )
+
+
+@router.get("/members/directory", response_model=list[MemberDirectoryOut])
+async def members_directory(
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    current_profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+) -> list[MemberDirectoryOut]:
+    """Nombre, rol, cargo y área de las personas de la organización, para cualquier rol.
+
+    No incluye el correo: ese dato lo ve solo quien administra personas (`GET /members`).
+    """
+    rows = await db.execute(
+        select(
+            Membership.profile_id,
+            Profile.full_name,
+            Membership.role,
+            Membership.job_title,
+            Membership.area,
+        )
+        .join(Profile, Profile.id == Membership.profile_id)
+        .where(Membership.organization_id == x_organization_id)
+        .order_by(Membership.created_at, Profile.email)
+    )
+    return [
+        MemberDirectoryOut(
+            profile_id=r.profile_id,
+            full_name=r.full_name,
+            role=r.role,
+            job_title=r.job_title,
+            area=r.area,
+        )
+        for r in rows.all()
+    ]
 
 
 @router.get("/members", response_model=list[OrganizationMemberOut])
@@ -294,21 +352,14 @@ async def list_members(
             Profile.full_name,
             Membership.role,
             Membership.created_at,
+            Membership.job_title,
+            Membership.area,
         )
         .join(Profile, Profile.id == Membership.profile_id)
         .where(Membership.organization_id == x_organization_id)
         .order_by(Membership.created_at, Profile.email)
     )
-    return [
-        OrganizationMemberOut(
-            profile_id=r.profile_id,
-            email=r.email,
-            full_name=r.full_name,
-            role=r.role,
-            created_at=r.created_at,
-        )
-        for r in rows.all()
-    ]
+    return [_member_out(r) for r in rows.all()]
 
 
 # --- Administración de miembros (R1) -------------------------------------
@@ -468,6 +519,93 @@ async def change_member_role(
         full_name=full_name,
         role=body.role,
         created_at=member_created_at,
+        job_title=target.job_title,
+        area=target.area,
+    )
+
+
+class MemberDetailsUpdate(BaseModel):
+    """Cargo y área. Un campo omitido no se toca; `null` o vacío lo borra."""
+
+    job_title: str | None = None
+    area: str | None = None
+
+    @field_validator("job_title", "area", mode="before")
+    @classmethod
+    def _clean(cls, value):
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            raise ValueError("Debe ser texto.")
+        value = " ".join(value.split())
+        if len(value) > 120:
+            raise ValueError("Máximo 120 caracteres.")
+        return value or None
+
+
+@router.patch("/members/{profile_id}/details", response_model=OrganizationMemberOut)
+async def change_member_details(
+    profile_id: uuid.UUID,
+    body: MemberDetailsUpdate,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    current_profile: Profile = Depends(require_permission(Permission.manage_members)),
+    db: AsyncSession = Depends(get_db),
+) -> OrganizationMemberOut:
+    """Edita cargo y área de una persona. Solo quien administra personas.
+
+    El Propietario edita a cualquiera, incluido él mismo. El Administrador edita sus propios
+    datos y los de Editores y Lectores, nunca los de otro Administrador ni del Propietario.
+    No cambia el rol ni se registra en el historial de roles.
+    """
+    actor = (
+        await db.execute(
+            select(Membership).where(
+                Membership.organization_id == x_organization_id,
+                Membership.profile_id == current_profile.id,
+            )
+        )
+    ).scalar_one_or_none()
+    target = (
+        await db.execute(
+            select(Membership)
+            .where(
+                Membership.organization_id == x_organization_id,
+                Membership.profile_id == profile_id,
+            )
+            .with_for_update()
+        )
+    ).scalar_one_or_none()
+    if actor is None:
+        raise _member_error("sin_facultad_miembros")
+    if target is None:
+        raise _member_error("miembro_no_encontrado")
+    if (
+        actor.role == UserRole.admin
+        and target.profile_id != actor.profile_id
+        and target.role not in (UserRole.editor, UserRole.viewer)
+    ):
+        raise _member_error("jerarquia_roles")
+    # Se leen los datos antes de confirmar: tras el commit la sesión pierde el contexto de RLS.
+    profile = await db.get(Profile, profile_id)
+    email, full_name = profile.email, profile.full_name
+    role, member_created_at = target.role, target.created_at
+    job_title, area = target.job_title, target.area
+    values = {k: getattr(body, k) for k in body.model_fields_set}
+    if values:
+        await db.execute(
+            update(Membership).where(Membership.id == target.id).values(**values)
+        )
+        await db.commit()
+        job_title = values.get("job_title", job_title)
+        area = values.get("area", area)
+    return OrganizationMemberOut(
+        profile_id=profile_id,
+        email=email,
+        full_name=full_name,
+        role=role,
+        created_at=member_created_at,
+        job_title=job_title,
+        area=area,
     )
 
 
