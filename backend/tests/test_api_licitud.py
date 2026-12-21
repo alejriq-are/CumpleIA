@@ -458,6 +458,10 @@ async def test_api_screening_binding_revalidacion_y_null(
         assert updated.status_code == 200, updated.text
         changed = updated.json()
         assert changed["rat_context_hash"] == original["rat_context_hash"]
+        # La fecha de creación identifica el momento del RAT congelado en la evaluación.
+        assert (
+            original["created_at"] and changed["created_at"] == original["created_at"]
+        )
         assert changed["eipd_screening"]["context_binding"]["hash"] == binding
         assert (
             build_eipd_context_binding_hash_v12(

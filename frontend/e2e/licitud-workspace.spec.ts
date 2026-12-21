@@ -354,7 +354,7 @@ test("crea borrador, abre y guarda LIA y recupera el historial sin activar EIPD"
       page.getByRole("region", { name: "Alcance RAT guardado", exact: true })
     ).toBeVisible();
     await expect(
-      page.getByRole("region", { name: "Evaluación de licitud guardada", exact: true })
+      page.getByRole("region", { name: "Base y fundamento guardado", exact: true })
     ).toBeVisible();
   }
   await expect(page.getByRole("button", { name: /Confirmar|Activar/ })).toHaveCount(0);
@@ -979,7 +979,7 @@ for (const basis of [null, "consentimiento_art12", "interes_legitimo_art13d"]) {
     await page.evaluate((id) => (window as any).flow(id), treatment);
     await page.getByRole("tab", { name: "Versiones registradas", exact: true }).click();
     const region = page.getByRole("region", {
-      name: "Evaluación de licitud guardada",
+      name: "Base y fundamento guardado",
       exact: true,
     });
     const active = basis === "interes_legitimo_art13d";
@@ -1374,7 +1374,7 @@ for (const width of [1280, 320]) {
       exact: true,
     });
     const context = page.getByRole("region", {
-      name: "Evaluación de licitud guardada",
+      name: "Base y fundamento guardado",
       exact: true,
     });
     await expect(
@@ -1388,7 +1388,7 @@ for (const width of [1280, 320]) {
     ).toHaveCount(0);
     await expect(context).toBeVisible();
     await page.screenshot({ path: `/tmp/cumpleia-documents-order-${width}.png`, fullPage: true });
-    const basis = page.getByRole("region", { name: "Evaluación de licitud guardada", exact: true });
+    const basis = page.getByRole("region", { name: "Base y fundamento guardado", exact: true });
     await basis.getByText("Consultar evaluación de licitud y LIA", { exact: true }).click();
     await expect(basis.getByText("Referencia EIPD", { exact: true })).toHaveCount(0);
     await expect(basis.getByText("SIMULADA-ORDEN", { exact: true })).toHaveCount(0);

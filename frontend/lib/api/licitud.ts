@@ -33,6 +33,7 @@ export type AssessmentSummary = {
   legal_basis: string | null;
 };
 export type Assessment = AssessmentSummary & {
+  created_at?: string;
   rat_context_hash?: string;
   rat_context_snapshot?: {
     data_categories?: { category_code: string; category_name: string; is_sensitive?: boolean }[];
@@ -72,10 +73,11 @@ export const licitudApi = {
   get: (scope: Scope, id: string) =>
     apiFetch<Assessment>(`${root(scope)}/${encodeURIComponent(id)}`, scope),
   readiness: (scope: Scope, id: string) =>
-    apiFetch<{ consent?: BasisReadiness | null; lia?: BasisReadiness | null }>(
-      `${root(scope)}/${encodeURIComponent(id)}/readiness`,
-      scope
-    ),
+    apiFetch<{
+      consent?: BasisReadiness | null;
+      lia?: BasisReadiness | null;
+      rat_context_current?: boolean | null;
+    }>(`${root(scope)}/${encodeURIComponent(id)}/readiness`, scope),
   basisDiagnostics: (scope: Scope, id: string) =>
     apiFetch<SavedBasisDiagnostics>(
       `${root(scope)}/${encodeURIComponent(id)}/basis-diagnostics`,

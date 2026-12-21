@@ -47,9 +47,9 @@ export const connectedDestinations = {
 // El paso 1 (antes «Borrador EIPD guardado») ya no existe: el borrador se ve en Completar EIPD.
 // Se conserva la numeración para no romper enlaces guardados.
 export const savedDocumentSections = [
-  { step: 0, label: "Versiones EIPD" },
-  { step: 2, label: "Evaluación de licitud guardada" },
   { step: 3, label: "Alcance guardado de la evaluación" },
+  { step: 2, label: "Versiones de Base y fundamento" },
+  { step: 0, label: "Versiones EIPD" },
   { step: 4, label: "Versiones de infancia y adolescencia" },
 ] as const;
 // Cada documento tiene su propia entrada; los otros pasos son consultas de solo lectura.

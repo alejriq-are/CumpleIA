@@ -9,19 +9,20 @@ import type { DocumentKey, DocumentStatus } from "@/lib/licitud/document-status"
 // fundamento y de Infancia y adolescencia. Los colores nunca son la única señal: el
 // documento activo también lleva aria-current y su nombre en texto.
 type Doc = {
-  key: DocumentKey;
+  key: DocumentKey | "alcance";
   name: string;
   detail: string;
   step: number;
   steps: number[];
 };
+// Mismo orden que Preparar y Completar: primero el alcance, luego la base y los documentos.
 const documents: Doc[] = [
   {
-    key: "eipd",
-    name: "EIPD",
-    detail: "Versiones, revisiones y decisiones del documento EIPD.",
-    step: savedDocumentSteps.eipd,
-    steps: [0, 1],
+    key: "alcance",
+    name: "Alcance de la evaluación",
+    detail: "Finalidad, categorías de datos y titulares del RAT con que se evaluó.",
+    step: 3,
+    steps: [3],
   },
   {
     key: "base",
@@ -31,6 +32,13 @@ const documents: Doc[] = [
     steps: [2],
   },
   {
+    key: "eipd",
+    name: "EIPD",
+    detail: "Versiones, revisiones y decisiones del documento EIPD.",
+    step: savedDocumentSteps.eipd,
+    steps: [0, 1],
+  },
+  {
     key: "infancia",
     name: "Infancia y adolescencia",
     detail: "Versiones del documento de infancia, con sus revisiones y decisiones.",
@@ -38,6 +46,10 @@ const documents: Doc[] = [
     steps: [4],
   },
 ];
+const scopeIdentity = {
+  stripe: "border-l-slate-600",
+  active: "bg-slate-700 text-white border-slate-700",
+};
 export function SavedDocumentSelector({
   step,
   onOpen,
@@ -47,17 +59,18 @@ export function SavedDocumentSelector({
 }) {
   return (
     <nav aria-label="Versiones registradas" className="space-y-3">
-      <ul className="grid gap-3 md:grid-cols-3">
+      <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {documents.map((doc) => {
           const current = doc.steps.includes(step);
+          const identity = doc.key === "alcance" ? scopeIdentity : documentIdentity[doc.key];
           return (
             <li key={doc.key}>
               <button
                 type="button"
-                aria-label={`Documento ${doc.name}`}
+                aria-label={doc.key === "alcance" ? doc.name : `Documento ${doc.name}`}
                 aria-current={current ? "page" : undefined}
                 data-document={doc.key}
-                className={`h-full w-full border-l-8 p-3 text-left ${current ? documentIdentity[doc.key].active : `bg-white text-slate-900 ${documentIdentity[doc.key].stripe}`}`}
+                className={`h-full w-full border-l-8 p-3 text-left ${current ? identity.active : `bg-white text-slate-900 ${identity.stripe}`}`}
                 onClick={() => onOpen(doc.step)}
               >
                 <span className="block font-semibold">{doc.name}</span>

@@ -26,6 +26,7 @@ const organization = {
 };
 let faculties: Record<string, any[]> = {};
 let facultyFailure = "";
+let ratCurrent = true;
 let childAuthorities: any[] | null = null;
 let childReview: any[] | null = [];
 let childEventsById: Record<string, any[]> = {};
@@ -141,6 +142,7 @@ function assessment(id: string, version: number) {
     version,
     status: "borrador",
     purpose_snapshot: "[FICTICIA] Finalidad de prueba",
+    created_at: "2026-12-18T15:30:00Z",
     rat_context_hash: "a".repeat(64),
     rat_context_snapshot: detail,
     legal_basis: null,
@@ -204,6 +206,7 @@ test.beforeEach(async ({ page }) => {
   determinations = {};
   faculties = {};
   facultyFailure = "";
+  ratCurrent = true;
   childAuthorities = null;
   childReview = [];
   childEventsById = {};
@@ -505,7 +508,11 @@ test.beforeEach(async ({ page }) => {
         activation: "deshabilitada",
       });
     if (pathname.endsWith("/readiness"))
-      return result({ assessment_id: id, rat_context_current: true, eipd_controls_v5: null });
+      return result({
+        assessment_id: id,
+        rat_context_current: ratCurrent,
+        eipd_controls_v5: null,
+      });
     if (pathname.endsWith("/eipd-child/v4/resolutions")) return result([]);
     if (pathname.endsWith("/eipd-child/v4/policy"))
       return result({
@@ -3645,9 +3652,9 @@ test("6A destinos únicos directos con nombre común y sin escrituras", async ({
   await expect(documents).toHaveAttribute("aria-current", "page");
   const menu = header.locator(".connected-section-tabs");
   await expect(menu.getByRole("link")).toHaveText([
-    "Versiones EIPD",
-    "Evaluación de licitud guardada",
     "Alcance guardado de la evaluación",
+    "Versiones de Base y fundamento",
+    "Versiones EIPD",
     "Versiones de infancia y adolescencia",
   ]);
   await menu.getByRole("link", { name: "Alcance guardado de la evaluación", exact: true }).click();
@@ -3677,6 +3684,63 @@ test("6A destinos únicos directos con nombre común y sin escrituras", async ({
   expect(errors).toEqual([]);
 });
 
+test("Versiones registradas: cuatro cajas en el orden del recorrido y RAT usado", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await legal(page);
+  await page
+    .locator("header")
+    .getByRole("link", { name: "Versiones registradas", exact: true })
+    .click();
+  const picker = main(page).getByRole("navigation", { name: "Versiones registradas", exact: true });
+  await expect(picker.getByRole("button")).toHaveText([
+    /^Alcance de la evaluación/,
+    /^Base y fundamento/,
+    /^EIPD/,
+    /^Infancia y adolescencia/,
+  ]);
+  // Se abre en EIPD, como antes; el RAT usado se ve en todas las cajas.
+  await expect(picker.getByRole("button", { name: "Documento EIPD" })).toHaveAttribute(
+    "aria-current",
+    "page"
+  );
+  const rat = main(page).getByTestId("rat-used-reference");
+  await expect(rat).toContainText("RAT usado · evaluación n.º 1 · al 18-12-2026");
+  await expect(rat).toContainText("Finalidad: [FICTICIA] Finalidad de prueba");
+  await expect(rat).toContainText("Categorías de datos:");
+  await expect(rat).toContainText("Titulares:");
+  await expect(rat).toContainText("El RAT actual coincide con este.");
+  await expect(rat).not.toContainText("El RAT cambió después");
+  // La caja de alcance abre el alcance guardado.
+  await picker.getByRole("button", { name: "Alcance de la evaluación", exact: true }).click();
+  await expect(page).toHaveURL(/step=3/);
+  await expect(picker.getByRole("button", { name: "Alcance de la evaluación" })).toHaveAttribute(
+    "aria-current",
+    "page"
+  );
+  await expect(
+    main(page).getByRole("heading", { name: "Alcance guardado de la evaluación", exact: true })
+  ).toBeVisible();
+  await expect(rat).toBeVisible();
+  expect(calls.filter((call) => call.method !== "GET")).toEqual([]);
+  expect(errors).toEqual([]);
+});
+test("Versiones registradas: avisa cuando el RAT cambió después de la evaluación", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  ratCurrent = false;
+  await legal(page);
+  await page
+    .locator("header")
+    .getByRole("link", { name: "Versiones registradas", exact: true })
+    .click();
+  const rat = main(page).getByTestId("rat-used-reference");
+  await expect(rat).toContainText("El RAT cambió después de esta evaluación.");
+  await expect(rat).not.toContainText("El RAT actual coincide con este.");
+  expect(errors).toEqual([]);
+});
 test("6A grupos múltiples y nota EIPD conservada al consultar y continuar", async ({ page }) => {
   await legal(page);
   await enable(page);
