@@ -4,8 +4,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { FooterAction, footerButtonClass } from "@/components/navigation/FooterActions";
-import { api, type OrganizationMembershipOut } from "@/lib/api/client";
+import { ApiError, api, type OrganizationMembershipOut } from "@/lib/api/client";
 import { SIZE_TABLE, classifySize, parseUf, sizeLabel } from "@/lib/organizacion/size";
+
+const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 // Asume una sola organización por usuario, igual que AutodiagnosticoWorkspace
 // (no existe todavía un selector/contexto global de organización activa).
@@ -63,6 +65,18 @@ export function OrganizacionForm({
       setError("Los ingresos anuales deben ser un número en UF, sin signo negativo.");
       return;
     }
+    // Misma regla que el servidor: algo@dominio.ext. El navegador solo exige «@».
+    const emailOk = (value: string) => !value.trim() || EMAIL_PATTERN.test(value.trim());
+    if (!emailOk(repEmail)) {
+      setError("El correo del representante legal no es válido. Usa el formato nombre@dominio.cl.");
+      return;
+    }
+    if (!emailOk(dpoEmail)) {
+      setError(
+        "El correo del delegado de protección de datos no es válido. Usa el formato nombre@dominio.cl."
+      );
+      return;
+    }
     setSaving(true);
     setError(null);
     setExito(null);
@@ -100,7 +114,13 @@ export function OrganizacionForm({
       setBaseline(fingerprint);
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudieron guardar los cambios.");
+      setError(
+        e instanceof ApiError && e.status === 422
+          ? "Revisa los datos: alguno no tiene el formato esperado (por ejemplo, un correo o los ingresos en UF)."
+          : e instanceof Error
+            ? e.message
+            : "No se pudieron guardar los cambios."
+      );
     } finally {
       setSaving(false);
     }
@@ -134,6 +154,7 @@ export function OrganizacionForm({
   return (
     <form
       id="organizacion-form"
+      noValidate
       className="max-w-xl space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
