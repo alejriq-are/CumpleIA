@@ -104,6 +104,22 @@ export function AssessmentSummary({
       open: () => onOpen("alcance"),
     },
     {
+      id: "aplicabilidad",
+      label: "Determinar aplicabilidad",
+      state: determined(applicability)
+        ? "Determinación guardada"
+        : applicability && applicability.revision > 0
+          ? "Por revisar · alcance modificado"
+          : "Sin guardar",
+      tone: determined(applicability) ? "ok" : "warn",
+      done: determined(applicability),
+      open: onDetermine,
+    },
+  ];
+  const eipd = topicState(applicability, "eipd", "EIPD");
+  const child = topicState(applicability, "infancia", "Infancia y adolescencia");
+  const completion: Row[] = [
+    {
       id: "base",
       label: "Base y fundamento",
       state: !row
@@ -118,16 +134,20 @@ export function AssessmentSummary({
       open: () => onOpen("base"),
     },
     {
-      id: "aplicabilidad",
-      label: "Determinar aplicabilidad",
-      state: determined(applicability)
-        ? "Determinación guardada"
-        : applicability && applicability.revision > 0
-          ? "Por revisar · alcance modificado"
-          : "Sin guardar",
-      tone: determined(applicability) ? "ok" : "warn",
-      done: determined(applicability),
-      open: onDetermine,
+      id: "eipd",
+      label: "EIPD",
+      state: eipd.text,
+      tone: eipd.tone,
+      done: false,
+      open: () => (scope.eipd ? onOpen("eipd") : onDetermine()),
+    },
+    {
+      id: "infancia",
+      label: "Infancia y adolescencia",
+      state: child.text,
+      tone: child.tone,
+      done: false,
+      open: () => (scope.infancia ? onOpen("infancia") : onDetermine()),
     },
     {
       id: "anexos",
@@ -144,26 +164,6 @@ export function AssessmentSummary({
       open: () => onOpen("anexos"),
     },
   ];
-  const eipd = topicState(applicability, "eipd", "EIPD");
-  const child = topicState(applicability, "infancia", "Infancia y adolescencia");
-  const completion: Row[] = [
-    {
-      id: "eipd",
-      label: "Completar EIPD",
-      state: eipd.text,
-      tone: eipd.tone,
-      done: false,
-      open: () => (scope.eipd ? onOpen("eipd") : onDetermine()),
-    },
-    {
-      id: "infancia",
-      label: "Infancia y adolescencia",
-      state: child.text,
-      tone: child.tone,
-      done: false,
-      open: () => (scope.infancia ? onOpen("infancia") : onDetermine()),
-    },
-  ];
   const { done: prepared, total: preparedTotal } = preparationProgress({ applicability, row });
   const next = hasUnsaved
     ? {
@@ -173,27 +173,27 @@ export function AssessmentSummary({
         action: "Ir a Base y fundamento",
         run: () => onOpen("base"),
       }
-    : !hasBasis || !hasJustification
+    : !determined(applicability)
       ? {
-          title: "Completar Base y fundamento",
-          detail: "Elige la base de licitud y explica en qué se apoya.",
-          action: "Ir a Base y fundamento",
-          run: () => onOpen("base"),
+          title: "Determinar aplicabilidad",
+          detail:
+            "Indica si corresponde una EIPD y el análisis de infancia y adolescencia. Al guardar se habilitan o se bloquean esas secciones.",
+          action: "Ir a Determinar aplicabilidad",
+          run: onDetermine,
         }
-      : !determined(applicability)
+      : !hasBasis || !hasJustification
         ? {
-            title: "Determinar aplicabilidad",
-            detail:
-              "Con la base y el fundamento ya definidos, indica si corresponde una EIPD y el análisis de infancia y adolescencia. Al guardar se habilitan o se bloquean esas secciones.",
-            action: "Ir a Determinar aplicabilidad",
-            run: onDetermine,
+            title: "Completar Base y fundamento",
+            detail: "Elige la base de licitud y explica en qué se apoya.",
+            action: "Ir a Base y fundamento",
+            run: () => onOpen("base"),
           }
         : scope.eipd
           ? {
               title: "Completar la EIPD",
               detail:
                 "La EIPD está habilitada. Abre el borrador para ver sus pendientes documentales.",
-              action: "Ir a Completar EIPD",
+              action: "Ir a EIPD",
               run: () => onOpen("eipd"),
             }
           : {
@@ -279,8 +279,7 @@ export function AssessmentSummary({
           <li className="space-y-1 rounded border p-3">
             <p className="font-semibold">1. Preparar</p>
             <p className="text-sm">
-              {prepared} de {preparedTotal} secciones con datos guardados. Los anexos son
-              opcionales.
+              {prepared} de {preparedTotal} secciones con datos guardados.
             </p>
             <div
               role="img"
@@ -296,7 +295,8 @@ export function AssessmentSummary({
           <li className="space-y-1 rounded border p-3">
             <p className="font-semibold">2. Completar</p>
             <p className="text-sm">
-              EIPD: {eipd.text.toLowerCase()}. Infancia y adolescencia: {child.text.toLowerCase()}.
+              Base y fundamento: {completion[0].state.toLowerCase()}. EIPD:{" "}
+              {eipd.text.toLowerCase()}. Infancia y adolescencia: {child.text.toLowerCase()}.
             </p>
           </li>
           <li className="space-y-1 rounded border p-3">

@@ -295,7 +295,7 @@ test("crea borrador, abre y guarda LIA y recupera el historial sin activar EIPD"
   }
 
   await page.getByRole("tab", { name: "Versiones registradas", exact: true }).click();
-  // El borrador se consulta en Completar EIPD; esta pestaña solo muestra versiones registradas.
+  // El borrador se consulta en EIPD; esta pestaña solo muestra versiones registradas.
   await expect(
     page.getByRole("region", { name: "Borrador EIPD guardado para consulta", exact: true })
   ).toHaveCount(0);

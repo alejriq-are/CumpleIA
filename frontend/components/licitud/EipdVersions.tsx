@@ -338,7 +338,7 @@ function VersionsPanel({
             <ol className="list-decimal space-y-2 pl-5 marker:font-semibold">
               <li>
                 <strong>Registra la versión.</strong> Quien prepara la EIPD guarda el borrador en{" "}
-                <strong>Completar EIPD</strong> y registra una versión de ese contenido.
+                <strong>EIPD</strong> y registra una versión de ese contenido.
               </li>
               <li>
                 <strong>Consulta la versión exacta.</strong> En la lista de abajo, pulsa{" "}
