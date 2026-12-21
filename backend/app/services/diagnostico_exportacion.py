@@ -245,9 +245,9 @@ async def generar_html_informe(db: AsyncSession, diagnostic: Diagnostic) -> str:
 
     # Encabezado de identificación (mejora al informe, ítem 1): rubro/tamaño
     # importan porque la Ley 21.719 trata distinto a la PYME; "Tamaño" es el
-    # valor libre que la organización declaró al crear su cuenta
-    # (`organizations.size`), no una clasificación automática por umbral
-    # legal — esa clasificación no existe todavía (ver docs/backlog.md).
+    # valor de `organizations.size`: se calcula a partir de los ingresos anuales
+    # en UF (Ley N.º 20.416, app/services/organization_size.py); en organizaciones
+    # anteriores a ese dato es el valor que declararon al crear su cuenta.
     rut_texto = escape(organization.rut) if organization and organization.rut else "s/i"
     industry_texto = (
         escape(organization.industry)

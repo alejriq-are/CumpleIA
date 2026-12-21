@@ -13,12 +13,14 @@ roles (`owner`/`admin`/`editor`/`viewer`)—, de modo que añadir invitaciones m
 adelante será solo lógica nueva, no una migración que rompa datos.
 """
 
+import re
 import uuid
 from datetime import datetime
+from decimal import Decimal
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -37,21 +39,65 @@ from app.db.models import (
 from app.db.session import get_db
 from app.services import member_functions as member_functions_service
 from app.services.authorization import Permission
+from app.services.organization_size import classify_size
 
 router = APIRouter(prefix="/organizations", tags=["organizaciones"])
 
 
-class OrganizationCreate(BaseModel):
+_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_TEXT_FIELDS = (
+    "rut",
+    "industry",
+    "address",
+    "commune",
+    "region",
+    "legal_representative_name",
+    "legal_representative_email",
+    "dpo_name",
+    "dpo_email",
+)
+
+
+class OrganizationExtendedData(BaseModel):
+    """Datos opcionales de la organización. Vacío o solo espacios = sin dato."""
+
+    rut: str | None = Field(default=None, max_length=200)
+    industry: str | None = Field(default=None, max_length=200)
+    # Ingresos anuales en UF; de ahí se clasifica `size` (Ley N.º 20.416).
+    annual_sales_uf: Decimal | None = Field(default=None, ge=0, lt=Decimal("1e12"))
+    address: str | None = Field(default=None, max_length=300)
+    commune: str | None = Field(default=None, max_length=200)
+    region: str | None = Field(default=None, max_length=200)
+    legal_representative_name: str | None = Field(default=None, max_length=200)
+    legal_representative_email: str | None = Field(default=None, max_length=200)
+    dpo_name: str | None = Field(default=None, max_length=200)
+    dpo_email: str | None = Field(default=None, max_length=200)
+
+    @field_validator(*_TEXT_FIELDS, mode="before")
+    @classmethod
+    def _blank_is_none(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+            return value or None
+        return value
+
+    @field_validator("legal_representative_email", "dpo_email")
+    @classmethod
+    def _valid_email(cls, value: str | None) -> str | None:
+        if value is not None and not _EMAIL.match(value):
+            raise ValueError("Correo no válido.")
+        return value
+
+
+class OrganizationCreate(OrganizationExtendedData):
     name: str = Field(min_length=1, max_length=200)
-    rut: str | None = None
-    industry: str | None = None
     size: str | None = None
 
 
-class OrganizationUpdate(BaseModel):
+class OrganizationUpdate(OrganizationExtendedData):
     name: str = Field(min_length=1, max_length=200)
-    rut: str | None = None
-    industry: str | None = None
+    # Heredado: si no se informan ingresos, `size` se puede fijar a mano (organizaciones
+    # anteriores a la clasificación por UF). Con ingresos, `size` siempre se calcula.
     size: str | None = None
 
 
@@ -67,6 +113,32 @@ class OrganizationDetailOut(BaseModel):
     rut: str | None
     industry: str | None
     size: str | None
+    annual_sales_uf: Decimal | None
+    address: str | None
+    commune: str | None
+    region: str | None
+    legal_representative_name: str | None
+    legal_representative_email: str | None
+    dpo_name: str | None
+    dpo_email: str | None
+
+
+def _detail(organization: Organization) -> OrganizationDetailOut:
+    return OrganizationDetailOut(
+        id=organization.id,
+        name=organization.name,
+        rut=organization.rut,
+        industry=organization.industry,
+        size=organization.size,
+        annual_sales_uf=organization.annual_sales_uf,
+        address=organization.address,
+        commune=organization.commune,
+        region=organization.region,
+        legal_representative_name=organization.legal_representative_name,
+        legal_representative_email=organization.legal_representative_email,
+        dpo_name=organization.dpo_name,
+        dpo_email=organization.dpo_email,
+    )
 
 
 @router.post("", response_model=OrganizationOut, status_code=status.HTTP_201_CREATED)
@@ -106,7 +178,19 @@ async def create_organization(
             name=payload.name,
             rut=payload.rut,
             industry=payload.industry,
-            size=payload.size,
+            size=(
+                classify_size(payload.annual_sales_uf)
+                if payload.annual_sales_uf is not None
+                else payload.size
+            ),
+            annual_sales_uf=payload.annual_sales_uf,
+            address=payload.address,
+            commune=payload.commune,
+            region=payload.region,
+            legal_representative_name=payload.legal_representative_name,
+            legal_representative_email=payload.legal_representative_email,
+            dpo_name=payload.dpo_name,
+            dpo_email=payload.dpo_email,
         )
     )
     await db.execute(
@@ -147,8 +231,8 @@ async def update_organization(
     ),
     db: AsyncSession = Depends(get_db),
 ) -> OrganizationDetailOut:
-    """Edita los datos de identificación de la organización (nombre, RUT,
-    rubro, tamaño) — no existía ningún flujo de edición hasta esta tarea, los
+    """Edita los datos de la organización (nombre, RUT, rubro, ingresos anuales en UF
+    —de donde se clasifica el tamaño—, domicilio, representante legal y delegado) — no existía ningún flujo de edición hasta esta tarea, los
     datos solo se podían fijar al crear la organización (`POST /organizations`)
     o vía el seed de desarrollo. `Permission.manage_organization` (no
     `edit_content`, que es para contenido de negocio como el Autodiagnóstico)
@@ -164,15 +248,21 @@ async def update_organization(
     organization.name = payload.name
     organization.rut = payload.rut
     organization.industry = payload.industry
-    organization.size = payload.size
+    organization.annual_sales_uf = payload.annual_sales_uf
+    organization.address = payload.address
+    organization.commune = payload.commune
+    organization.region = payload.region
+    organization.legal_representative_name = payload.legal_representative_name
+    organization.legal_representative_email = payload.legal_representative_email
+    organization.dpo_name = payload.dpo_name
+    organization.dpo_email = payload.dpo_email
+    if payload.annual_sales_uf is not None:
+        organization.size = classify_size(payload.annual_sales_uf)
+    elif "size" in payload.model_fields_set:
+        organization.size = payload.size
+    # Sin ingresos ni `size` explícito, el tamaño ya registrado no se toca.
 
-    return OrganizationDetailOut(
-        id=organization.id,
-        name=organization.name,
-        rut=organization.rut,
-        industry=organization.industry,
-        size=organization.size,
-    )
+    return _detail(organization)
 
 
 class OrganizationMemberOut(BaseModel):
