@@ -67,6 +67,8 @@ type Item = { id: string; label: string; step?: number };
 type Group = {
   label: string;
   items: Item[];
+  /** Destino al abrir la etapa, si no es el primer ítem (Versiones registradas abre en EIPD). */
+  entry?: Item;
   reason?: string | null;
   availabilityLabel?: string;
   progress?: StageProgress | null;
@@ -601,6 +603,7 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                     ? [
                         {
                           label: connectedDestinations.licitud.revisar,
+                          entry: { id: "revisar", label: "Versiones EIPD", step: 0 },
                           items: savedDocumentSections.map(({ label, step }) => ({
                             id: "revisar",
                             label,
@@ -924,7 +927,7 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
             <div className="connected-desktop-sections">
               <nav aria-label="Etapas del módulo" className="connected-stage-tabs">
                 {groups.map((g) => {
-                  const first = g.items[0];
+                  const first = g.entry ?? g.items[0];
                   const current = g === activeGroup;
                   const label =
                     g.reason || !first

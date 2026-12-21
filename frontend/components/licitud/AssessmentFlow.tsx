@@ -26,6 +26,7 @@ import { preparationProgress, type StageProgress } from "@/lib/licitud/stage-pro
 import { loadDocumentStatus, type DocumentStatus } from "@/lib/licitud/document-status";
 import { savedDocumentSteps } from "@/components/navigation/connected-destinations";
 import { DocumentBanner, SavedDocumentSelector } from "./SavedDocumentSelector";
+import { RatUsedReference } from "./RatUsedReference";
 import { CurrentVersionCard } from "./CurrentVersionCard";
 import { LastVersionPanel } from "./LastVersionPanel";
 import {
@@ -580,6 +581,14 @@ export function AssessmentFlow({
             onOpen={(step) => navigation.go({ ...navigation.location, tab: "revisar", step })}
           />
         )}
+        {navigation && row && (
+          <RatUsedReference
+            row={row}
+            scope={baseScope}
+            assessmentId={assessmentId}
+            reloadKey={[organizationId, treatmentId, assessmentId, refreshVersion].join("|")}
+          />
+        )}
         {navigation &&
           (savedDocumentStep === 0 || savedDocumentStep === 2 || savedDocumentStep === 4) && (
             <DocumentBanner
@@ -639,7 +648,7 @@ export function AssessmentFlow({
               </details>
             </section>
             <section
-              aria-label="Evaluación de licitud guardada"
+              aria-label="Base y fundamento guardado"
               hidden={!!navigation && savedDocumentStep !== 2}
               className="space-y-3 rounded border p-4"
             >

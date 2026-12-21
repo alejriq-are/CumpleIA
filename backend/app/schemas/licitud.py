@@ -1433,6 +1433,7 @@ class LegalAssessmentOut(BaseModel):
     eipd_screening: EipdScreeningV1 | None
     schema_version: int
     rat_context_schema_version: int
+    created_at: datetime
     confirmed_at: datetime | None
     confirmed_by: uuid.UUID | None
     replaced_at: datetime | None
