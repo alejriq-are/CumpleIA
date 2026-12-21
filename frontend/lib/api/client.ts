@@ -25,6 +25,15 @@ export type OrganizationMembershipOut = {
   rut: string | null;
   industry: string | null;
   size: string | null;
+  // Ingresos anuales en UF (texto decimal del servidor, p. ej. "30000.00").
+  annual_sales_uf?: string | null;
+  address?: string | null;
+  commune?: string | null;
+  region?: string | null;
+  legal_representative_name?: string | null;
+  legal_representative_email?: string | null;
+  dpo_name?: string | null;
+  dpo_email?: string | null;
   role: string;
 };
 
@@ -33,14 +42,18 @@ export type OrganizationCreate = {
   rut?: string;
   industry?: string;
   size?: string;
+  // El tamaño se clasifica en el servidor a partir de los ingresos anuales en UF.
+  annual_sales_uf?: string;
+  address?: string;
+  commune?: string;
+  region?: string;
+  legal_representative_name?: string;
+  legal_representative_email?: string;
+  dpo_name?: string;
+  dpo_email?: string;
 };
 
-export type OrganizationUpdate = {
-  name: string;
-  rut?: string;
-  industry?: string;
-  size?: string;
-};
+export type OrganizationUpdate = Omit<OrganizationCreate, "size">;
 
 // Persona con membresía; `profile_id` es el identificador con el que se otorgan facultades.
 export type OrganizationMemberOut = {
@@ -105,6 +118,14 @@ export type OrganizationDetailOut = {
   rut: string | null;
   industry: string | null;
   size: string | null;
+  annual_sales_uf: string | null;
+  address: string | null;
+  commune: string | null;
+  region: string | null;
+  legal_representative_name: string | null;
+  legal_representative_email: string | null;
+  dpo_name: string | null;
+  dpo_email: string | null;
 };
 
 export type HealthOut = {
@@ -524,7 +545,7 @@ export const api = {
         method: "DELETE",
       }),
 
-    // Edita nombre/RUT/rubro/tamaño — requiere Permission.manage_organization.
+    // Edita los datos de la organización (el tamaño se calcula de los ingresos en UF) — requiere Permission.manage_organization.
     update: (
       token: string,
       organizationId: string,

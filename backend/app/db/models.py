@@ -1,6 +1,7 @@
 import enum
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 
 import sqlalchemy as sa
 from pgvector.sqlalchemy import Vector
@@ -90,6 +91,18 @@ class Organization(Base):
     rut: Mapped[str | None] = mapped_column(Text, nullable=True)
     industry: Mapped[str | None] = mapped_column(Text, nullable=True)
     size: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Ingresos anuales (ventas, servicios y otras actividades del giro) en UF. De aquí
+    # se deriva `size` (Ley N.º 20.416; ver app/services/organization_size.py).
+    annual_sales_uf: Mapped[Decimal | None] = mapped_column(
+        sa.Numeric(14, 2), nullable=True
+    )
+    address: Mapped[str | None] = mapped_column(Text, nullable=True)
+    commune: Mapped[str | None] = mapped_column(Text, nullable=True)
+    region: Mapped[str | None] = mapped_column(Text, nullable=True)
+    legal_representative_name: Mapped[str | None] = mapped_column(Text, nullable=True)
+    legal_representative_email: Mapped[str | None] = mapped_column(Text, nullable=True)
+    dpo_name: Mapped[str | None] = mapped_column(Text, nullable=True)
+    dpo_email: Mapped[str | None] = mapped_column(Text, nullable=True)
     plan: Mapped[str] = mapped_column(Text, nullable=False, server_default="free")
     created_at: Mapped[datetime] = mapped_column(
         sa.TIMESTAMP(timezone=True), nullable=False, server_default=func.now()

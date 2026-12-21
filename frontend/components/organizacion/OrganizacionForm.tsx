@@ -5,16 +5,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { FooterAction, footerButtonClass } from "@/components/navigation/FooterActions";
 import { api, type OrganizationMembershipOut } from "@/lib/api/client";
-
-// "pequeña"/"mediana" llevan la sigla "(PYME)" a pedido explícito del
-// usuario; "micro"/"grande" no (no es la clasificación MIPYME formal
-// chilena, que sí incluye a la micro empresa).
-const TAMANOS = [
-  { value: "micro", label: "Micro empresa" },
-  { value: "pequeña", label: "Pequeña empresa (PYME)" },
-  { value: "mediana", label: "Mediana empresa (PYME)" },
-  { value: "grande", label: "Gran Empresa" },
-];
+import { SIZE_TABLE, classifySize, parseUf, sizeLabel } from "@/lib/organizacion/size";
 
 // Asume una sola organización por usuario, igual que AutodiagnosticoWorkspace
 // (no existe todavía un selector/contexto global de organización activa).
@@ -31,18 +22,45 @@ export function OrganizacionForm({
   const [name, setName] = useState(organizacion?.name ?? "");
   const [rut, setRut] = useState(organizacion?.rut ?? "");
   const [industry, setIndustry] = useState(organizacion?.industry ?? "");
-  const [size, setSize] = useState(organizacion?.size ?? "");
+  // El servidor devuelve texto decimal ("30000.00"); el campo muestra el número sin ceros.
+  const [salesUf, setSalesUf] = useState(
+    organizacion?.annual_sales_uf ? String(Number(organizacion.annual_sales_uf)) : ""
+  );
+  const [address, setAddress] = useState(organizacion?.address ?? "");
+  const [commune, setCommune] = useState(organizacion?.commune ?? "");
+  const [region, setRegion] = useState(organizacion?.region ?? "");
+  const [repName, setRepName] = useState(organizacion?.legal_representative_name ?? "");
+  const [repEmail, setRepEmail] = useState(organizacion?.legal_representative_email ?? "");
+  const [dpoName, setDpoName] = useState(organizacion?.dpo_name ?? "");
+  const [dpoEmail, setDpoEmail] = useState(organizacion?.dpo_email ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
 
-  const fingerprint = JSON.stringify([name, rut, industry, size]);
+  const uf = parseUf(salesUf);
+  const fingerprint = JSON.stringify([
+    name,
+    rut,
+    industry,
+    salesUf,
+    address,
+    commune,
+    region,
+    repName,
+    repEmail,
+    dpoName,
+    dpoEmail,
+  ]);
   const [baseline, setBaseline] = useState(fingerprint);
   const pending = fingerprint !== baseline;
   useEffect(() => onPending?.(pending), [pending, onPending]);
   async function handleGuardar() {
     if (!name.trim()) {
       setError("El nombre de la organización es obligatorio.");
+      return;
+    }
+    if (salesUf.trim() && uf === null) {
+      setError("Los ingresos anuales deben ser un número en UF, sin signo negativo.");
       return;
     }
     setSaving(true);
@@ -62,7 +80,14 @@ export function OrganizacionForm({
         name: name.trim(),
         rut: rut.trim() || undefined,
         industry: industry.trim() || undefined,
-        size: size.trim() || undefined,
+        annual_sales_uf: uf === null ? undefined : String(uf),
+        address: address.trim() || undefined,
+        commune: commune.trim() || undefined,
+        region: region.trim() || undefined,
+        legal_representative_name: repName.trim() || undefined,
+        legal_representative_email: repEmail.trim() || undefined,
+        dpo_name: dpoName.trim() || undefined,
+        dpo_email: dpoEmail.trim() || undefined,
       };
 
       if (organizacion) {
@@ -80,6 +105,31 @@ export function OrganizacionForm({
       setSaving(false);
     }
   }
+
+  const inputClass =
+    "mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500";
+  const textField = (
+    id: string,
+    label: string,
+    value: string,
+    set: (v: string) => void,
+    placeholder: string,
+    type: "text" | "email" = "text"
+  ) => (
+    <div>
+      <label htmlFor={id} className="block text-sm font-medium text-gray-700">
+        {label}
+      </label>
+      <input
+        id={id}
+        type={type}
+        value={value}
+        onChange={(e) => set(e.target.value)}
+        placeholder={placeholder || undefined}
+        className={inputClass}
+      />
+    </div>
+  );
 
   return (
     <form
@@ -133,23 +183,83 @@ export function OrganizacionForm({
       </div>
 
       <div>
-        <label htmlFor="size" className="block text-sm font-medium text-gray-700">
-          Tamaño
+        <label htmlFor="annual-sales-uf" className="block text-sm font-medium text-gray-700">
+          Ingresos anuales por ventas, servicios y otras actividades del giro (UF)
         </label>
-        <select
-          id="size"
-          value={size}
-          onChange={(e) => setSize(e.target.value)}
-          className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-        >
-          <option value="">Sin especificar</option>
-          {TAMANOS.map((t) => (
-            <option key={t.value} value={t.value}>
-              {t.label}
-            </option>
-          ))}
-        </select>
+        <input
+          id="annual-sales-uf"
+          type="number"
+          min="0"
+          step="0.01"
+          inputMode="decimal"
+          value={salesUf}
+          onChange={(e) => setSalesUf(e.target.value)}
+          aria-describedby="annual-sales-uf-help organization-size"
+          placeholder="Ej: 18000"
+          className={inputClass}
+        />
+        <p id="annual-sales-uf-help" className="mt-1 text-xs text-gray-600">
+          Con este dato se clasifica el tamaño de la empresa según la Ley N.º 20.416.
+        </p>
+        <p id="organization-size" className="mt-2 text-sm" aria-live="polite">
+          <span className="font-medium">Tamaño de la empresa: </span>
+          {uf !== null ? (
+            sizeLabel(classifySize(uf))
+          ) : organizacion?.size ? (
+            <>
+              {sizeLabel(organizacion.size)}{" "}
+              <span className="text-gray-600">
+                (declarado antes; ingresa los ingresos anuales para clasificarlo)
+              </span>
+            </>
+          ) : (
+            <span className="text-gray-600">Sin clasificar</span>
+          )}
+        </p>
+        <details className="mt-2 text-sm">
+          <summary className="cursor-pointer font-medium text-blue-800">
+            Ver tabla de tamaños (Ley N.º 20.416)
+          </summary>
+          <table className="mt-2 w-full border-collapse text-left text-sm">
+            <caption className="sr-only">Tamaño de empresa según ingresos anuales en UF</caption>
+            <thead>
+              <tr>
+                <th className="border-b py-1 pr-3 font-medium">Tamaño de empresa</th>
+                <th className="border-b py-1 font-medium">Ventas anuales en UF</th>
+              </tr>
+            </thead>
+            <tbody>
+              {SIZE_TABLE.map((row) => (
+                <tr key={row.size}>
+                  <td className="border-b py-1 pr-3">{sizeLabel(row.size)}</td>
+                  <td className="border-b py-1">{row.range}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
       </div>
+
+      <fieldset className="space-y-4">
+        <legend className="text-sm font-semibold text-gray-900">Domicilio</legend>
+        {textField("address", "Dirección", address, setAddress, "Ej: Av. Providencia 1234, of. 5")}
+        {textField("commune", "Comuna", commune, setCommune, "Ej: Providencia")}
+        {textField("region", "Región", region, setRegion, "Ej: Región Metropolitana")}
+      </fieldset>
+
+      <fieldset className="space-y-4">
+        <legend className="text-sm font-semibold text-gray-900">Representante legal</legend>
+        {textField("rep-name", "Nombre", repName, setRepName, "")}
+        {textField("rep-email", "Correo", repEmail, setRepEmail, "", "email")}
+      </fieldset>
+
+      <fieldset className="space-y-4">
+        <legend className="text-sm font-semibold text-gray-900">
+          Delegado de protección de datos
+        </legend>
+        {textField("dpo-name", "Nombre", dpoName, setDpoName, "")}
+        {textField("dpo-email", "Correo", dpoEmail, setDpoEmail, "", "email")}
+      </fieldset>
 
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       {exito && <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">{exito}</p>}

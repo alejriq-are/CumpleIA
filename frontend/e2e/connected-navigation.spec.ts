@@ -244,6 +244,8 @@ test.beforeEach(async ({ page }) => {
       });
     if (mode === "deny" && pathname.startsWith("/rat"))
       return result({ detail: "PRUEBA sin acceso" }, 403);
+    if (pathname === "/organizations" && method === "PATCH")
+      return result({ id: "10000000-0000-0000-0000-000000000001", ...body });
     if (pathname === "/organizations/invitations" && method === "GET") return result(invitations);
     if (pathname === "/organizations/invitations" && method === "POST") {
       if (mode === "invite-fail")
@@ -1722,6 +1724,52 @@ test("P1 Mi organización: dos cajas plegables y «Guardar cambios» al pie", as
   await bar.getByRole("button", { name: "Guardar cambios", exact: true }).click();
   await expect(main(page).getByText("El nombre de la organización es obligatorio.")).toBeVisible();
   expect(calls.some((v) => v.method !== "GET")).toBe(false);
+  expect(errors).toEqual([]);
+});
+test("Mi organización: ingresos en UF clasifican el tamaño y los datos nuevos se guardan", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await mod(page, "Mi organización");
+  const form = main(page).locator("form#organizacion-form");
+  const sales = form.getByLabel(/^Ingresos anuales por ventas/);
+  const size = form.locator("#organization-size");
+  await sales.fill("2400");
+  await expect(size).toContainText("Microempresa");
+  await sales.fill("2400.5");
+  await expect(size).toContainText("Pequeña empresa (PYME)");
+  await sales.fill("30000");
+  await expect(size).toContainText("Mediana empresa (PYME)");
+  await sales.fill("100001");
+  await expect(size).toContainText("Gran empresa");
+  await form.getByText("Ver tabla de tamaños (Ley N.º 20.416)").click();
+  await expect(form.getByRole("table")).toContainText("Más de 25.000 y hasta 100.000 UF");
+  await sales.fill("30000");
+  await form.getByLabel("Dirección", { exact: true }).fill("[FICTICIA] Av. Ejemplo 100");
+  await form.getByLabel("Comuna", { exact: true }).fill("Providencia");
+  await form.getByLabel("Región", { exact: true }).fill("Región Metropolitana");
+  const rep = form.getByRole("group", { name: "Representante legal" });
+  await rep.getByLabel("Nombre").fill("[FICTICIA] Ana Pérez");
+  await rep.getByLabel("Correo").fill("ana@ejemplo.test");
+  const dpo = form.getByRole("group", { name: "Delegado de protección de datos" });
+  await dpo.getByLabel("Nombre").fill("[FICTICIA] Luis Soto");
+  await dpo.getByLabel("Correo").fill("dpo@ejemplo.test");
+  const bar = main(page).getByTestId("page-action-bar");
+  await bar.getByRole("button", { name: "Guardar cambios", exact: true }).click();
+  await expect(main(page).getByText("Datos actualizados.")).toBeVisible();
+  const patch = calls.find((v) => v.method === "PATCH" && v.path === "/organizations");
+  expect(patch?.body).toMatchObject({
+    annual_sales_uf: "30000",
+    address: "[FICTICIA] Av. Ejemplo 100",
+    commune: "Providencia",
+    region: "Región Metropolitana",
+    legal_representative_name: "[FICTICIA] Ana Pérez",
+    legal_representative_email: "ana@ejemplo.test",
+    dpo_name: "[FICTICIA] Luis Soto",
+    dpo_email: "dpo@ejemplo.test",
+  });
+  // El tamaño ya no se envía: lo calcula el servidor a partir de los ingresos.
+  expect(patch?.body).not.toHaveProperty("size");
   expect(errors).toEqual([]);
 });
 test("Mi organización lista las personas con su rol y marca a quien consulta", async ({ page }) => {

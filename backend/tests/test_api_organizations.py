@@ -12,6 +12,7 @@ interferir con otros tests que corran después en la misma sesión de pytest.
 """
 
 import uuid
+from decimal import Decimal
 
 import pytest
 import pytest_asyncio
@@ -24,6 +25,16 @@ from app.db.session import get_db
 from app.main import app
 from tests.conftest import _make_profile_override_from_db, _make_rls_db_override
 
+_EXTENDED = (
+    "annual_sales_uf",
+    "address",
+    "commune",
+    "region",
+    "legal_representative_name",
+    "legal_representative_email",
+    "dpo_name",
+    "dpo_email",
+)
 _VIEWER_PROFILE_ID = uuid.uuid4()
 _VIEWER_AUTH_ID = uuid.uuid4()
 
@@ -40,6 +51,7 @@ async def _restaurar_organizacion_a(_session_factory, org_a_id):
         rut_original = original.rut
         industry_original = original.industry
         size_original = original.size
+        extended_original = {name: getattr(original, name) for name in _EXTENDED}
 
     yield
 
@@ -49,6 +61,8 @@ async def _restaurar_organizacion_a(_session_factory, org_a_id):
         organizacion.rut = rut_original
         organizacion.industry = industry_original
         organizacion.size = size_original
+        for name, value in extended_original.items():
+            setattr(organizacion, name, value)
         await session.commit()
 
 
@@ -128,6 +142,124 @@ async def test_owner_puede_actualizar_datos_de_organizacion(client_a, org_a_id):
     propia = next(o for o in organizaciones if o["id"] == str(org_a_id))
     assert propia["name"] == "Comercial Los Alerces SpA"
     assert propia["rut"] == "76.111.222-3"
+
+
+async def _patch(app_under_test, org_id, body):
+    async with AsyncClient(
+        transport=ASGITransport(app=app_under_test), base_url="http://test"
+    ) as client:
+        return await client.patch(
+            "/organizations", headers={"X-Organization-Id": str(org_id)}, json=body
+        )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("uf", "tamano"),
+    [
+        ("0", "micro"),
+        ("2400", "micro"),
+        ("2400.01", "pequeña"),
+        ("25000", "pequeña"),
+        ("25000.01", "mediana"),
+        ("100000", "mediana"),
+        ("100000.01", "grande"),
+        ("250000", "grande"),
+    ],
+)
+async def test_tamano_se_clasifica_por_ingresos_anuales_en_uf(
+    client_a, org_a_id, uf, tamano
+):
+    """Ley N.º 20.416 (tabla provista por la persona responsable): los límites
+    superiores son inclusivos."""
+    resp = await _patch(client_a, org_a_id, {"name": "Org", "annual_sales_uf": uf})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["size"] == tamano
+    assert Decimal(data["annual_sales_uf"]) == Decimal(uf)
+
+
+@pytest.mark.asyncio
+async def test_los_ingresos_mandan_sobre_el_tamano_enviado(client_a, org_a_id):
+    resp = await _patch(
+        client_a,
+        org_a_id,
+        {"name": "Org", "annual_sales_uf": "30000", "size": "micro"},
+    )
+    assert resp.json()["size"] == "mediana"
+
+
+@pytest.mark.asyncio
+async def test_sin_ingresos_el_tamano_registrado_no_se_borra(client_a, org_a_id):
+    """Organizaciones anteriores a la clasificación por UF conservan su tamaño."""
+    assert (
+        await _patch(client_a, org_a_id, {"name": "Org", "size": "pequeña"})
+    ).json()["size"] == "pequeña"
+    resp = await _patch(client_a, org_a_id, {"name": "Org Renombrada"})
+    assert resp.json()["size"] == "pequeña"
+    assert resp.json()["annual_sales_uf"] is None
+
+
+@pytest.mark.asyncio
+async def test_datos_ampliados_se_guardan_y_se_leen(client_a, org_a_id):
+    body = {
+        "name": "Org",
+        "address": "Av. Providencia 1234",
+        "commune": "Providencia",
+        "region": "Región Metropolitana",
+        "legal_representative_name": "Ana Pérez",
+        "legal_representative_email": "ana@ejemplo.cl",
+        "dpo_name": "Luis Soto",
+        "dpo_email": "dpo@ejemplo.cl",
+    }
+    resp = await _patch(client_a, org_a_id, body)
+    assert resp.status_code == 200
+    for key, value in body.items():
+        assert resp.json()[key] == value
+
+    async with AsyncClient(
+        transport=ASGITransport(app=client_a), base_url="http://test"
+    ) as client:
+        organizaciones = (await client.get("/me/organizations", headers={})).json()
+    propia = next(o for o in organizaciones if o["id"] == str(org_a_id))
+    for key, value in body.items():
+        assert propia[key] == value
+
+
+@pytest.mark.asyncio
+async def test_campos_vacios_se_guardan_como_sin_dato(client_a, org_a_id):
+    resp = await _patch(
+        client_a,
+        org_a_id,
+        {"name": "Org", "address": "   ", "dpo_name": "", "dpo_email": " "},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["address"] is None
+    assert resp.json()["dpo_name"] is None
+    assert resp.json()["dpo_email"] is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"legal_representative_email": "no-es-un-correo"},
+        {"dpo_email": "a@b"},
+        {"annual_sales_uf": "-1"},
+        {"annual_sales_uf": "abc"},
+    ],
+)
+async def test_datos_invalidos_se_rechazan(client_a, org_a_id, body):
+    resp = await _patch(client_a, org_a_id, {"name": "Org", **body})
+    assert resp.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_viewer_no_puede_guardar_datos_ampliados(viewer_client_org_a, org_a_id):
+    resp = await _patch(
+        viewer_client_org_a, org_a_id, {"name": "Org", "dpo_name": "Intento"}
+    )
+    assert resp.status_code == 403
 
 
 @pytest.mark.asyncio
