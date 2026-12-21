@@ -535,77 +535,88 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                 items: [{ id: "resultados", label: connectedDestinations.diagnostico.resultados }],
               },
             ]
-          : location.module === "licitud"
+          : location.module === "organizacion"
             ? [
-                ...(location.assessmentId
-                  ? [
-                      {
-                        label: "Resumen",
-                        items: [{ id: "resumen", label: connectedDestinations.licitud.resumen }],
-                      },
-                    ]
-                  : []),
                 {
-                  label: "Preparar",
-                  progress: location.assessmentId ? progress[contextKey(location)] : null,
-                  items: [
-                    { id: "catalogo", label: connectedDestinations.licitud.catalogo },
-                    ...(location.assessmentId
-                      ? [
-                          { id: "alcance", label: connectedDestinations.licitud.alcance },
-                          { id: "base", label: connectedDestinations.licitud.base },
-                          {
-                            id: "aplicabilidad",
-                            label: connectedDestinations.licitud.aplicabilidad,
-                          },
-                          { id: "anexos", label: connectedDestinations.licitud.anexos },
-                        ]
-                      : []),
-                  ],
+                  label: "Datos de la organización",
+                  items: [{ id: "resumen", label: connectedDestinations.organizacion.resumen }],
                 },
-                ...(location.assessmentId
-                  ? [
-                      {
-                        label: "Completar EIPD",
-                        availabilityLabel: "Completar EIPD · Bloqueada",
-                        reason: eipdReason,
-                        items: eipdReason
-                          ? []
-                          : eipdSections.map((label, step) => ({ id: "eipd", label, step })),
-                      },
-                      {
-                        label: "Infancia y adolescencia",
-                        availabilityLabel: "Infancia y adolescencia · Bloqueada",
-                        reason: infanciaReason,
-                        items: infanciaReason
-                          ? []
-                          : [
-                              { id: "infancia", label: connectedDestinations.licitud.infancia },
-                              { id: "preparar", label: connectedDestinations.licitud.preparar },
-                            ],
-                      },
-                    ]
-                  : []),
-                ...(location.assessmentId
-                  ? [
-                      {
-                        label: connectedDestinations.licitud.revisar,
-                        items: savedDocumentSections.map(({ label, step }) => ({
-                          id: "revisar",
-                          label,
-                          step,
-                        })),
-                      },
-                      {
-                        label: "Historial y descargas",
-                        items: [
-                          { id: "historial", label: connectedDestinations.licitud.historial },
-                        ],
-                      },
-                    ]
-                  : []),
+                {
+                  label: "Personas y funciones",
+                  items: [{ id: "personas", label: connectedDestinations.organizacion.personas }],
+                },
               ]
-            : [];
+            : location.module === "licitud"
+              ? [
+                  ...(location.assessmentId
+                    ? [
+                        {
+                          label: "Resumen",
+                          items: [{ id: "resumen", label: connectedDestinations.licitud.resumen }],
+                        },
+                      ]
+                    : []),
+                  {
+                    label: "Preparar",
+                    progress: location.assessmentId ? progress[contextKey(location)] : null,
+                    items: [
+                      { id: "catalogo", label: connectedDestinations.licitud.catalogo },
+                      ...(location.assessmentId
+                        ? [
+                            { id: "alcance", label: connectedDestinations.licitud.alcance },
+                            { id: "base", label: connectedDestinations.licitud.base },
+                            {
+                              id: "aplicabilidad",
+                              label: connectedDestinations.licitud.aplicabilidad,
+                            },
+                            { id: "anexos", label: connectedDestinations.licitud.anexos },
+                          ]
+                        : []),
+                    ],
+                  },
+                  ...(location.assessmentId
+                    ? [
+                        {
+                          label: "Completar EIPD",
+                          availabilityLabel: "Completar EIPD · Bloqueada",
+                          reason: eipdReason,
+                          items: eipdReason
+                            ? []
+                            : eipdSections.map((label, step) => ({ id: "eipd", label, step })),
+                        },
+                        {
+                          label: "Infancia y adolescencia",
+                          availabilityLabel: "Infancia y adolescencia · Bloqueada",
+                          reason: infanciaReason,
+                          items: infanciaReason
+                            ? []
+                            : [
+                                { id: "infancia", label: connectedDestinations.licitud.infancia },
+                                { id: "preparar", label: connectedDestinations.licitud.preparar },
+                              ],
+                        },
+                      ]
+                    : []),
+                  ...(location.assessmentId
+                    ? [
+                        {
+                          label: connectedDestinations.licitud.revisar,
+                          items: savedDocumentSections.map(({ label, step }) => ({
+                            id: "revisar",
+                            label,
+                            step,
+                          })),
+                        },
+                        {
+                          label: "Historial y descargas",
+                          items: [
+                            { id: "historial", label: connectedDestinations.licitud.historial },
+                          ],
+                        },
+                      ]
+                    : []),
+                ]
+              : [];
   function changeModule(module: ModuleId) {
     const remembered = rememberedLocations.current[memoryKey({ ...location, module })];
     go(
@@ -1269,7 +1280,12 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                           modificarlos.
                         </p>
                       )}
-                      <CajaPlegable title="Mi organización" testId="box-organizacion">
+                      {/* Las dos pestañas se conservan montadas (la inactiva se oculta con una clase):
+                          los datos sin guardar y las acciones del pie sobreviven al cambio de pestaña. */}
+                      <div
+                        data-testid="box-organizacion"
+                        className={v.section === "personas" ? "hidden" : undefined}
+                      >
                         <div className="mb-4">
                           <SessionIdentity person={currentUser} role={organization.role} compact />
                         </div>
@@ -1283,18 +1299,21 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                             onPending={(value) => updatePending(`org:${organization.id}`, value)}
                           />
                         </fieldset>
-                      </CajaPlegable>
-                      <CajaPlegable title="Personas y funciones" testId="box-personas">
+                      </div>
+                      <div
+                        data-testid="box-personas"
+                        className={v.section === "personas" ? undefined : "hidden"}
+                      >
                         <OrganizationMembers
                           organizationId={organization.id}
                           canView={!organizationReadOnly}
                           currentProfileId={currentUser?.id}
                           currentRole={organization.role}
                         />
-                      </CajaPlegable>
+                      </div>
                       <PageActionBar
                         label="Acciones de Mi organización"
-                        hint="Los datos de Mi organización se guardan aquí; las personas y sus funciones se gestionan en su caja."
+                        hint="Los datos de la organización se guardan aquí; las personas y sus funciones se gestionan en su pestaña."
                       />
                     </FooterActionsProvider>
                   )}

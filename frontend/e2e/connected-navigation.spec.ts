@@ -1540,6 +1540,7 @@ test("Funciones de este expediente: cambiar un rol en Mi organización se reflej
   await expect(matrix().getByRole("cell", { name: "Vigente" })).toHaveCount(2);
   // Se baja a Lector en Mi organización y se vuelve a la pantalla que ya estaba abierta.
   await mod(page, "Mi organización");
+  await section(page, "Personas y funciones");
   const row = main(page)
     .getByRole("region", { name: "Personas y funciones", exact: true })
     .getByTestId("members-list")
@@ -1694,36 +1695,54 @@ test("el área de trabajo no dibuja contorno de foco al cargar", async ({ page }
   await expect(main(page)).toHaveCSS("outline-style", "none");
   expect(errors).toEqual([]);
 });
-test("P1 Mi organización: dos cajas plegables y «Guardar cambios» al pie", async ({ page }) => {
+test("P1 Mi organización: dos pestañas y «Guardar cambios» al pie", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await mod(page, "Mi organización");
-  const org = main(page).getByRole("button", { name: "Mi organización", exact: true });
-  const people = main(page).getByRole("button", { name: "Personas y funciones", exact: true });
-  await expect(org).toHaveAttribute("aria-expanded", "true");
-  await expect(people).toHaveAttribute("aria-expanded", "true");
+  const tabs = page.getByRole("navigation", { name: "Etapas del módulo" });
+  await expect(tabs.getByRole("link", { name: "Datos de la organización" })).toHaveAttribute(
+    "aria-current",
+    "page"
+  );
+  await expect(tabs.getByRole("link", { name: "Personas y funciones" })).toBeVisible();
+  await expect(main(page).getByTestId("members-list")).toBeHidden();
   // El botón de guardar vive en la barra del pie, no dentro del formulario.
   const bar = main(page).getByTestId("page-action-bar");
   await expect(bar.getByRole("button", { name: "Guardar cambios", exact: true })).toBeVisible();
   await expect(main(page).locator("form#organizacion-form button")).toHaveCount(0);
-  // Plegar no descarta lo escrito.
+  // Cambiar de pestaña no descarta lo escrito.
   const name = main(page).getByLabel("Nombre de la organización", { exact: true });
   await name.fill("[FICTICIA] Organización P1");
-  await org.click();
-  await expect(org).toHaveAttribute("aria-expanded", "false");
+  await tabs.getByRole("link", { name: "Personas y funciones" }).click();
   await expect(name).toBeHidden();
-  await expect(bar.getByRole("button", { name: "Guardar cambios", exact: true })).toBeVisible();
-  await org.click();
-  await expect(name).toHaveValue("[FICTICIA] Organización P1");
-  // Plegar «Personas y funciones» oculta la lista sin quitarla.
-  await people.click();
-  await expect(main(page).getByTestId("members-list")).toBeHidden();
-  await people.click();
   await expect(main(page).getByTestId("members-list")).toBeVisible();
+  await expect(bar.getByRole("button", { name: "Guardar cambios", exact: true })).toBeVisible();
+  await tabs.getByRole("link", { name: "Datos de la organización" }).click();
+  await expect(name).toHaveValue("[FICTICIA] Organización P1");
+  await expect(main(page).getByTestId("members-list")).toBeHidden();
   // La validación del formulario sigue igual: el nombre es obligatorio.
   await name.fill("");
   await bar.getByRole("button", { name: "Guardar cambios", exact: true }).click();
   await expect(main(page).getByText("El nombre de la organización es obligatorio.")).toBeVisible();
   expect(calls.some((v) => v.method !== "GET")).toBe(false);
+  expect(errors).toEqual([]);
+});
+test("Mi organización: el enlace directo abre la pestaña Personas y funciones", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.evaluate((hash) => {
+    window.location.hash = hash;
+  }, `#/organizacion/personas?organizationId=${org}`);
+  const tabs = page.getByRole("navigation", { name: "Etapas del módulo" });
+  await expect(tabs.getByRole("link", { name: "Personas y funciones" })).toHaveAttribute(
+    "aria-current",
+    "page"
+  );
+  await expect(main(page).getByTestId("members-list")).toBeVisible();
+  await expect(main(page).getByLabel("Nombre de la organización", { exact: true })).toBeHidden();
+  await expect(page.getByTestId("connected-destination")).toHaveText(
+    "Mi organización › Personas y funciones"
+  );
   expect(errors).toEqual([]);
 });
 test("Mi organización: ingresos en UF clasifican el tamaño y los datos nuevos se guardan", async ({
@@ -1775,6 +1794,7 @@ test("Mi organización: ingresos en UF clasifican el tamaño y los datos nuevos 
 test("Mi organización lista las personas con su rol y marca a quien consulta", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await mod(page, "Mi organización");
+  await section(page, "Personas y funciones");
   const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
   const list = people.getByTestId("members-list");
   await expect(list.getByRole("listitem")).toHaveCount(2);
@@ -1790,6 +1810,7 @@ test("Mi organización resume las funciones de cada persona y abre el expediente
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await mod(page, "Mi organización");
+  await section(page, "Personas y funciones");
   const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
   const list = people.getByTestId("members-list");
   // Quien consulta no tiene funciones: el resumen lo dice sin inventar nada.
@@ -1839,6 +1860,7 @@ test("Mi organización: un Lector ve sus funciones vigentes como Inactiva", asyn
   await page.setViewportSize({ width: 1280, height: 900 });
   members[1].role = "viewer";
   await mod(page, "Mi organización");
+  await section(page, "Personas y funciones");
   const row = main(page)
     .getByRole("region", { name: "Personas y funciones", exact: true })
     .getByTestId("members-list")
@@ -1856,6 +1878,7 @@ test("Mi organización: si no se pueden consultar las funciones no se afirma nad
   await page.setViewportSize({ width: 1280, height: 900 });
   mode = "functions-fail";
   await mod(page, "Mi organización");
+  await section(page, "Personas y funciones");
   const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
   await expect(people.getByTestId("functions-unavailable")).toBeVisible();
   const row = people.getByTestId("members-list").getByRole("listitem").nth(1);
@@ -1869,6 +1892,7 @@ test("Mi organización: el Propietario cambia el rol de otra persona y queda en 
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await mod(page, "Mi organización");
+  await section(page, "Personas y funciones");
   const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
   const list = people.getByTestId("members-list");
   // A sí mismo no se ofrece cambiar ni quitar.
@@ -1900,6 +1924,7 @@ test("Mi organización: quitar a una persona pide confirmación y se puede cance
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await mod(page, "Mi organización");
+  await section(page, "Personas y funciones");
   const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
   const list = people.getByTestId("members-list");
   const row = list.getByRole("listitem").nth(1);
@@ -1931,6 +1956,7 @@ test("Mi organización muestra en español el motivo cuando no se permite el cam
   await page.setViewportSize({ width: 1280, height: 900 });
   mode = "member-hierarchy";
   await mod(page, "Mi organización");
+  await section(page, "Personas y funciones");
   const list = main(page)
     .getByRole("region", { name: "Personas y funciones", exact: true })
     .getByTestId("members-list");
@@ -1949,6 +1975,7 @@ test("Mi organización: invitar muestra el enlace una sola vez y lo deja pendien
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await mod(page, "Mi organización");
+  await section(page, "Personas y funciones");
   const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
   const form = people.getByRole("region", { name: "Invitar persona" });
   await expect(people).toContainText("No hay invitaciones pendientes.");
@@ -1987,6 +2014,7 @@ test("Mi organización: invitar muestra el enlace una sola vez y lo deja pendien
 test("Mi organización: cancelar una invitación la pasa a anteriores", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await mod(page, "Mi organización");
+  await section(page, "Personas y funciones");
   const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
   const form = people.getByRole("region", { name: "Invitar persona" });
   await form.getByLabel("Correo de la persona").fill("otra@example.test");
@@ -2013,6 +2041,7 @@ test("Mi organización muestra en español por qué no se pudo invitar", async (
   await page.setViewportSize({ width: 1280, height: 900 });
   mode = "invite-fail";
   await mod(page, "Mi organización");
+  await section(page, "Personas y funciones");
   const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
   const form = people.getByRole("region", { name: "Invitar persona" });
   await form.getByLabel("Correo de la persona").fill("ya@example.test");
@@ -2024,6 +2053,7 @@ test("Mi organización informa si no se puede consultar la lista de personas", a
   await page.setViewportSize({ width: 1280, height: 900 });
   mode = "members-fail";
   await mod(page, "Mi organización");
+  await section(page, "Personas y funciones");
   await expect(
     main(page).getByRole("region", { name: "Personas y funciones", exact: true })
   ).toContainText("No se pudo consultar la lista de personas.");
@@ -3010,6 +3040,7 @@ test("evaluación de solo consulta explica el bloqueo indicado por servidor", as
 test("rol de consulta no pide ni ve la lista de personas", async ({ page }) => {
   await visit(page, "", viewerHarness.script);
   await mod(page, "Mi organización");
+  await section(page, "Personas y funciones");
   const people = main(page).getByRole("region", { name: "Personas y funciones", exact: true });
   await expect(people).toContainText("solo quienes administran la organización");
   await expect(people.getByTestId("members-list")).toHaveCount(0);
@@ -6327,7 +6358,9 @@ test("R3 Mi organización no repite el título en la miga y la ficha distingue e
 }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await mod(page, "Mi organización");
-  await expect(page.getByTestId("connected-destination")).toHaveText("Mi organización");
+  await expect(page.getByTestId("connected-destination")).toHaveText(
+    "Mi organización › Datos de la organización"
+  );
   const identity = main(page).getByRole("region", { name: "Usuario de esta sesión", exact: true });
   const label = await identity.getByText("Correo de acceso", { exact: true }).evaluate((el) => {
     const s = getComputedStyle(el);

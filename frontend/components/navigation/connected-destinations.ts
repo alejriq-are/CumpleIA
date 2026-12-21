@@ -32,6 +32,10 @@ export const connectedDestinations = {
     politicas: "Mis políticas",
     historial: "Historial y descargas",
   },
+  organizacion: {
+    resumen: "Datos de la organización",
+    personas: "Personas y funciones",
+  },
   evidencia: {
     resumen: "Resumen",
     evidencias: "Evidencias",
