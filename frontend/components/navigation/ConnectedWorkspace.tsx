@@ -545,8 +545,14 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                   items: [{ id: "resumen", label: connectedDestinations.organizacion.resumen }],
                 },
                 {
-                  label: "Personas y funciones",
+                  label: "Personas y roles",
                   items: [{ id: "personas", label: connectedDestinations.organizacion.personas }],
+                },
+                {
+                  label: "Facultades sobre los documentos",
+                  items: [
+                    { id: "facultades", label: connectedDestinations.organizacion.facultades },
+                  ],
                 },
               ]
             : location.module === "licitud"
@@ -1295,7 +1301,7 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                           los datos sin guardar y las acciones del pie sobreviven al cambio de pestaña. */}
                       <div
                         data-testid="box-organizacion"
-                        className={v.section === "personas" ? "hidden" : undefined}
+                        className={v.section === "resumen" ? undefined : "hidden"}
                       >
                         <div className="mb-4">
                           <SessionIdentity person={currentUser} role={organization.role} compact />
@@ -1321,6 +1327,11 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                           currentProfileId={currentUser?.id}
                           currentRole={organization.role}
                         />
+                      </div>
+                      <div
+                        data-testid="box-facultades"
+                        className={v.section === "facultades" ? undefined : "hidden"}
+                      >
                         <OrganizationExpedienteFunctions
                           organizationId={organization.id}
                           canManage={!organizationReadOnly}
@@ -1330,7 +1341,7 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                       </div>
                       <PageActionBar
                         label="Acciones de Mi organización"
-                        hint="Los datos de la organización se guardan aquí; las personas y sus funciones se gestionan en su pestaña."
+                        hint="Los datos de la organización se guardan aquí; las personas, sus roles y sus facultades se gestionan en sus pestañas."
                       />
                     </FooterActionsProvider>
                   )}

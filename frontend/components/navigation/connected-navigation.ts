@@ -57,7 +57,7 @@ export function parseWork(hash: string): WorkLocation | null {
       ],
       documentos: ["referencias", "plantillas", "politicas", "historial"],
       evidencia: ["resumen", "evidencias", "paquetes", "bitacora"],
-      organizacion: ["resumen", "personas"],
+      organizacion: ["resumen", "personas", "facultades"],
     };
     if (allowed[module] && !allowed[module].includes(section)) return null;
     const q = new URLSearchParams(query);

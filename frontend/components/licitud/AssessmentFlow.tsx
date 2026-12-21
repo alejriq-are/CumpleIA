@@ -367,7 +367,7 @@ export function AssessmentFlow({
                 mode="summary"
                 manageHref={encodeWork({
                   module: "organizacion",
-                  section: "personas",
+                  section: "facultades",
                   organizationId,
                   treatmentId,
                   assessmentId,
