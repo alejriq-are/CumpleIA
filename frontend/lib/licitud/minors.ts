@@ -7,6 +7,14 @@ export const basesWithoutMinorsCoverage = [
   "interes_legitimo_art13d",
 ] as const;
 
+// Bases que podrían cubrir datos de menores solo si la ley las autoriza expresamente (art. 16
+// quáter). No se concluye que cubran: se avisa para que se verifique esa autorización y se documente.
+export const basesNeedingExpressLawForMinors = [
+  "obligaciones_economicas_art13a",
+  "obligacion_legal_art13b",
+  "defensa_derechos_art13e",
+] as const;
+
 // Misma regla que usa el servidor para exigir el documento de infancia y adolescencia.
 export function ratIncludesMinors(snapshot: Assessment["rat_context_snapshot"]) {
   const regimes = snapshot?.special_regimes;
