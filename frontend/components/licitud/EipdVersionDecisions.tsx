@@ -278,7 +278,12 @@ export function EipdVersionDecisions({
       {message && <p role="status">{message}</p>}
       {state && (
         <>
-          {state.consulted_by && <p>Identificador de quien consulta: {state.consulted_by}</p>}
+          {state.consulted_by && (
+            <p>
+              Consulta realizada por:{" "}
+              <PersonName organizationId={version.organization_id} id={state.consulted_by} />
+            </p>
+          )}
           <h5 className="font-semibold">Historial de decisiones de la versión {version.version}</h5>
           {state.decisions.length === 0 && <p>Esta versión todavía no tiene decisiones.</p>}
           {state.decisions.length > 0 && (
