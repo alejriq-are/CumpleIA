@@ -350,6 +350,8 @@ export function BaseFundamentoHistory({
 }: ScopeProps & { savedEvaluation?: ReactNode; openLatest?: boolean }) {
   const [items, setItems] = useState<BaseVersionItem[] | null>(null);
   const [detail, setDetail] = useState<BaseVersion | null>(null);
+  // Paso de la versión que se está viendo: Registro, Revisión o Decisión.
+  const [tab, setTab] = useState<"registro" | "revision" | "decision" | "confirmacion">("registro");
   const [reviewPending, setReviewPending] = useState(false);
   const [decisionPending, setDecisionPending] = useState(false);
   const detailHeading = useRef<HTMLHeadingElement>(null);
@@ -384,6 +386,7 @@ export function BaseFundamentoHistory({
       throw new Error("No se pudo verificar la versión solicitada.");
     }
     setDetail(value);
+    setTab("registro");
     if (focus) requestAnimationFrame(() => detailHeading.current?.focus());
   }
   // Si se registra una versión mientras esta lista ya está cargada (o abierta en su última
@@ -512,31 +515,21 @@ export function BaseFundamentoHistory({
             registeredAt={detail.created_at}
             scope={scope}
             targets={{
-              registro: "version-registro",
+              registro: "version-registro-panel",
               revision: "version-revision",
               decision: "version-decision",
             }}
+            selected={tab}
+            onSelect={setTab}
           />
-          <div id="version-revision" tabIndex={-1}>
-            <BaseFundamentoReviews
-              key={`review-${detail.id}`}
-              version={detail}
-              scope={scope}
-              onPending={setReviewPending}
-            />
-          </div>
-          <div id="version-decision" tabIndex={-1}>
-            <EipdVersionDecisions
-              key={`decision-${detail.id}`}
-              version={detail}
-              scope={scope}
-              onLock={setDecisionPending}
-              documentPath="base-fundamento-versions"
-              documentLabel={`Versión de Base y fundamento ${detail.version}`}
-            />
-          </div>
-          <details>
-            <summary className={documentDisclosureClass}>Consultar evaluación de licitud</summary>
+          <div
+            id="version-registro-panel"
+            role="tabpanel"
+            aria-labelledby="journey-tab-registro"
+            tabIndex={-1}
+            hidden={tab !== "registro"}
+          >
+            <h5 className="font-semibold">Evaluación de licitud de la versión {detail.version}</h5>
             <p className="py-2">
               Contenido y diagnóstico conservados en la versión {detail.version}.
             </p>
@@ -544,7 +537,38 @@ export function BaseFundamentoHistory({
               material={detail.bundle}
               requirements={detail.favorable_requirements}
             />
-          </details>
+          </div>
+          <div
+            id="version-revision"
+            role="tabpanel"
+            aria-labelledby="journey-tab-revision"
+            tabIndex={-1}
+            hidden={tab !== "revision"}
+          >
+            <BaseFundamentoReviews
+              key={`review-${detail.id}`}
+              version={detail}
+              scope={scope}
+              onPending={setReviewPending}
+            />
+          </div>
+          <div
+            id="version-decision"
+            role="tabpanel"
+            aria-labelledby="journey-tab-decision"
+            tabIndex={-1}
+            hidden={tab !== "decision"}
+          >
+            <EipdVersionDecisions
+              key={`decision-${detail.id}`}
+              version={detail}
+              scope={scope}
+              onLock={setDecisionPending}
+              documentPath="base-fundamento-versions"
+              documentLabel={`Versión de Base y fundamento ${detail.version}`}
+              initiallyOpen
+            />
+          </div>
         </article>
       )}
       {!detail && savedEvaluation}
