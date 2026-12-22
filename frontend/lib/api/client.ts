@@ -99,8 +99,10 @@ export type MembershipEventOut = {
   action: "role_changed" | "removed" | "details_changed";
   actor_profile_id: string;
   actor_email: string;
+  actor_name?: string | null;
   target_profile_id: string;
   target_email: string;
+  target_name?: string | null;
   role_before: string;
   role_after: string | null;
   // Solo en "details_changed": valor anterior y nuevo de cada campo modificado.

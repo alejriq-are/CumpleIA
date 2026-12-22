@@ -867,12 +867,12 @@ export function OrganizationMembers({
               <ul className="mt-2 space-y-1 text-sm">
                 {events.map((ev) => (
                   <li key={ev.id}>
-                    {when(ev.created_at)} · {ev.actor_email}{" "}
+                    {when(ev.created_at)} · {eventPerson(ev.actor_name, ev.actor_email)}{" "}
                     {ev.action === "removed"
-                      ? `quitó a ${ev.target_email} (era ${roleNames[ev.role_before] ?? ev.role_before}).`
+                      ? `quitó a ${eventPerson(ev.target_name, ev.target_email)} (era ${roleNames[ev.role_before] ?? ev.role_before}).`
                       : ev.action === "details_changed"
-                        ? `cambió de ${ev.target_email}: ${detailChanges(ev)}.`
-                        : `cambió a ${ev.target_email} de ${roleNames[ev.role_before] ?? ev.role_before} a ${roleNames[ev.role_after ?? ""] ?? ev.role_after}.`}
+                        ? `cambió de ${eventPerson(ev.target_name, ev.target_email)}: ${detailChanges(ev)}.`
+                        : `cambió a ${eventPerson(ev.target_name, ev.target_email)} de ${roleNames[ev.role_before] ?? ev.role_before} a ${roleNames[ev.role_after ?? ""] ?? ev.role_after}.`}
                   </li>
                 ))}
               </ul>
@@ -900,4 +900,9 @@ function detailChanges(ev: MembershipEventOut): string {
   return Object.entries(ev.details ?? {})
     .map(([k, v]) => `${detailLabels[k] ?? k}: ${show(v?.before)} → ${show(v?.after)}`)
     .join("; ");
+}
+
+// Nombre y, entre paréntesis, el correo; solo el correo si la persona no tiene nombre.
+function eventPerson(name: string | null | undefined, email: string): string {
+  return name ? `${name} (${email})` : email;
 }
