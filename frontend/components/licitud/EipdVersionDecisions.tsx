@@ -86,6 +86,7 @@ export function EipdVersionDecisions({
   onLock,
   documentLabel,
   documentPath = "eipd-versions",
+  initiallyOpen = false,
 }: {
   version: Pick<
     RegisteredVersion,
@@ -95,6 +96,8 @@ export function EipdVersionDecisions({
   documentPath?: "eipd-versions" | "base-fundamento-versions";
   scope: () => Promise<VersionScope>;
   onLock: (locked: boolean) => void;
+  // Dentro de una pestaña de la versión el bloque ya viene abierto.
+  initiallyOpen?: boolean;
 }) {
   const decisionFormId = useId();
   const [state, setState] = useState<DecisionState | null>(null);
@@ -253,7 +256,7 @@ export function EipdVersionDecisions({
   }
 
   return (
-    <details className="space-y-3 rounded border p-3">
+    <details open={initiallyOpen} className="space-y-3 rounded border p-3">
       <summary className={documentDisclosureClass}>Decisión de la organización</summary>
       <p>{documentLabel}</p>
       <p>

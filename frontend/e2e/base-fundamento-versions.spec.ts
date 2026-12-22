@@ -273,18 +273,19 @@ test("revisión favorable conserva requisitos y observación ante conflicto y re
   await setup(page, "review");
   await page.getByRole("button", { name: "Consultar versiones de Base y fundamento" }).click();
   await page.getByRole("button", { name: "Consultar versión de Base y fundamento 1" }).click();
-  const consultation = page.getByText("Consultar evaluación de licitud", { exact: true });
-  await expect(consultation).toHaveCount(1);
-  await consultation.click();
+  // La pestaña Registro muestra la evaluación de licitud sin desplegar nada.
+  await expect(page.getByRole("tab", { name: /1\. Registro/ })).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
   await expect(
     page.getByText("Contenido y diagnóstico conservados en la versión 1.")
   ).toBeVisible();
   await expect(page.getByText("Borrador guardado de prueba")).toHaveCount(0);
   await page.getByRole("button", { name: "Volver a versiones de Base y fundamento" }).click();
-  await expect(consultation).toHaveCount(1);
-  await consultation.click();
-  await expect(page.getByText("Borrador guardado de prueba")).toBeVisible();
   await page.getByRole("button", { name: "Consultar versión de Base y fundamento 1" }).click();
+  await expect(page.getByText("Borrador guardado de prueba")).toBeVisible();
+  await page.getByRole("tab", { name: /2\. Revisión/ }).click();
   const read = page.getByRole("button", {
     name: "Actualizar revisiones y facultades",
   });
@@ -328,7 +329,7 @@ test("revisión favorable conserva requisitos y observación ante conflicto y re
   await expect(page.getByTestId("version-journey")).toContainText(/2\. Revisión\s*Favorable/);
   // Los identificadores técnicos quedan plegados en «Detalle técnico».
   await expect(page.getByText(/Facultad utilizada:/)).toBeHidden();
-  await page.getByText("Detalle técnico").first().click();
+  await page.locator("#version-revision").getByText("Detalle técnico").first().click();
   await expect(page.getByText(/Facultad utilizada:/)).toBeVisible();
   await expect(
     page.getByText(/Normalizar la referencia · Responsable: Equipo de ensayo/)
@@ -363,6 +364,7 @@ test("revisión favorable incompleta explica por qué no se envía y no escribe"
   await setup(page, "review");
   await page.getByRole("button", { name: "Consultar versiones de Base y fundamento" }).click();
   await page.getByRole("button", { name: "Consultar versión de Base y fundamento 1" }).click();
+  await page.getByRole("tab", { name: /2\. Revisión/ }).click();
   await page.getByRole("button", { name: "Actualizar revisiones y facultades" }).click();
   await page.getByLabel("Resultado de la revisión").selectOption("favorable");
   await page.getByLabel("Fundamento de la revisión").fill("[FICTICIA] Revisión de ensayo");
@@ -391,6 +393,7 @@ test("requisitos que comparten criterio se distinguen por su pregunta", async ({
   await setup(page, "review", false, true);
   await page.getByRole("button", { name: "Consultar versiones de Base y fundamento" }).click();
   await page.getByRole("button", { name: "Consultar versión de Base y fundamento 1" }).click();
+  await page.getByRole("tab", { name: /2\. Revisión/ }).click();
   await page.getByRole("button", { name: "Actualizar revisiones y facultades" }).click();
   const resolve = page.getByRole("group", {
     name: "Requisitos que puedes resolver en esta revisión",
@@ -432,12 +435,22 @@ test("consulta decisiones de Base y fundamento en la versión exacta", async ({ 
   await page.getByRole("button", { name: "Consultar versiones de Base y fundamento" }).click();
   await page.getByRole("button", { name: "Consultar versión de Base y fundamento 1" }).click();
   const journey = page.getByTestId("version-journey");
-  await expect(journey.getByRole("listitem")).toHaveCount(4);
-  await expect(journey.getByRole("listitem").nth(1)).toContainText("2. Revisión");
-  await expect(journey.getByRole("listitem").nth(3)).toContainText("Próximamente");
-  await journey.getByRole("button", { name: /3\. Decisión/ }).click();
-  await expect(page.locator("#version-decision")).toBeFocused();
-  await page.getByText("Decisión de la organización", { exact: true }).click();
+  await expect(journey.locator("li")).toHaveCount(4);
+  await expect(journey.getByRole("tab")).toHaveCount(3);
+  await expect(journey.locator("li").nth(1)).toContainText("2. Revisión");
+  await expect(journey.locator("li").nth(3)).toContainText("Próximamente");
+  await journey.getByRole("tab", { name: /3\. Decisión/ }).click();
+  await expect(page.locator("#version-decision")).toBeVisible();
+  await expect(page.locator("#version-revision")).toBeHidden();
+  await expect(page.locator("#version-registro-panel")).toBeHidden();
+  // Con el teclado, las flechas cambian de paso.
+  await journey.getByRole("tab", { name: /3\. Decisión/ }).press("ArrowLeft");
+  await expect(journey.getByRole("tab", { name: /2\. Revisión/ })).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
+  await expect(page.locator("#version-revision")).toBeVisible();
+  await journey.getByRole("tab", { name: /2\. Revisión/ }).press("ArrowRight");
   await page.getByRole("button", { name: "Actualizar decisiones y facultades" }).click();
   await expect(
     page.getByText("La última revisión de esta versión debe ser Favorable", { exact: false })
