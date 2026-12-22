@@ -10,6 +10,7 @@ import {
   type TreatmentVendorIn,
   type VendorCreate,
   type VendorOut,
+  type VendorUpdate,
   type VendorRelationshipType,
 } from "@/lib/api/client";
 
@@ -97,6 +98,9 @@ export function TreatmentVendorsSection({
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [creating, setCreating] = useState(false);
   const [deletingVendorId, setDeletingVendorId] = useState<string | null>(null);
+  const [editingVendorId, setEditingVendorId] = useState<string | null>(null);
+  const [editVendor, setEditVendor] = useState<NewVendorForm>(EMPTY_VENDOR);
+  const [savingVendorId, setSavingVendorId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -193,6 +197,53 @@ export function TreatmentVendorsSection({
       }
     } finally {
       setCreating(false);
+    }
+  }
+
+  function startVendorEdit(vendor: VendorOut) {
+    setError(null);
+    setSaved(false);
+    setEditingVendorId(vendor.id);
+    setEditVendor({ name: vendor.name, country: vendor.country ?? "" });
+  }
+
+  async function saveVendorEdit(vendor: VendorOut) {
+    if (!editVendor.name.trim()) {
+      setError("Debes indicar el nombre del proveedor o tercero.");
+      return;
+    }
+
+    setSavingVendorId(vendor.id);
+    setError(null);
+
+    try {
+      const supabase = createClient();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session) {
+        throw new Error("Tu sesión expiró. Vuelve a iniciar sesión.");
+      }
+
+      const body: VendorUpdate = {
+        name: editVendor.name.trim(),
+        country: nullable(editVendor.country),
+      };
+
+      const updated = await api.rat.updateVendor(
+        session.access_token,
+        organizationId,
+        vendor.id,
+        body
+      );
+
+      setCatalog((current) => current.map((item) => (item.id === vendor.id ? updated : item)));
+      setEditingVendorId(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo actualizar la organización.");
+    } finally {
+      setSavingVendorId(null);
     }
   }
 
@@ -747,32 +798,90 @@ export function TreatmentVendorsSection({
 
           <div className="border-t border-gray-200 px-4 py-4">
             <p className="mb-3 text-xs text-gray-500">
-              Aquí puedes eliminar proveedores u otras organizaciones que ya no necesites. Si una
-              organización está asociada a una actividad de tratamiento, primero debes eliminar esa
-              relación.
+              Aquí puedes corregir los datos de una organización (el cambio se ve en todas las
+              actividades que la usan) o eliminar las que ya no necesites. Si una organización está
+              asociada a una actividad de tratamiento, primero debes eliminar esa relación.
             </p>
 
             {catalog.length === 0 ? (
               <p className="text-sm text-gray-500">No hay organizaciones registradas.</p>
             ) : (
               <div className="divide-y divide-gray-200">
-                {catalog.map((vendor) => (
-                  <div key={vendor.id} className="flex items-center justify-between gap-4 py-3">
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">{vendor.name}</p>
-                      {vendor.country && <p className="text-xs text-gray-500">{vendor.country}</p>}
+                {catalog.map((vendor) =>
+                  editingVendorId === vendor.id ? (
+                    <div key={vendor.id} className="space-y-3 py-3">
+                      <div className="grid gap-3 md:grid-cols-2">
+                        <label className="text-sm">
+                          <span className="block text-gray-700">Nombre *</span>
+                          <input
+                            type="text"
+                            value={editVendor.name}
+                            onChange={(e) =>
+                              setEditVendor((current) => ({ ...current, name: e.target.value }))
+                            }
+                            className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2"
+                          />
+                        </label>
+                        <label className="text-sm">
+                          <span className="block text-gray-700">País</span>
+                          <input
+                            type="text"
+                            value={editVendor.country}
+                            onChange={(e) =>
+                              setEditVendor((current) => ({ ...current, country: e.target.value }))
+                            }
+                            className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2"
+                          />
+                        </label>
+                      </div>
+                      <div className="flex justify-end gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setEditingVendorId(null)}
+                          className="text-sm font-medium text-gray-600 hover:text-gray-800"
+                        >
+                          Cancelar edición
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void saveVendorEdit(vendor)}
+                          disabled={savingVendorId === vendor.id}
+                          className="rounded-lg border border-blue-700 px-3 py-1.5 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-60"
+                        >
+                          {savingVendorId === vendor.id ? "Guardando…" : "Guardar organización"}
+                        </button>
+                      </div>
                     </div>
+                  ) : (
+                    <div key={vendor.id} className="flex items-center justify-between gap-4 py-3">
+                      <div>
+                        <p className="text-sm font-medium text-gray-900">{vendor.name}</p>
+                        {vendor.country && (
+                          <p className="text-xs text-gray-500">{vendor.country}</p>
+                        )}
+                      </div>
 
-                    <button
-                      type="button"
-                      onClick={() => deleteVendorFromCatalog(vendor)}
-                      disabled={deletingVendorId === vendor.id}
-                      className="text-sm font-medium text-red-600 hover:text-red-700 disabled:opacity-50"
-                    >
-                      {deletingVendorId === vendor.id ? "Eliminando…" : "Eliminar del catálogo"}
-                    </button>
-                  </div>
-                ))}
+                      <div className="flex gap-4">
+                        <button
+                          type="button"
+                          onClick={() => startVendorEdit(vendor)}
+                          aria-label={`Editar ${vendor.name}`}
+                          className="text-sm font-medium text-blue-700 hover:text-blue-800"
+                        >
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteVendorFromCatalog(vendor)}
+                          disabled={deletingVendorId === vendor.id}
+                          className="text-sm font-medium text-red-600 hover:text-red-700 disabled:opacity-50"
+                        >
+                          {deletingVendorId === vendor.id ? "Eliminando…" : "Eliminar del catálogo"}
+                        </button>
+                      </div>
+                    </div>
+                  )
+                )}
               </div>
             )}
           </div>

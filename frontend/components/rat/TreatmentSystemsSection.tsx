@@ -8,6 +8,7 @@ import {
   type DeclarationStatus,
   type SystemCreate,
   type SystemOut,
+  type SystemUpdate,
   type TreatmentDetailOut,
 } from "@/lib/api/client";
 
@@ -51,6 +52,9 @@ export function TreatmentSystemsSection({
     new Set(treatment.systems.map((system) => system.id))
   );
   const [newSystem, setNewSystem] = useState<NewSystemForm>(EMPTY_SYSTEM);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState<NewSystemForm>(EMPTY_SYSTEM);
+  const [busyCatalogId, setBusyCatalogId] = useState<string | null>(null);
 
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -148,6 +152,96 @@ export function TreatmentSystemsSection({
       }
     } finally {
       setCreating(false);
+    }
+  }
+
+  function startEdit(system: SystemOut) {
+    setError(null);
+    setSaved(false);
+    setEditingId(system.id);
+    setEditForm({
+      name: system.name,
+      provider: system.provider ?? "",
+      hosting_location: system.hosting_location ?? "",
+      hosting_country: system.hosting_country ?? "",
+    });
+  }
+
+  async function saveEdit(system: SystemOut) {
+    if (!editForm.name.trim()) {
+      setError("Debes indicar el nombre del sistema.");
+      return;
+    }
+
+    setBusyCatalogId(system.id);
+    setError(null);
+
+    try {
+      const supabase = createClient();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session) {
+        throw new Error("Tu sesión expiró. Vuelve a iniciar sesión.");
+      }
+
+      const body: SystemUpdate = {
+        name: editForm.name.trim(),
+        provider: nullable(editForm.provider),
+        hosting_location: nullable(editForm.hosting_location),
+        hosting_country: nullable(editForm.hosting_country),
+      };
+
+      const updated = await api.rat.updateSystem(
+        session.access_token,
+        organizationId,
+        system.id,
+        body
+      );
+
+      setCatalog((current) => current.map((item) => (item.id === system.id ? updated : item)));
+      setEditingId(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo actualizar el sistema.");
+    } finally {
+      setBusyCatalogId(null);
+    }
+  }
+
+  async function deleteFromCatalog(system: SystemOut) {
+    if (selectedIds.has(system.id)) {
+      setError(
+        "Este sistema está seleccionado en esta actividad. " +
+          "Desmárcalo y guarda los cambios antes de eliminarlo del catálogo."
+      );
+      return;
+    }
+
+    const confirmed = window.confirm(`¿Eliminar "${system.name}" del catálogo de sistemas?`);
+
+    if (!confirmed) return;
+
+    setBusyCatalogId(system.id);
+    setError(null);
+
+    try {
+      const supabase = createClient();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session) {
+        throw new Error("Tu sesión expiró. Vuelve a iniciar sesión.");
+      }
+
+      await api.rat.deleteSystem(session.access_token, organizationId, system.id);
+
+      setCatalog((current) => current.filter((item) => item.id !== system.id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo eliminar el sistema del catálogo.");
+    } finally {
+      setBusyCatalogId(null);
     }
   }
 
@@ -354,6 +448,100 @@ export function TreatmentSystemsSection({
             </div>
           </div>
         </div>
+      )}
+
+      {declaration === "si" && catalog.length > 0 && (
+        <details className="mt-6 rounded-lg border border-gray-200 bg-gray-50">
+          <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-gray-700">
+            Administrar catálogo de sistemas
+          </summary>
+
+          <div className="border-t border-gray-200 px-4 py-4">
+            <p className="mb-3 text-xs text-gray-500">
+              Aquí puedes corregir los datos de un sistema o eliminarlo del catálogo. Al corregirlo,
+              el cambio se ve en todas las actividades que lo usan. Para eliminarlo, primero quítalo
+              de las actividades que lo usan.
+            </p>
+
+            <div className="divide-y divide-gray-200">
+              {catalog.map((system) =>
+                editingId === system.id ? (
+                  <div key={system.id} className="space-y-3 py-3">
+                    <div className="grid gap-3 md:grid-cols-2">
+                      {(
+                        [
+                          ["name", "Nombre del sistema *"],
+                          ["provider", "Proveedor"],
+                          ["hosting_location", "Ubicación de alojamiento"],
+                          ["hosting_country", "País de alojamiento"],
+                        ] as const
+                      ).map(([field, label]) => (
+                        <label key={field} className="text-sm">
+                          <span className="block text-gray-700">{label}</span>
+                          <input
+                            type="text"
+                            value={editForm[field]}
+                            onChange={(e) =>
+                              setEditForm((current) => ({ ...current, [field]: e.target.value }))
+                            }
+                            className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2"
+                          />
+                        </label>
+                      ))}
+                    </div>
+                    <div className="flex justify-end gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setEditingId(null)}
+                        className="text-sm font-medium text-gray-600 hover:text-gray-800"
+                      >
+                        Cancelar edición
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void saveEdit(system)}
+                        disabled={busyCatalogId === system.id}
+                        className="rounded-lg border border-blue-700 px-3 py-1.5 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-60"
+                      >
+                        {busyCatalogId === system.id ? "Guardando…" : "Guardar sistema"}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div key={system.id} className="flex items-center justify-between gap-4 py-3">
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">{system.name}</p>
+                      <p className="text-xs text-gray-500">
+                        {[system.provider, system.hosting_location, system.hosting_country]
+                          .filter(Boolean)
+                          .join(" · ") || "Sin más datos"}
+                      </p>
+                    </div>
+                    <div className="flex gap-4">
+                      <button
+                        type="button"
+                        onClick={() => startEdit(system)}
+                        aria-label={`Editar ${system.name}`}
+                        className="text-sm font-medium text-blue-700 hover:text-blue-800"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void deleteFromCatalog(system)}
+                        disabled={busyCatalogId === system.id}
+                        aria-label={`Eliminar ${system.name} del catálogo`}
+                        className="text-sm font-medium text-red-600 hover:text-red-700 disabled:opacity-50"
+                      >
+                        Eliminar del catálogo
+                      </button>
+                    </div>
+                  </div>
+                )
+              )}
+            </div>
+          </div>
+        </details>
       )}
 
       {declaration === "no" && (

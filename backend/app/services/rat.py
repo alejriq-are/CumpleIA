@@ -590,6 +590,25 @@ async def eliminar_sistema(
     system_id: uuid.UUID,
 ) -> None:
     system = await obtener_sistema(db, organization_id, system_id)
+
+    relation_id = (
+        await db.execute(
+            select(TreatmentSystem.id)
+            .where(
+                TreatmentSystem.organization_id == organization_id,
+                TreatmentSystem.system_id == system_id,
+            )
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+    if relation_id is not None:
+        raise _conflict(
+            "No puedes eliminar este sistema porque está asociado "
+            "a una o más actividades de tratamiento. Quítalo primero "
+            "de esas actividades."
+        )
+
     await db.delete(system)
     await db.flush()
 

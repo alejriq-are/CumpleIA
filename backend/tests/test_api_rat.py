@@ -352,6 +352,31 @@ async def test_componentes_normalizados_aparecen_en_detalle(
         )
         assert relation_system.status_code == 204
 
+        delete_system_in_use = await client.delete(
+            f"/rat/systems/{system_id}",
+            headers=headers,
+        )
+        assert delete_system_in_use.status_code == 409
+        assert (
+            "asociado a una o más actividades" in delete_system_in_use.json()["detail"]
+        )
+
+        unused = await client.post(
+            "/rat/systems", headers=headers, json={"name": "Sistema sin uso"}
+        )
+        assert unused.status_code == 201
+        unused_id = unused.json()["id"]
+        edited = await client.patch(
+            f"/rat/systems/{unused_id}",
+            headers=headers,
+            json={"name": "Sistema corregido", "hosting_country": "Chile"},
+        )
+        assert edited.status_code == 200
+        assert edited.json()["name"] == "Sistema corregido"
+        assert edited.json()["hosting_country"] == "Chile"
+        removed = await client.delete(f"/rat/systems/{unused_id}", headers=headers)
+        assert removed.status_code == 204
+
         vendor = await client.post(
             "/rat/vendors",
             headers=headers,
