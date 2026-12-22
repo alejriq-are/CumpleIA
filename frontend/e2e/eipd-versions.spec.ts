@@ -445,21 +445,13 @@ test("consulta abre versiones recientes primero sin formulario de registro", asy
   await expect(
     page.getByRole("button", { name: "Ver revisiones y facultades", exact: true })
   ).toBeVisible();
-  const admin = page.getByRole("button", {
-    name: "Administrar facultades del expediente",
-    exact: true,
-  });
-  await expect(admin).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "Ver historial de facultades del expediente", exact: true })
-    .click();
+  // La administración de facultades vive en Mi organización: aquí no hay formularios ni historial.
   await expect(
-    page.getByText("Historial de facultades del expediente", { exact: true })
-  ).toBeFocused();
-  await admin.click();
+    page.getByRole("button", { name: "Administrar facultades del expediente", exact: true })
+  ).toHaveCount(0);
   await expect(
-    page.getByText("Administrar facultad de revisión del expediente", { exact: true })
-  ).toBeFocused();
+    page.getByRole("button", { name: "Ver historial de facultades del expediente", exact: true })
+  ).toHaveCount(0);
   await page.getByRole("button", { name: "Contenido conservado", exact: true }).click();
   await expect(content).toBeFocused();
   await expect(content.locator("..")).toHaveAttribute("open", "");
@@ -476,9 +468,7 @@ test("consulta abre versiones recientes primero sin formulario de registro", asy
   await expect(page.getByLabel("Fundamento de la revisión")).toHaveValue(
     "[FICTICIA] Nota pendiente"
   );
-  await page
-    .getByRole("button", { name: "Descartar campos de revisión y facultad sin registrar" })
-    .click();
+  await page.getByRole("button", { name: "Descartar campos de revisión sin registrar" }).click();
   await page.getByRole("button", { name: "Volver a versiones EIPD" }).click();
   await expect(
     page.getByRole("button", { name: "Consultar versión EIPD 2", exact: true })
@@ -487,7 +477,6 @@ test("consulta abre versiones recientes primero sin formulario de registro", asy
   await reviewMenu.click();
   await page.getByRole("button", { name: "Ver revisiones y facultades", exact: true }).click();
   await expect(page.getByLabel("Fundamento de la revisión")).toBeVisible();
-  await expect(admin).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).posts.length)).toBe(0);
 });
 
@@ -565,21 +554,26 @@ for (const mode of ["decision-conflict", "decision-missing"]) {
       ""
     );
     if (mode === "decision-conflict") {
-      await page.getByText("Administrar facultades de decisión", { exact: true }).click();
-      await page.getByLabel("Identificador de la persona destinataria").fill(actor);
-      await page.getByLabel("Motivo de la facultad de decisión").fill("[FICTICIA] Designación");
-      await page.getByLabel("Referencia de respaldo de la facultad de decisión").fill("MEMO-001");
-      await page
-        .getByLabel("Fundamento de compatibilidad de funciones")
-        .fill("[FICTICIA] Compatibilidad");
-      await page
-        .getByRole("button", { name: "Registrar actuación de facultad de decisión" })
-        .click();
-      await expect(page.getByText("Actuación de facultad de decisión registrada.")).toBeVisible();
-      await page.getByText("Historial de facultades de decisión", { exact: true }).click();
-      await expect(
-        page.getByText("Compatibilidad documentada: [FICTICIA] Compatibilidad")
-      ).toBeVisible();
+      // La facultad se otorga en Mi organización; aquí se siembra como ya otorgada.
+      await expect(page.getByText("Administrar facultades de decisión")).toHaveCount(0);
+      await page.evaluate((who) => {
+        (window as any).decisionAuthorities = [
+          {
+            id: crypto.randomUUID(),
+            subject_id: who,
+            action: "grant",
+            expected_sequence: 0,
+            reason: "[FICTICIA] Designación",
+            reference: "MEMO-001",
+            expires_at: null,
+            compatibility_reason: "[FICTICIA] Compatibilidad",
+            created_by: who,
+            sequence: 1,
+            created_at: "2026-11-07T12:00:00Z",
+          },
+        ];
+      }, actor);
+      await read.click();
     }
     const reason = page.getByLabel("Fundamento de la decisión");
     await reason.fill("[FICTICIA] Decisión de ensayo");

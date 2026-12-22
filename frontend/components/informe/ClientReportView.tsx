@@ -285,8 +285,8 @@ export function ClientReportView({ report }: { report: ClientReport }) {
         </Notice>
         <p>
           {report.can_emit
-            ? "Tienes la función de revisar o decidir en este expediente: puedes emitir este informe."
-            : `No puedes emitir este informe: ${report.emit_blocked_reason ?? "falta la función de revisar o decidir"}. Puedes leerlo.`}
+            ? "Tienes la facultad de revisar o decidir en este expediente: puedes emitir este informe."
+            : `No puedes emitir este informe: ${report.emit_blocked_reason ?? "falta la facultad de revisar o decidir"}. Puedes leerlo.`}
         </p>
         {report.can_emit && <DownloadButton report={report} />}
       </footer>

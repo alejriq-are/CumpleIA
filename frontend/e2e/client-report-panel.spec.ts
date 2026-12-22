@@ -244,7 +244,7 @@ test("sin función para emitir se dice, y no hay acciones de aprobar ni activar"
 }) => {
   const v = report();
   v.can_emit = false;
-  v.emit_blocked_reason = "no tienes la función de revisar ni de decidir en este expediente";
+  v.emit_blocked_reason = "no tienes la facultad de revisar ni de decidir en este expediente";
   await setup(page, v);
   await open(page);
   await expect(page.getByText(/No puedes emitir este informe/)).toBeVisible();
@@ -359,7 +359,7 @@ test("el texto del informe se escapa y el archivo no ejecuta nada", async ({ pag
 test("sin función para emitir no se ofrece la descarga", async ({ page }) => {
   const v = report();
   v.can_emit = false;
-  v.emit_blocked_reason = "no tienes la función de revisar ni de decidir en este expediente";
+  v.emit_blocked_reason = "no tienes la facultad de revisar ni de decidir en este expediente";
   await setup(page, v);
   await open(page);
   await expect(page.getByText(/No puedes emitir este informe/)).toBeVisible();

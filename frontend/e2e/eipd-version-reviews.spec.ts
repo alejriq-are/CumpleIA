@@ -185,22 +185,18 @@ test("foreign state is rejected without enabling review", async ({ page }) => {
   );
 });
 
-test("faculty grant and revoke use independent sequences and retain reasons", async ({ page }) => {
+test("la administración de facultades no está en esta pantalla: enlaza a Mi organización", async ({
+  page,
+}) => {
   await setup(page);
-  await page.getByText("Administrar facultad de revisión del expediente", { exact: true }).click();
-  await page.getByLabel("Identificador de la persona destinataria").fill(actor);
-  await page.getByLabel("Motivo de la facultad").fill("[FICTICIA] Designación");
-  await page.getByLabel("Referencia de respaldo de la facultad").fill("SIMULADA-ACTA");
-  await page.getByRole("button", { name: "Registrar actuación de facultad" }).click();
-  await page.getByRole("combobox", { name: /Actuación/ }).selectOption("revoke");
-  await page.getByLabel("Motivo de la facultad").fill("[FICTICIA] Revocación");
-  await page.getByLabel("Referencia de respaldo de la facultad").fill("SIMULADA-ACTA-2");
-  await page.getByRole("button", { name: "Registrar actuación de facultad" }).click();
-  const posts = await page.evaluate(() => (window as any).posts);
-  expect(posts.map((p: any) => [p.action, p.expected_sequence])).toEqual([
-    ["grant", 0],
-    ["revoke", 1],
-  ]);
+  await expect(page.getByText("Administrar facultad de revisión del expediente")).toHaveCount(0);
+  await expect(page.getByLabel("Motivo de la facultad")).toHaveCount(0);
+  const link = page.getByRole("link", {
+    name: "Mi organización → Facultades sobre los documentos",
+  });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", /#\/organizacion\/facultades\?/);
+  expect(await page.evaluate(() => (window as any).posts)).toEqual([]);
 });
 
 test("keyboard and narrow viewport retain readable form and explicit discard", async ({ page }) => {
@@ -211,7 +207,7 @@ test("keyboard and narrow viewport retain readable form and explicit discard", a
   await fill(page);
   await expect.poll(() => page.evaluate(() => (window as any).locked)).toBe(true);
   const discard = page.getByRole("button", {
-    name: "Descartar campos de revisión y facultad sin registrar",
+    name: "Descartar campos de revisión sin registrar",
   });
   await discard.focus();
   await page.keyboard.press("Enter");

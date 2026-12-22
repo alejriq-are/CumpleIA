@@ -4,12 +4,7 @@ import { useFictionDeclaration } from "@/components/navigation/FictionDeclaratio
 import { PersonName } from "@/components/organizacion/PersonName";
 import { formatDateTime } from "@/lib/licitud/format-date";
 
-import {
-  RecipientField,
-  personLabel,
-  useMemberLabels,
-  useOrganizationMembers,
-} from "@/components/organizacion/useOrganizationMembers";
+import { FacultiesLink } from "./FacultiesLink";
 import { useId, useRef, useState } from "react";
 import {
   FooterAction,
@@ -103,17 +98,12 @@ export function BaseFundamentoReviews({
   const [fictionDeclared, , fictionShared] = useFictionDeclaration();
   const [state, setState] = useState<State | null>(null);
   const [reviewDirty, setReviewDirty] = useState(false);
-  const [facultyDirty, setFacultyDirty] = useState(false);
-  const members = useOrganizationMembers(version.organization_id, !!state?.may_manage);
-  const personNames = useMemberLabels(version.organization_id, !!state?.may_manage);
   const [needsRefresh, setNeedsRefresh] = useState(false);
   const [blocked, setBlocked] = useState("");
   const [outcome, setOutcome] = useState<Outcome>("requiere_cambios");
-  const [facultyAction, setFacultyAction] = useState<Faculty["action"]>("grant");
   const [observations, setObservations] = useState<string[]>([]);
   const reviewFormId = useId();
   const form = useRef<HTMLFormElement>(null);
-  const facultyForm = useRef<HTMLFormElement>(null);
   const operation = useBaseOperation();
   const { busy, run, setNotice } = operation;
   const path = (s: VersionScope) => baseVersionPath(s) + "/" + version.id;
@@ -164,7 +154,7 @@ export function BaseFundamentoReviews({
     },
     () => setNeedsRefresh(true)
   );
-  useBasePending(busy || reviewDirty || facultyDirty || !!request.pending, onPending);
+  useBasePending(busy || reviewDirty || !!request.pending, onPending);
 
   async function read() {
     const s = await scope();
@@ -180,31 +170,6 @@ export function BaseFundamentoReviews({
     }
     setState(value);
     setNeedsRefresh(false);
-  }
-
-  async function designate(data: FormData, current: State) {
-    const s = await scope();
-    const subject = text(data, "subject").toLowerCase();
-    const previous = current.authorities.filter((a) => a.subject_id === subject).at(-1);
-    const expires = text(data, "expires");
-    setNeedsRefresh(true);
-    await apiFetch(baseVersionPath(s) + "/review-authorities", {
-      ...s,
-      method: "POST",
-      body: {
-        subject_id: subject,
-        action: facultyAction,
-        expected_sequence: previous?.sequence ?? 0,
-        reason: text(data, "reason"),
-        reference: text(data, "reference"),
-        expires_at: facultyAction === "grant" && expires ? new Date(expires).toISOString() : null,
-      },
-    });
-    facultyForm.current?.reset();
-    setFacultyAction("grant");
-    setFacultyDirty(false);
-    setNotice("Actuación de facultad registrada.");
-    await read();
   }
 
   const requirements = state?.favorable_requirements ?? [];
@@ -291,7 +256,7 @@ export function BaseFundamentoReviews({
                 }
                 if (!state.can_review || !state.authority_id) {
                   setBlocked(
-                    "No tienes una facultad vigente de revisión para esta versión. Pide que te la otorguen en «Funciones de este expediente»."
+                    "No tienes una facultad vigente de revisión para esta versión. Pide que te la otorguen en Mi organización → «Facultades sobre los documentos»."
                   );
                   return;
                 }
@@ -498,96 +463,25 @@ export function BaseFundamentoReviews({
               </fieldset>
             </form>
           )}
-          <details>
-            <summary className={documentDisclosureClass}>
-              Historial de facultades de revisión de Base y fundamento
-            </summary>
-            {state.authorities.length === 0 && <p>Todavía no hay actuaciones de facultad.</p>}
-            <ul className="space-y-2">
-              {state.authorities.map((a) => (
-                <li key={a.id} className="break-words rounded border p-2">
-                  {personLabel(personNames, a.subject_id)} ·{" "}
-                  {a.action === "grant" ? "Otorgamiento" : "Revocación"} {a.sequence} · {a.reason}
-                  <p>
-                    Respaldo: {a.reference} · Por:{" "}
-                    <PersonName organizationId={version.organization_id} id={a.created_by} /> ·
-                    Fecha: {formatDateTime(a.created_at)}
-                  </p>
-                  <p>Vencimiento (UTC): {a.expires_at ?? "Sin vencimiento"}</p>
-                </li>
-              ))}
-            </ul>
-          </details>
           {state.may_manage && (
-            <details>
-              <summary className={documentDisclosureClass}>
-                Administrar facultades de revisión de Base y fundamento
-              </summary>
-              <form
-                ref={facultyForm}
-                onChange={() => setFacultyDirty(true)}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (busy || request.pending || needsRefresh) return;
-                  const data = new FormData(e.currentTarget);
-                  void run(() => designate(data, state));
-                }}
-              >
-                <fieldset className="min-w-0 space-y-2" disabled={busy || !!request.pending}>
-                  <RecipientField
-                    members={members}
-                    name="subject"
-                    inputClassName={input}
-                    onChange={() => setFacultyDirty(true)}
-                    pattern="[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
-                  />
-                  <label className="block">
-                    Actuación
-                    <select
-                      className={input}
-                      value={facultyAction}
-                      onChange={(e) => setFacultyAction(e.target.value as Faculty["action"])}
-                    >
-                      <option value="grant">Otorgar</option>
-                      <option value="revoke">Revocar</option>
-                    </select>
-                  </label>
-                  <label className="block">
-                    Motivo de la facultad
-                    <textarea name="reason" className={input} maxLength={4000} required />
-                  </label>
-                  <label className="block">
-                    Referencia de la facultad
-                    <input name="reference" className={input} maxLength={1000} required />
-                  </label>
-                  {facultyAction === "grant" && (
-                    <label className="block">
-                      Vencimiento opcional (hora local)
-                      <input name="expires" type="datetime-local" />
-                    </label>
-                  )}
-                  <button className={button} disabled={needsRefresh}>
-                    Registrar actuación de facultad de Base y fundamento
-                  </button>
-                </fieldset>
-              </form>
-            </details>
+            <FacultiesLink
+              organizationId={version.organization_id}
+              treatmentId={version.treatment_id}
+              assessmentId={version.assessment_id}
+            />
           )}
         </>
       )}
-      {(reviewDirty || facultyDirty) && !request.pending && (
+      {reviewDirty && !request.pending && (
         <button
           type="button"
           className={button}
           disabled={busy}
           onClick={() => {
             clearReview();
-            facultyForm.current?.reset();
-            setFacultyAction("grant");
-            setFacultyDirty(false);
           }}
         >
-          Descartar campos de revisión y facultad sin registrar
+          Descartar campos de revisión sin registrar
         </button>
       )}
       {request.pending && (

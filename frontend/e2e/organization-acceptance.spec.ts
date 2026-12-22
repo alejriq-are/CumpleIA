@@ -43,7 +43,7 @@ async function mount(page: Page, options = {}) {
   await page.evaluate((options) => (window as any).mount(options), options);
   if ((options as { manage?: boolean }).manage)
     await expect(
-      page.getByRole("button", { name: "Gestionar funciones de este expediente", exact: true })
+      page.getByRole("button", { name: "Gestionar facultades de este expediente", exact: true })
     ).toBeVisible();
   else
     await expect(
@@ -226,10 +226,8 @@ test("vista guiada con funciones en el Resumen: enlaza, sin identificador ni for
   await expect(page.getByLabel("Persona facultada (identificador de prueba)")).toBeHidden();
   await expect(page.getByText("Registrar facultad:", { exact: false })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Registrar facultad ficticia" })).toBeHidden();
-  await expect(
-    page.getByText("se administra en el Resumen del expediente", { exact: false })
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Gestionar funciones de este expediente" }).click();
+  await expect(page.getByText("se administra en Mi organización", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Gestionar facultades de este expediente" }).click();
   expect(await page.evaluate(() => (window as any).managed)).toBe(1);
   expect(await posts(page)).toHaveLength(0);
 });
@@ -330,7 +328,7 @@ test("10A consulta fallida no afirma una facultad disponible", async ({ page }) 
   await expect(capabilities(page)).toContainText(
     "Registrar decisión de la organización: Por comprobar."
   );
-  await expect(capabilities(page)).toContainText("No se pudo consultar la función");
+  await expect(capabilities(page)).toContainText("No se pudo consultar la facultad");
   await expect(
     page.getByRole("button", { name: "Registrar decisión documental ficticia", exact: true })
   ).toHaveCount(0);

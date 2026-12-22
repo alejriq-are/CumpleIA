@@ -4,12 +4,7 @@ import { useFictionDeclaration } from "@/components/navigation/FictionDeclaratio
 import { PersonName } from "@/components/organizacion/PersonName";
 import { formatDateTime } from "@/lib/licitud/format-date";
 
-import {
-  RecipientField,
-  personLabel,
-  useMemberLabels,
-  useOrganizationMembers,
-} from "@/components/organizacion/useOrganizationMembers";
+import { FacultiesLink } from "./FacultiesLink";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   FooterAction,
@@ -85,15 +80,6 @@ type DecisionState = {
   acceptance_blocked_reason: string | null;
   historical_acceptance_reason?: string | null;
 };
-const emptyFaculty = {
-  subject: "",
-  action: "grant" as Faculty["action"],
-  reason: "",
-  reference: "",
-  expires: "",
-  compatibility: "",
-};
-
 export function EipdVersionDecisions({
   version,
   scope,
@@ -112,8 +98,6 @@ export function EipdVersionDecisions({
 }) {
   const decisionFormId = useId();
   const [state, setState] = useState<DecisionState | null>(null);
-  const members = useOrganizationMembers(version.organization_id, !!state?.may_manage);
-  const personNames = useMemberLabels(version.organization_id, !!state?.may_manage);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -124,20 +108,9 @@ export function EipdVersionDecisions({
   const [fictitious, setFictitious, fictionShared] = useFictionDeclaration();
   const [pending, setPending] = useState<Request | null>(null);
   const [missing, setMissing] = useState(false);
-  const [faculty, setFaculty] = useState(emptyFaculty);
-  const [facultyUncertain, setFacultyUncertain] = useState(false);
   const working = useRef(false);
-  const dirty = Boolean(
-    reason.trim() ||
-    reference.trim() ||
-    fictitious ||
-    faculty.subject.trim() ||
-    faculty.reason.trim() ||
-    faculty.reference.trim() ||
-    faculty.compatibility.trim() ||
-    faculty.expires
-  );
-  const locked = dirty || busy || !!pending || facultyUncertain;
+  const dirty = Boolean(reason.trim() || reference.trim() || fictitious);
+  const locked = dirty || busy || !!pending;
   useEffect(() => onLock(locked), [locked, onLock]);
   useEffect(() => {
     if (!locked) return;
@@ -182,12 +155,6 @@ export function EipdVersionDecisions({
     }
     setState(value);
     setRefreshRequired(false);
-    if (facultyUncertain) {
-      setFacultyUncertain(false);
-      setMessage(
-        "Historial actualizado. Comprueba si la actuación de facultad figura antes de volver a enviarla."
-      );
-    }
   }
   async function action(fn: () => Promise<void>) {
     if (working.current) return;
@@ -270,39 +237,6 @@ export function EipdVersionDecisions({
         setMessage("Solicitud sin resultado registrado. Puedes reintentar la misma decisión.");
       } else throw e;
     }
-  }
-
-  async function designate(current: DecisionState) {
-    const s = await scope();
-    const subject = faculty.subject.trim().toLowerCase();
-    const last = current.authorities.filter((a) => a.subject_id === subject).at(-1);
-    try {
-      await apiFetch(path(s) + "/decision-authorities", {
-        ...s,
-        method: "POST",
-        body: {
-          subject_id: subject,
-          action: faculty.action,
-          expected_sequence: last?.sequence ?? 0,
-          reason: faculty.reason.trim(),
-          reference: faculty.reference.trim(),
-          expires_at:
-            faculty.action === "grant" && faculty.expires
-              ? new Date(faculty.expires).toISOString()
-              : null,
-          compatibility_reason:
-            faculty.action === "grant" ? faculty.compatibility.trim() || null : null,
-        },
-      });
-    } catch (e) {
-      if (!(e instanceof ApiError) || e.status >= 500) setFacultyUncertain(true);
-      setRefreshRequired(true);
-      throw e;
-    }
-    setFaculty(emptyFaculty);
-    setMessage("Actuación de facultad de decisión registrada.");
-    setRefreshRequired(true);
-    await read();
   }
 
   return (
@@ -392,7 +326,6 @@ export function EipdVersionDecisions({
                   !state.authority_id ||
                   refreshRequired ||
                   pending ||
-                  facultyUncertain ||
                   (outcome === "acepta" && !state.can_accept) ||
                   !reason.trim() ||
                   !reference.trim() ||
@@ -414,10 +347,7 @@ export function EipdVersionDecisions({
                 void action(() => send(body));
               }}
             >
-              <fieldset
-                disabled={busy || !!pending || facultyUncertain}
-                className="min-w-0 space-y-2"
-              >
+              <fieldset disabled={busy || !!pending} className="min-w-0 space-y-2">
                 <label className="block">
                   Resultado de la decisión
                   <select
@@ -473,7 +403,6 @@ export function EipdVersionDecisions({
                   disabled={
                     busy ||
                     !!pending ||
-                    facultyUncertain ||
                     refreshRequired ||
                     !state.can_decide ||
                     !state.authority_id ||
@@ -490,139 +419,16 @@ export function EipdVersionDecisions({
               </fieldset>
             </form>
           )}
-          <details>
-            <summary className={documentDisclosureClass}>
-              Historial de facultades de decisión
-            </summary>
-            {state.authorities.length === 0 && (
-              <p>Todavía no hay actuaciones de facultad de decisión.</p>
-            )}
-            <ul className="space-y-2">
-              {state.authorities.map((a) => (
-                <li key={a.id} className="break-words rounded border p-3">
-                  <p>
-                    {personLabel(personNames, a.subject_id)} ·{" "}
-                    {a.action === "grant" ? "Otorgamiento" : "Revocación"} {a.sequence}
-                  </p>
-                  <p>
-                    {a.reason} · Respaldo: {a.reference}
-                  </p>
-                  <p>
-                    Por: <PersonName organizationId={version.organization_id} id={a.created_by} /> ·
-                    Fecha: {formatDateTime(a.created_at)} · Vencimiento:{" "}
-                    {a.expires_at ?? "Sin vencimiento"}
-                  </p>
-                  {a.compatibility_reason && (
-                    <p>Compatibilidad documentada: {a.compatibility_reason}</p>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </details>
           {state.may_manage && (
-            <details>
-              <summary className={documentDisclosureClass}>
-                Administrar facultades de decisión
-              </summary>
-              <p>
-                Otorga esta facultad a otra persona del expediente. Documenta la compatibilidad si
-                podrá revisar y decidir sobre la misma versión.
-              </p>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (
-                    busy ||
-                    pending ||
-                    refreshRequired ||
-                    facultyUncertain ||
-                    !faculty.reason.trim() ||
-                    !faculty.reference.trim()
-                  )
-                    return;
-                  void action(() => designate(state));
-                }}
-              >
-                <fieldset
-                  disabled={busy || !!pending || facultyUncertain}
-                  className="min-w-0 space-y-2"
-                >
-                  <RecipientField
-                    members={members}
-                    value={faculty.subject}
-                    onChange={(id) => setFaculty({ ...faculty, subject: id })}
-                    pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
-                  />
-                  <label className="block">
-                    Actuación de facultad de decisión
-                    <select
-                      value={faculty.action}
-                      onChange={(e) =>
-                        setFaculty({ ...faculty, action: e.target.value as Faculty["action"] })
-                      }
-                    >
-                      <option value="grant">Otorgar</option>
-                      <option value="revoke">Revocar</option>
-                    </select>
-                  </label>
-                  <label className="block">
-                    Motivo de la facultad de decisión
-                    <textarea
-                      className="block w-full rounded border p-2"
-                      required
-                      maxLength={4000}
-                      value={faculty.reason}
-                      onChange={(e) => setFaculty({ ...faculty, reason: e.target.value })}
-                    />
-                  </label>
-                  <label className="block">
-                    Referencia de respaldo de la facultad de decisión
-                    <input
-                      className="block w-full rounded border p-2"
-                      required
-                      maxLength={1000}
-                      value={faculty.reference}
-                      onChange={(e) => setFaculty({ ...faculty, reference: e.target.value })}
-                    />
-                  </label>
-                  {faculty.action === "grant" && (
-                    <>
-                      <label className="block">
-                        Fundamento de compatibilidad de funciones (opcional)
-                        <textarea
-                          className="block w-full rounded border p-2"
-                          maxLength={4000}
-                          value={faculty.compatibility}
-                          onChange={(e) =>
-                            setFaculty({ ...faculty, compatibility: e.target.value })
-                          }
-                        />
-                      </label>
-                      <label className="block">
-                        Vencimiento opcional (hora local)
-                        <input
-                          type="datetime-local"
-                          value={faculty.expires}
-                          onChange={(e) => setFaculty({ ...faculty, expires: e.target.value })}
-                        />
-                      </label>
-                    </>
-                  )}
-                  <button
-                    className={button}
-                    disabled={
-                      refreshRequired || !faculty.reason.trim() || !faculty.reference.trim()
-                    }
-                  >
-                    Registrar actuación de facultad de decisión
-                  </button>
-                </fieldset>
-              </form>
-            </details>
+            <FacultiesLink
+              organizationId={version.organization_id}
+              treatmentId={version.treatment_id}
+              assessmentId={version.assessment_id}
+            />
           )}
         </>
       )}
-      {dirty && !pending && !facultyUncertain && (
+      {dirty && !pending && (
         <button
           type="button"
           className={button}
@@ -632,10 +438,9 @@ export function EipdVersionDecisions({
             setReason("");
             setReference("");
             setFictitious(false);
-            setFaculty(emptyFaculty);
           }}
         >
-          Descartar campos de decisión y facultad sin registrar
+          Descartar campos de decisión sin registrar
         </button>
       )}
       {pending && (

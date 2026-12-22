@@ -115,7 +115,7 @@ export function ChildAdolescentPage({
         reason: state.can_review
           ? ""
           : (state.blocked_reason ??
-            "No tienes la facultad de revisión de Infancia en este expediente. Quien administra la organización puede otorgarla en Funciones de este expediente."),
+            "No tienes la facultad de revisión de Infancia en este expediente. Quien administra la organización puede otorgarla en Mi organización → Facultades sobre los documentos."),
       };
     },
     [scope]
