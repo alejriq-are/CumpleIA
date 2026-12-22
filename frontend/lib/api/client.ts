@@ -65,6 +65,8 @@ export type OrganizationMemberOut = {
   // Cargo y área en esta organización (opcionales).
   job_title?: string | null;
   area?: string | null;
+  // Nombre que la organización dio a la persona; `full_name` ya es el efectivo.
+  display_name?: string | null;
 };
 
 // Lo que ve cualquier rol de las demás personas: sin correo.
@@ -469,6 +471,10 @@ export const api = {
   me: {
     get: (token: string): Promise<ProfileOut> => apiFetch<ProfileOut>("/me", { token }),
 
+    // Cada persona actualiza su propio nombre. Vacío o null lo borra.
+    updateName: (token: string, fullName: string | null): Promise<ProfileOut> =>
+      apiFetch<ProfileOut>("/me", { token, method: "PATCH", body: { full_name: fullName } }),
+
     membership: (token: string, organizationId: string): Promise<MembershipOut> =>
       apiFetch<MembershipOut>("/me/membership", { token, organizationId }),
 
@@ -526,7 +532,7 @@ export const api = {
       token: string,
       organizationId: string,
       profileId: string,
-      body: { job_title?: string | null; area?: string | null }
+      body: { job_title?: string | null; area?: string | null; display_name?: string | null }
     ): Promise<OrganizationMemberOut> =>
       apiFetch<OrganizationMemberOut>(`/organizations/members/${profileId}/details`, {
         token,

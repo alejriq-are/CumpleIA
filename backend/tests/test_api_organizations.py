@@ -336,6 +336,7 @@ async def test_owner_lista_personas_de_su_organizacion(client_a, org_a_id):
             "created_at",
             "job_title",
             "area",
+            "display_name",
         }
         for m in data
     )

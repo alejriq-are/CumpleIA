@@ -456,3 +456,59 @@ async def test_directorio_lo_ven_todos_los_roles_y_no_expone_correo(team):
         )
         assert editor["job_title"] == "Jefa" and editor["area"] == "TI"
         assert editor["role"] == "editor"
+
+
+@pytest.mark.asyncio
+async def test_nombre_para_mostrar_prevalece_y_se_borra_volviendo_al_del_perfil(team):
+    async with team.act_as("owner") as c:
+        before = (await c.get("/organizations/members", headers=team.headers)).json()
+    assert all(p["full_name"] is None and p["display_name"] is None for p in before)
+    resp = await _details(team, "owner", "editor", {"display_name": "  Ana   Pérez "})
+    assert resp.status_code == 200
+    assert resp.json()["display_name"] == "Ana Pérez"
+    assert resp.json()["full_name"] == "Ana Pérez"
+    for actor in ROLES:  # el directorio (todos los roles) usa el nombre efectivo
+        async with team.act_as(actor) as c:
+            people = (
+                await c.get("/organizations/members/directory", headers=team.headers)
+            ).json()
+        editor = next(
+            p for p in people if p["profile_id"] == str(team.profiles["editor"])
+        )
+        assert editor["full_name"] == "Ana Pérez", actor
+    cleared = await _details(team, "owner", "editor", {"display_name": ""})
+    assert (
+        cleared.json()["display_name"] is None and cleared.json()["full_name"] is None
+    )
+
+
+@pytest.mark.asyncio
+async def test_nombre_para_mostrar_respeta_la_jerarquia_y_el_largo(team):
+    blocked = await _details(team, "admin", "owner", {"display_name": "X"})
+    assert blocked.status_code == 403 and _code(blocked) == "jerarquia_roles"
+    for actor in ("editor", "viewer"):
+        assert (
+            await _details(team, actor, "viewer", {"display_name": "X"})
+        ).status_code == 403
+    assert (
+        await _details(team, "owner", "editor", {"display_name": "x" * 121})
+    ).status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_cada_persona_actualiza_su_propio_nombre_y_no_el_de_otros(team):
+    async with team.act_as("viewer") as c:
+        resp = await c.patch("/me", json={"full_name": "  Luis   Soto "})
+    assert resp.status_code == 200 and resp.json()["full_name"] == "Luis Soto"
+    async with team.act_as("viewer") as c:
+        me = (await c.get("/me")).json()
+    assert me["full_name"] == "Luis Soto"
+    async with team.act_as("owner") as c:
+        people = (await c.get("/organizations/members", headers=team.headers)).json()
+    viewer = next(p for p in people if p["profile_id"] == str(team.profiles["viewer"]))
+    other = next(p for p in people if p["profile_id"] == str(team.profiles["editor"]))
+    assert viewer["full_name"] == "Luis Soto" and other["full_name"] is None
+    async with team.act_as("viewer") as c:
+        assert (await c.patch("/me", json={"full_name": "x" * 121})).status_code == 422
+        cleared = await c.patch("/me", json={"full_name": ""})
+    assert cleared.status_code == 200 and cleared.json()["full_name"] is None

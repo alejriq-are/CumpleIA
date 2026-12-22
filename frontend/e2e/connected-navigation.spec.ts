@@ -37,6 +37,7 @@ const initialMembers = () => [
     email: "persona.prueba@example.test",
     full_name: "Persona de prueba",
     role: "owner",
+    display_name: null as string | null,
     job_title: "Gerenta general" as string | null,
     area: "Dirección" as string | null,
     created_at: "2026-01-01T00:00:00Z",
@@ -46,6 +47,7 @@ const initialMembers = () => [
     email: "revisora.prueba@example.test",
     full_name: null as string | null,
     role: "editor",
+    display_name: null as string | null,
     job_title: null as string | null,
     area: null as string | null,
     created_at: "2026-01-02T00:00:00Z",
@@ -277,6 +279,15 @@ test.beforeEach(async ({ page }) => {
       inv.resolved_at = "2026-01-04T09:00:00Z";
       return route.fulfill({ status: 204, headers });
     }
+    if (pathname === "/me" && method === "PATCH") {
+      members[0].full_name = body.full_name || null;
+      return result({
+        id: members[0].profile_id,
+        email: members[0].email,
+        full_name: members[0].full_name,
+        is_superadmin: false,
+      });
+    }
     if (pathname === "/organizations/members/events") return result(memberEvents);
     if (pathname === "/organizations/members/directory")
       return result(
@@ -293,6 +304,10 @@ test.beforeEach(async ({ page }) => {
       if (!who) return result({ detail: { code: "miembro_no_encontrado" } }, 404);
       if ("job_title" in body) who.job_title = body.job_title || null;
       if ("area" in body) who.area = body.area || null;
+      if ("display_name" in body) {
+        who.display_name = body.display_name || null;
+        if (who.display_name) who.full_name = who.display_name;
+      }
       return result(who);
     }
     if (pathname === "/organizations/members/functions")
@@ -6682,4 +6697,46 @@ test("Facultades sobre los documentos: quien no administra ve nombres y no ident
   await expect(matrix).not.toContainText("10000000-0000-0000-0000-000000000042");
   expect(calls.some((c) => c.path === "/organizations/members")).toBe(false);
   expect(errors).toEqual([]);
+});
+
+test("Personas y roles: cada persona edita su nombre y quien administra pone el nombre de otra", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await mod(page, "Mi organización");
+  await section(page, "Personas y roles");
+  const people = main(page).getByRole("region", { name: "Personas y roles", exact: true });
+  const mine = people.getByTestId("my-name");
+  await mine.getByLabel("Mi nombre").fill("  Alicia   Prueba ");
+  await mine.getByRole("button", { name: "Guardar mi nombre" }).click();
+  await expect(mine.getByTestId("my-name-ok")).toContainText("Tu nombre se guardó.");
+  const own = calls.find((c) => c.method === "PATCH" && c.path === "/me");
+  expect(own?.body).toEqual({ full_name: "Alicia Prueba" });
+  await expect(people.getByTestId("members-list").locator("tbody").first()).toContainText(
+    "Alicia Prueba"
+  );
+  const row = people.getByTestId("members-list").locator("tbody").nth(1);
+  await row
+    .getByRole("button", { name: "Editar cargo y área de revisora.prueba@example.test" })
+    .click();
+  await row
+    .getByRole("textbox", { name: "Nombre de revisora.prueba@example.test" })
+    .fill("Rosa Díaz");
+  await row.getByRole("button", { name: "Guardar cargo y área" }).click();
+  await expect(row).toContainText("Rosa Díaz");
+  const patch = calls.find((c) => c.method === "PATCH" && c.path.endsWith("/details"));
+  expect(patch?.body.display_name).toBe("Rosa Díaz");
+  // Sobre sí misma no se ofrece el nombre de la organización: se cambia en «Mi nombre».
+  const first = people.getByTestId("members-list").locator("tbody").first();
+  await first.getByRole("button", { name: /Editar cargo y área de/ }).click();
+  await expect(first.getByRole("textbox", { name: /^Nombre de/ })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+test("Personas y roles: quien solo consulta también edita su propio nombre", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await visit(page, "", viewerHarness.script);
+  await mod(page, "Mi organización");
+  await section(page, "Personas y roles");
+  await expect(main(page).getByTestId("my-name")).toBeVisible();
+  expect(calls.some((c) => c.path === "/organizations/members")).toBe(false);
 });

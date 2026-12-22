@@ -257,6 +257,8 @@ class Membership(Base):
     # Cargo y área de la persona en ESTA organización (opcionales; los edita quien administra).
     job_title: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
     area: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    # Nombre con que ESTA organización identifica a la persona (opcional; prevalece sobre el del perfil).
+    display_name: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         sa.TIMESTAMP(timezone=True), nullable=False, server_default=func.now()
     )

@@ -84,10 +84,17 @@ export function OrganizationMembers({
   const [functions, setFunctions] = useState<MemberFunctionOut[] | null>(null);
   // Quien no administra ve solo el directorio (sin correo): nombre, rol, cargo y área.
   const [directory, setDirectory] = useState<MemberDirectoryOut[] | null>(null);
-  const [editing, setEditing] = useState<{ id: string; job_title: string; area: string } | null>(
-    null
-  );
+  const [editing, setEditing] = useState<{
+    id: string;
+    display_name: string;
+    job_title: string;
+    area: string;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [myName, setMyName] = useState<string | null>(null);
+  const [myNameSaved, setMyNameSaved] = useState<string | null>(null);
+  const [myNameBusy, setMyNameBusy] = useState(false);
+  const [myNameFeedback, setMyNameFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [invitations, setInvitations] = useState<InvitationOut[] | null>(null);
@@ -160,6 +167,69 @@ export function OrganizationMembers({
   }
 
   const nameOf = (p: OrganizationMemberOut) => p.full_name || p.email;
+  // Mi nombre (cuenta): lo edita cada persona; sirve para todas sus organizaciones.
+  const mineRow = people?.find((p) => p.profile_id === currentProfileId);
+  const mineDir = directory?.find((p) => p.profile_id === currentProfileId);
+  const myCurrent = (mineRow?.full_name ?? mineDir?.full_name) || "";
+  async function saveMyName(e: React.FormEvent) {
+    e.preventDefault();
+    const value = (myName ?? myCurrent).trim().replace(/\s+/g, " ");
+    setMyNameBusy(true);
+    setMyNameFeedback(null);
+    try {
+      const token = await sessionToken();
+      await api.me.updateName(token, value || null);
+      setMyNameSaved(value);
+      if (canView) await load();
+      else setDirectory(await api.organizations.memberDirectory(token, organizationId));
+      announceMembersChanged();
+      setMyName(null);
+      setMyNameFeedback({ ok: true, text: "Tu nombre se guardó." });
+    } catch (err) {
+      setMyNameFeedback({ ok: false, text: problem(err) });
+    } finally {
+      setMyNameBusy(false);
+    }
+  }
+  const myNameForm = currentProfileId && (
+    <form onSubmit={saveMyName} className="space-y-1 rounded border p-3" data-testid="my-name">
+      <label className="block text-sm font-medium">
+        Mi nombre
+        <input
+          className="mt-1 block w-full max-w-md rounded border bg-white px-2 py-1.5 font-normal"
+          maxLength={120}
+          value={myName ?? myCurrent}
+          onChange={(e) => setMyName(e.target.value)}
+          placeholder="Nombre y apellido"
+        />
+      </label>
+      <p className="text-xs text-slate-700">
+        Es el nombre de tu cuenta y lo ven las demás personas de la organización.
+      </p>
+      <button
+        type="submit"
+        className="rounded border px-3 py-1 text-sm"
+        disabled={myNameBusy || (myName ?? myCurrent).trim() === myCurrent}
+      >
+        Guardar mi nombre
+      </button>
+      {myNameFeedback && (
+        <p
+          role={myNameFeedback.ok ? "status" : "alert"}
+          data-testid={myNameFeedback.ok ? "my-name-ok" : "my-name-error"}
+          className="text-sm"
+        >
+          {myNameFeedback.text}
+        </p>
+      )}
+      {myNameSaved !== null && myNameSaved !== myCurrent && myNameFeedback?.ok && (
+        <p className="text-sm" data-testid="my-name-note">
+          Tu organización te muestra como «{myCurrent || "sin nombre"}»; el nombre de tu cuenta
+          quedó guardado.
+        </p>
+      )}
+    </form>
+  );
 
   async function invite(e: React.FormEvent) {
     e.preventDefault();
@@ -231,6 +301,7 @@ export function OrganizationMembers({
           <p className="text-sm">Cargando personas…</p>
         ) : (
           <>
+            {myNameForm}
             <p className="text-sm">
               Estas son las personas de la organización y su rol. El correo y la administración de
               personas los ve solo quien administra la organización.
@@ -294,6 +365,7 @@ export function OrganizationMembers({
               No se pudieron consultar las facultades de cada persona en los expedientes.
             </p>
           )}
+          {myNameForm}
           <div className="overflow-x-auto">
             <table
               className="w-full min-w-[58rem] border-collapse text-left text-sm"
@@ -345,6 +417,18 @@ export function OrganizationMembers({
                       <th scope="row" className="break-words p-2 font-medium">
                         {nameOf(p)}
                         {self && " (tú)"}
+                        {editingHere && !self && (
+                          <input
+                            aria-label={`Nombre de ${nameOf(p)}`}
+                            maxLength={120}
+                            placeholder="Nombre en la organización"
+                            className="mt-1 block w-full min-w-[9rem] rounded border bg-white px-2 py-1.5 font-normal"
+                            value={editingHere.display_name}
+                            onChange={(e) =>
+                              setEditing({ ...editingHere, display_name: e.target.value })
+                            }
+                          />
+                        )}
                       </th>
                       <td className="break-words p-2">{p.email}</td>
                       <td className="p-2">
@@ -444,10 +528,16 @@ export function OrganizationMembers({
                                       {
                                         job_title: editingHere.job_title.trim() || null,
                                         area: editingHere.area.trim() || null,
+                                        // El nombre propio se cambia en «Mi nombre».
+                                        ...(self
+                                          ? {}
+                                          : {
+                                              display_name: editingHere.display_name.trim() || null,
+                                            }),
                                       }
                                     );
                                     setEditing(null);
-                                    return `Cargo y área de ${nameOf(p)} guardados.`;
+                                    return `Datos de ${nameOf(p)} guardados.`;
                                   })
                                 }
                               >
@@ -470,6 +560,7 @@ export function OrganizationMembers({
                                 setFeedback(null);
                                 setEditing({
                                   id: p.profile_id,
+                                  display_name: p.display_name ?? "",
                                   job_title: p.job_title ?? "",
                                   area: p.area ?? "",
                                 });

@@ -12,6 +12,7 @@ export function LoginForm() {
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
   const [message, setMessage] = useState<Message | null>(null);
   const [loading, setLoading] = useState(false);
   const [invited, setInvited] = useState(false);
@@ -50,7 +51,12 @@ export function LoginForm() {
         router.refresh();
       }
     } else {
-      const { error } = await supabase.auth.signUp({ email, password });
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        // El nombre viaja en los datos de la cuenta; el servidor lo copia al perfil al ingresar.
+        options: { data: { full_name: fullName.trim().replace(/\s+/g, " ") } },
+      });
       if (error) {
         setMessage({ type: "error", text: error.message });
       } else {
@@ -94,6 +100,24 @@ export function LoginForm() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
+        {mode === "register" && (
+          <div>
+            <label htmlFor="full-name" className="block text-sm font-medium text-gray-700">
+              Nombre completo
+            </label>
+            <input
+              id="full-name"
+              type="text"
+              required
+              maxLength={120}
+              autoComplete="name"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder="Nombre y apellido"
+              className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            />
+          </div>
+        )}
         <div>
           <label htmlFor="email" className="block text-sm font-medium text-gray-700">
             Correo electrónico

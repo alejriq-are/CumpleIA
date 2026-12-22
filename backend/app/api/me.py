@@ -2,8 +2,8 @@ import uuid
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
-from sqlalchemy import select
+from pydantic import BaseModel, field_validator
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import CurrentProfile, OrgMembership
@@ -49,6 +49,47 @@ class OrganizationMembershipOut(BaseModel):
 @router.get("", response_model=ProfileOut)
 async def get_me(current_profile: CurrentProfile) -> Profile:
     return current_profile
+
+
+class ProfileUpdate(BaseModel):
+    """Nombre propio. Vacío o `null` lo borra; máximo 120 caracteres."""
+
+    full_name: str | None = None
+
+    @field_validator("full_name", mode="before")
+    @classmethod
+    def _clean(cls, value):
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            raise ValueError("Debe ser texto.")
+        value = " ".join(value.split())
+        if len(value) > 120:
+            raise ValueError("Máximo 120 caracteres.")
+        return value or None
+
+
+@router.patch("", response_model=ProfileOut)
+async def update_me(
+    body: ProfileUpdate,
+    current_profile: CurrentProfile,
+    db: AsyncSession = Depends(get_db),
+) -> ProfileOut:
+    """Cada persona actualiza su propio nombre (el correo y la autoridad no se tocan)."""
+    # Se leen antes de confirmar: tras el commit la sesión pierde el contexto de RLS.
+    out = ProfileOut(
+        id=current_profile.id,
+        email=current_profile.email,
+        full_name=body.full_name,
+        is_superadmin=current_profile.is_superadmin,
+    )
+    await db.execute(
+        update(Profile)
+        .where(Profile.id == current_profile.id)
+        .values(full_name=body.full_name)
+    )
+    await db.commit()
+    return out
 
 
 @router.get("/organizations", response_model=list[OrganizationMembershipOut])
