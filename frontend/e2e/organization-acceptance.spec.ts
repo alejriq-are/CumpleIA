@@ -270,7 +270,7 @@ test("10A facultad ausente, otorgada y revocada explican la decisión sin perder
   page,
 }) => {
   await mount(page);
-  await expect(capabilities(page)).toContainText("No hay una función otorgada");
+  await expect(capabilities(page)).toContainText("No hay una facultad otorgada");
   await enable(page);
   await grant(page);
   await fillDecision(page);
@@ -284,7 +284,7 @@ test("10A facultad ausente, otorgada y revocada explican la decisión sin perder
   await expect(capabilities(page)).toContainText("no habilita confirmación ni activación");
   await page.getByLabel("Acción sobre la facultad", { exact: true }).selectOption("revocar");
   await grant(page);
-  await expect(capabilities(page)).toContainText("La función de esta persona está revocada");
+  await expect(capabilities(page)).toContainText("La facultad de esta persona está revocada");
   await expect(
     page.getByText("Decisión de la organización: Acepta el documento", { exact: true })
   ).toBeVisible();
