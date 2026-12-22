@@ -319,7 +319,7 @@ export function OrganizationMembers({
                   <th scope="col" className="p-2">
                     Rol
                   </th>
-                  <th scope="col" className="p-2">
+                  <th scope="col" className="min-w-[12rem] p-2">
                     Acciones
                   </th>
                 </tr>
@@ -427,7 +427,7 @@ export function OrganizationMembers({
                           </div>
                         )}
                       </td>
-                      <td className="space-y-2 p-2">
+                      <td className="min-w-[12rem] space-y-2 p-2">
                         {detailsEditable &&
                           (editingHere ? (
                             <div className="flex flex-wrap gap-2">
@@ -464,7 +464,8 @@ export function OrganizationMembers({
                           ) : (
                             <button
                               type="button"
-                              className="rounded border px-3 py-1 text-sm"
+                              aria-label={`Editar cargo y área de ${nameOf(p)}`}
+                              className="whitespace-nowrap rounded border px-3 py-1 text-sm"
                               onClick={() => {
                                 setFeedback(null);
                                 setEditing({
@@ -474,16 +475,17 @@ export function OrganizationMembers({
                                 });
                               }}
                             >
-                              Editar cargo y área de {nameOf(p)}
+                              Editar cargo y área
                             </button>
                           ))}
                         {manageable && (
-                          <div className="flex flex-wrap items-center gap-2">
+                          <div className="mt-1 flex flex-wrap items-center gap-2">
                             {confirming === p.profile_id ? (
                               <>
                                 <button
                                   type="button"
-                                  className="rounded border border-red-700 px-3 py-1 text-sm font-medium text-red-800"
+                                  aria-label={`Confirmar: quitar a ${nameOf(p)}`}
+                                  className="whitespace-nowrap rounded border border-red-700 px-3 py-1 text-sm font-medium text-red-800"
                                   disabled={working}
                                   onClick={() =>
                                     void act(p, async (token) => {
@@ -496,7 +498,7 @@ export function OrganizationMembers({
                                     })
                                   }
                                 >
-                                  Confirmar: quitar a {nameOf(p)}
+                                  Confirmar: quitar
                                 </button>
                                 <button
                                   type="button"
@@ -509,14 +511,15 @@ export function OrganizationMembers({
                             ) : (
                               <button
                                 type="button"
-                                className="rounded border px-3 py-1 text-sm"
+                                aria-label={`Quitar a ${nameOf(p)}`}
+                                className="whitespace-nowrap rounded border px-3 py-1 text-sm"
                                 disabled={working}
                                 onClick={() => {
                                   setFeedback(null);
                                   setConfirming(p.profile_id);
                                 }}
                               >
-                                Quitar a {nameOf(p)}
+                                Quitar de la organización
                               </button>
                             )}
                           </div>
