@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, type OrganizationMemberOut } from "@/lib/api/client";
+import { api, type MemberDirectoryOut, type OrganizationMemberOut } from "@/lib/api/client";
 import { sessionToken } from "@/lib/auth/session";
 import { MEMBERS_CHANGED } from "@/lib/organizacion/members-changed";
 import { roleNames } from "@/components/navigation/SessionIdentity";
@@ -35,7 +35,47 @@ export function useOrganizationMembers(organizationId: string, enabled: boolean)
   return members;
 }
 export function memberName(m: OrganizationMemberOut) {
-  return m.full_name || m.email;
+  return (
+    m.full_name ||
+    m.email ||
+    `Persona sin nombre registrado (${roleNames[m.role] ?? "rol no identificado"})`
+  );
+}
+// Personas para mostrar sus nombres. Quien administra usa la lista completa; el resto usa el
+// directorio (nombre, cargo, área y rol; sin correo), para ver nombres y no identificadores.
+// Solo sirve para rotular: los formularios siguen usando useOrganizationMembers.
+export function useMemberLabels(organizationId: string, manager: boolean) {
+  const full = useOrganizationMembers(organizationId, manager);
+  const [directory, setDirectory] = useState<OrganizationMemberOut[] | null>(null);
+  const version = useMembersVersion();
+  useEffect(() => {
+    if (manager) return;
+    let active = true;
+    sessionToken()
+      .then((token) => api.organizations.memberDirectory(token, organizationId))
+      .then(
+        (list: MemberDirectoryOut[]) =>
+          active &&
+          setDirectory(
+            Array.isArray(list)
+              ? list.map((d) => ({
+                  profile_id: d.profile_id,
+                  email: "",
+                  full_name: d.full_name,
+                  role: d.role,
+                  job_title: d.job_title,
+                  area: d.area,
+                  created_at: "",
+                }))
+              : null
+          )
+      )
+      .catch(() => active && setDirectory(null));
+    return () => {
+      active = false;
+    };
+  }, [organizationId, manager, version]);
+  return manager ? full : directory;
 }
 // Nombre (o correo si no hay nombre) si la persona es conocida; si no, solo el identificador,
 // sin inventar nada.

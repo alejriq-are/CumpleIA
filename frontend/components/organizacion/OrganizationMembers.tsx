@@ -296,7 +296,7 @@ export function OrganizationMembers({
           )}
           <div className="overflow-x-auto">
             <table
-              className="w-full min-w-[64rem] border-collapse text-left text-sm"
+              className="w-full min-w-[58rem] border-collapse text-left text-sm"
               data-testid="members-list"
             >
               <caption className="sr-only">
@@ -310,16 +310,16 @@ export function OrganizationMembers({
                   <th scope="col" className="p-2">
                     Correo
                   </th>
-                  <th scope="col" className="min-w-[14rem] p-2">
+                  <th scope="col" className="min-w-[10rem] p-2">
                     Cargo
                   </th>
-                  <th scope="col" className="min-w-[14rem] p-2">
+                  <th scope="col" className="min-w-[10rem] p-2">
                     Área
                   </th>
                   <th scope="col" className="p-2">
                     Rol
                   </th>
-                  <th scope="col" className="min-w-[12rem] p-2">
+                  <th scope="col" className="min-w-[11rem] p-2">
                     Acciones
                   </th>
                 </tr>
@@ -352,7 +352,7 @@ export function OrganizationMembers({
                           <input
                             aria-label={`Cargo de ${nameOf(p)}`}
                             maxLength={120}
-                            className="w-full min-w-[13rem] rounded border bg-white px-2 py-1.5"
+                            className="w-full min-w-[9rem] rounded border bg-white px-2 py-1.5"
                             value={editingHere.job_title}
                             onChange={(e) =>
                               setEditing({ ...editingHere, job_title: e.target.value })
@@ -367,7 +367,7 @@ export function OrganizationMembers({
                           <input
                             aria-label={`Área de ${nameOf(p)}`}
                             maxLength={120}
-                            className="w-full min-w-[13rem] rounded border bg-white px-2 py-1.5"
+                            className="w-full min-w-[9rem] rounded border bg-white px-2 py-1.5"
                             value={editingHere.area}
                             onChange={(e) => setEditing({ ...editingHere, area: e.target.value })}
                           />
@@ -427,7 +427,7 @@ export function OrganizationMembers({
                           </div>
                         )}
                       </td>
-                      <td className="min-w-[12rem] space-y-2 p-2">
+                      <td className="min-w-[11rem] space-y-2 p-2">
                         {detailsEditable &&
                           (editingHere ? (
                             <div className="flex flex-wrap gap-2">

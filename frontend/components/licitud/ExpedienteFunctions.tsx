@@ -25,6 +25,7 @@ import {
   RecipientField,
   personLabel,
   useMembersVersion,
+  useMemberLabels,
   useOrganizationMembers,
 } from "@/components/organizacion/useOrganizationMembers";
 
@@ -87,6 +88,7 @@ export function ExpedienteFunctions({
   manageHref?: string;
 }) {
   const members = useOrganizationMembers(organizationId, canManage);
+  const personNames = useMemberLabels(organizationId, canManage);
   // Las bajas permiten nombrar a quien ya no pertenece; si no se puede consultar, se usa el
   // identificador, como antes.
   const [events, setEvents] = useState<MembershipEventOut[] | null>(null);
@@ -154,10 +156,10 @@ export function ExpedienteFunctions({
     ) : null;
   const registry = history ? registryRows(history) : [];
   const who = (id: string) => {
-    const standing = standingOf(members, events, id);
+    const standing = standingOf(personNames, events, id);
     return standing?.removedEmail
       ? `${standing.removedEmail} · ya no pertenece`
-      : personLabel(members, id);
+      : personLabel(personNames, id);
   };
   const needsCompat = form.action === "grant" && form.decision;
   const ready =
@@ -270,7 +272,7 @@ export function ExpedienteFunctions({
             </thead>
             <tbody>
               {subjects.map((id) => {
-                const standing = standingOf(members, events, id);
+                const standing = standingOf(personNames, events, id);
                 return (
                   <tr key={id} className="border-t align-top">
                     <th scope="row" className="break-words p-2 font-normal">
@@ -524,7 +526,7 @@ export function ExpedienteFunctions({
               {outcomeFor && (
                 <p className="font-semibold" data-testid="functions-outcomes-for">
                   Resultado de {outcomeFor.action === "grant" ? "otorgar" : "revocar"} a{" "}
-                  {personLabel(members, outcomeFor.subject)}:
+                  {personLabel(personNames, outcomeFor.subject)}:
                 </p>
               )}
               <ul data-testid="functions-outcomes">
