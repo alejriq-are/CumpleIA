@@ -129,7 +129,7 @@ async def test_who_can_emit_follows_functions_and_current_role(
     # Sin funciones: puede ver el informe pero no emitirlo.
     report = await fetch(state)
     assert report["can_emit"] is False
-    assert "Revisar o Decidir" in report["emit_blocked_reason"]
+    assert "Revisión o Decisión" in report["emit_blocked_reason"]
     # B (administrador) otorga a A la funcion Revisar.
     async with review.runtime(factory, auth) as db:
         await review_service.designate(

@@ -179,8 +179,8 @@ export function OrganizationAcceptancePanel({
           unknown
             ? "Resultado incierto: no repitas el registro; consulta el historial antes de recargar."
             : cause instanceof ApiError && cause.status === 409
-              ? "Material o revisión de función cambió. Actualiza la consulta; conservamos el formulario."
-              : "Registro rechazado. Revisa permisos, función y referencias; conservamos el formulario."
+              ? "Material o revisión de facultad cambió. Actualiza la consulta; conservamos el formulario."
+              : "Registro rechazado. Revisa permisos, facultad y referencias; conservamos el formulario."
         );
       }
     } finally {
@@ -193,21 +193,21 @@ export function OrganizationAcceptancePanel({
     ? "La consulta o el registro está en curso; espera el resultado."
     : !snapshot
       ? error
-        ? "No se pudo consultar la función; actualiza la aceptación antes de decidir."
-        : "Consulta la función y los antecedentes de esta versión."
+        ? "No se pudo consultar la facultad; actualiza la aceptación antes de decidir."
+        : "Consulta la facultad y los antecedentes de esta versión."
       : readOnly
         ? "El rol o el estado de la evaluación permite solo consulta."
         : uncertain
           ? "Resultado incierto: no repitas el registro; consulta el historial."
           : own?.action === "revocar"
-            ? "La función de esta persona está revocada. Las decisiones históricas siguen consultables."
+            ? "La facultad de esta persona está revocada. Las decisiones históricas siguen consultables."
             : !own
-              ? "No hay una función otorgada a esta persona. Ser propietario o administrador no concede la función de decidir."
+              ? "No hay una facultad otorgada a esta persona. Ser propietario o administrador no concede la facultad de decidir."
               : !fictitious
                 ? "Falta declarar datos ficticios para la aceptación."
                 : !choice || !rationale.trim() || !acta.trim()
                   ? "Selecciona una decisión y completa su fundamento y la referencia del acta ficticia."
-                  : "Registra la decisión sobre esta versión exacta. El servidor valida la función y el material al registrar.";
+                  : "Registra la decisión sobre esta versión exacta. El servidor valida la facultad y el material al registrar.";
   return (
     <section
       aria-label="Aceptación documental por organización"
@@ -319,16 +319,16 @@ export function OrganizationAcceptancePanel({
           {guided && onManageFunctions && (
             <div className="space-y-2">
               <p>
-                Quién puede decidir en nombre de la organización se administra en el Resumen del
-                expediente, junto con las demás funciones. Allí se elige a la persona por correo y
-                se indica la calidad con que decide (Responsable o Encargado).
+                Quién puede decidir en nombre de la organización se administra en Mi organización →
+                Facultades sobre los documentos, junto con las demás facultades. Allí se elige a la
+                persona y se indica la calidad con que decide (Responsable o Encargado).
               </p>
               <button
                 type="button"
                 className={documentNavigationButtonClass}
                 onClick={onManageFunctions}
               >
-                Gestionar funciones de este expediente
+                Gestionar facultades de este expediente
               </button>
             </div>
           )}

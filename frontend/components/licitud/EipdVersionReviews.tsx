@@ -3,12 +3,6 @@ import { notifyJourneyChanged } from "@/lib/licitud/version-journey";
 import { useFictionDeclaration } from "@/components/navigation/FictionDeclaration";
 import { PersonName } from "@/components/organizacion/PersonName";
 import { formatDateTime } from "@/lib/licitud/format-date";
-import {
-  RecipientField,
-  personLabel,
-  useMemberLabels,
-  useOrganizationMembers,
-} from "@/components/organizacion/useOrganizationMembers";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import type { RegisteredVersion, VersionScope } from "@/lib/api/eipd-versions";
@@ -17,6 +11,7 @@ import {
   footerButtonClass as footerButton,
 } from "@/components/navigation/FooterActions";
 import { documentNavigationButtonClass as button, focusDocumentSection } from "./document-focus";
+import { FacultiesLink } from "./FacultiesLink";
 
 type Review = {
   id: string;
@@ -89,14 +84,6 @@ export function EipdVersionReviews({
   adjacentActions?: ReactNode;
 }) {
   const reviewFormId = useId();
-  const history = useRef<HTMLDetailsElement>(null);
-  const administration = useRef<HTMLDetailsElement>(null);
-
-  function openSection(section: HTMLDetailsElement | null) {
-    if (!section) return;
-    section.open = true;
-    section.querySelector("summary")?.focus();
-  }
 
   const [state, setState] = useState<State | null>(null);
   const [busy, setBusy] = useState(false);
@@ -109,15 +96,7 @@ export function EipdVersionReviews({
   const [fictitious, setFictitious, fictionShared] = useFictionDeclaration();
   const [pending, setPending] = useState<Request | null>(null);
   const [missing, setMissing] = useState(false);
-  const [subject, setSubject] = useState("");
-  const members = useOrganizationMembers(version.organization_id, !!state?.may_manage);
-  const personNames = useMemberLabels(version.organization_id, !!state?.may_manage);
-  const [facultyReason, setFacultyReason] = useState("");
-  const [facultyReference, setFacultyReference] = useState("");
-  const [expires, setExpires] = useState("");
-  const [facultyAction, setFacultyAction] = useState<"grant" | "revoke">("grant");
-  const dirty =
-    !!reason.trim() || !!reference.trim() || !!facultyReason.trim() || !!facultyReference.trim();
+  const dirty = !!reason.trim() || !!reference.trim();
   useEffect(() => {
     onLock(busy || !!pending || dirty);
   }, [busy, pending, dirty, onLock]);
@@ -238,33 +217,7 @@ export function EipdVersionReviews({
         <nav aria-label="Secciones de la versión EIPD" className="flex flex-wrap items-start gap-2">
           <details className="rounded border border-blue-300 bg-blue-50 p-2">
             <summary className="cursor-pointer font-semibold">Revisiones y facultades</summary>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {consultButton}
-              <button
-                type="button"
-                className={button}
-                disabled={busy || !!pending}
-                onClick={() => {
-                  if (state) openSection(history.current);
-                  else
-                    void action(async () => {
-                      await read();
-                      requestAnimationFrame(() => openSection(history.current));
-                    }, false);
-                }}
-              >
-                Ver historial de facultades del expediente
-              </button>
-              {state?.may_manage && (
-                <button
-                  type="button"
-                  className={button}
-                  onClick={() => openSection(administration.current)}
-                >
-                  Administrar facultades del expediente
-                </button>
-              )}
-            </div>
+            <div className="mt-2 flex flex-wrap gap-2">{consultButton}</div>
             {!state && (
               <p className="mt-2 text-sm">
                 Consulta las facultades para ver las acciones disponibles para tu sesión.
@@ -417,113 +370,12 @@ export function EipdVersionReviews({
               {state.reviews.length ? "Registrar reconsideración" : "Registrar revisión"}
             </FooterAction>
           </form>
-          <details ref={history}>
-            <summary>Historial de facultades del expediente</summary>
-            {state.authorities.length === 0 && (
-              <p>Todavía no hay actuaciones de facultad registradas.</p>
-            )}
-            <ul>
-              {state.authorities.map((f) => (
-                <li key={f.id} className="my-2 break-words">
-                  {personLabel(personNames, f.subject_id)}:{" "}
-                  {f.action === "grant" ? "Otorgamiento" : "Revocación"} ({f.sequence}). {f.reason}.
-                  Referencia: {f.reference}. Por:{" "}
-                  <PersonName organizationId={version.organization_id} id={f.created_by} />. Fecha:{" "}
-                  {formatDateTime(f.created_at)}. Vencimiento: {f.expires_at ?? "Sin vencimiento"}.
-                </li>
-              ))}
-            </ul>
-          </details>
           {state.may_manage && (
-            <details ref={administration}>
-              <summary>Administrar facultad de revisión del expediente</summary>
-              <p>
-                La facultad permite revisar y no autoriza decisiones de la organización. No puedes
-                otorgártela.
-              </p>
-              <form
-                className="space-y-2"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void action(async () => {
-                    const s = await scope();
-                    const previous = state.authorities
-                      .filter((f) => f.subject_id === subject.trim())
-                      .at(-1);
-                    await apiFetch(path(s) + "/review-authorities", {
-                      ...s,
-                      method: "POST",
-                      body: {
-                        subject_id: subject.trim(),
-                        action: facultyAction,
-                        expected_sequence: previous?.sequence ?? 0,
-                        reason: facultyReason.trim(),
-                        reference: facultyReference.trim(),
-                        expires_at:
-                          facultyAction === "grant" && expires
-                            ? new Date(expires).toISOString()
-                            : null,
-                      },
-                    });
-                    setFacultyReason("");
-                    setFacultyReference("");
-                    setMessage("Actuación de facultad registrada.");
-                    await read();
-                  });
-                }}
-              >
-                <fieldset disabled={busy || !!pending} className="min-w-0 space-y-2">
-                  <RecipientField members={members} value={subject} onChange={setSubject} />
-                  <label className="block">
-                    Actuación
-                    <select
-                      value={facultyAction}
-                      onChange={(e) => setFacultyAction(e.target.value as "grant" | "revoke")}
-                    >
-                      <option value="grant">Otorgar</option>
-                      <option value="revoke">Revocar</option>
-                    </select>
-                  </label>
-                  <label className="block">
-                    Motivo de la facultad
-                    <textarea
-                      required
-                      maxLength={4000}
-                      className="block w-full rounded border p-2"
-                      value={facultyReason}
-                      onChange={(e) => setFacultyReason(e.target.value)}
-                    />
-                  </label>
-                  <label className="block">
-                    Referencia de respaldo de la facultad
-                    <input
-                      required
-                      maxLength={1000}
-                      className="block w-full rounded border p-2"
-                      value={facultyReference}
-                      onChange={(e) => setFacultyReference(e.target.value)}
-                    />
-                  </label>
-                  <label className="block">
-                    Vencimiento opcional (hora local)
-                    <input
-                      type="datetime-local"
-                      disabled={facultyAction === "revoke"}
-                      value={expires}
-                      onChange={(e) => setExpires(e.target.value)}
-                    />
-                  </label>
-                  <button
-                    className={button}
-                    disabled={
-                      busy || !!pending || !facultyReason.trim() || !facultyReference.trim()
-                    }
-                  >
-                    Registrar actuación de facultad
-                  </button>
-                </fieldset>
-              </form>
-            </details>
+            <FacultiesLink
+              organizationId={version.organization_id}
+              treatmentId={version.treatment_id}
+              assessmentId={version.assessment_id}
+            />
           )}
         </>
       )}
@@ -536,12 +388,9 @@ export function EipdVersionReviews({
             setReason("");
             setReference("");
             setFictitious(false);
-            setFacultyReason("");
-            setFacultyReference("");
-            setExpires("");
           }}
         >
-          Descartar campos de revisión y facultad sin registrar
+          Descartar campos de revisión sin registrar
         </button>
       )}
       {pending && (

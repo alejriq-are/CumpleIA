@@ -221,7 +221,7 @@ async def _can_emit(db, org, aid, actor):
     if membership is None or membership.role not in EMIT_ROLES:
         return (
             False,
-            "Tu rol actual no permite ejercer las funciones Revisar o Decidir.",
+            "Tu rol actual no permite ejercer las facultades de Revisión o Decisión.",
         )
     rows = await member_functions.member_functions(db, org)
     if any(
@@ -233,7 +233,7 @@ async def _can_emit(db, org, aid, actor):
         return True, None
     return (
         False,
-        "Para emitir el informe necesitas la función Revisar o Decidir vigente en este expediente.",
+        "Para emitir el informe necesitas una facultad de Revisión o Decisión vigente en este expediente.",
     )
 
 

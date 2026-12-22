@@ -846,7 +846,16 @@ export function AssessmentFlow({
         onOpenAssessmentSection={setSection}
         onManageFunctions={
           navigation && canManageFunctions && !readOnly
-            ? () => navigation.go({ ...navigation.location, tab: "resumen" })
+            ? () => {
+                window.location.hash = encodeWork({
+                  module: "organizacion",
+                  section: "facultades",
+                  organizationId,
+                  treatmentId,
+                  assessmentId,
+                  step: 0,
+                });
+              }
             : undefined
         }
         onPreparationState={preparationState}
