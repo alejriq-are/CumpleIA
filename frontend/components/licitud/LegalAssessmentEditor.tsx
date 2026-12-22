@@ -14,7 +14,7 @@ import { SaveFeedback } from "./SaveFeedback";
 import { sessionToken } from "./LicitudWorkspace";
 import { useClearWhenHidden } from "@/components/navigation/useClearWhenHidden";
 import { liaFields } from "@/lib/licitud/lia-fields";
-import { minorsNotice } from "@/lib/licitud/minors";
+import { minorsNotice, ratIncludesMinors } from "@/lib/licitud/minors";
 import {
   ConsentForm,
   LiaForm,
@@ -361,6 +361,7 @@ export function LegalAssessmentEditor({
             <ConsentForm
               value={consent ?? { schema_version: 1 }}
               disabled={disabled}
+              includesMinors={ratIncludesMinors(row.rat_context_snapshot)}
               onChange={(v) => {
                 setConsent(v);
                 setMessage("");
@@ -481,6 +482,8 @@ export function LegalAssessmentEditor({
                             finalidad_distinta: "La finalidad difiere del alcance de la evaluación",
                             medida_incompleta: "Completa la medida y el impacto que mitiga",
                             decision_revision: "La conclusión requiere revisión",
+                            conclusion_incoherente:
+                              "La conclusión «se cumplen» no es coherente con las respuestas: revisa las preguntas omitidas, pendientes o desfavorables",
                             pregunta_omitida: "Falta responder",
                             respuesta_pendiente: "Pendiente de analizar",
                             respuesta_desfavorable: "Respuesta que requiere revisión",

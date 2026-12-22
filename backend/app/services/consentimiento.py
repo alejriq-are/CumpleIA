@@ -17,6 +17,8 @@ ConsentIssueCode = Literal[
     "respuesta_no_aplicable",
     "aplicabilidad_sin_resolver",
     "tipo_evidencia_vacio",
+    "decision_revision",
+    "conclusion_incoherente",
 ]
 
 # El orden del Literal es el orden documental de §17.9.
@@ -136,6 +138,26 @@ def evaluate_consent_assessment_v1(
                     "incompleto",
                 )
             )
+
+    # Conclusión declarada: obligatoria; solo "cumple_condiciones" la deja sin observación y debe
+    # ser coherente con las respuestas (sin preguntas omitidas, pendientes ni desfavorables).
+    decision = validated.conclusion.decision
+    if decision is None:
+        issues.append(
+            ConsentIssueV1("conclusion.decision", "campo_obligatorio", "incompleto")
+        )
+    elif decision != "cumple_condiciones":
+        issues.append(
+            ConsentIssueV1(
+                "conclusion.decision", "decision_revision", "requiere_revision"
+            )
+        )
+    elif issues and not any(issue.category == "incompleto" for issue in issues):
+        issues.append(
+            ConsentIssueV1(
+                "conclusion.decision", "conclusion_incoherente", "requiere_revision"
+            )
+        )
 
     result: ConsentReadiness = "completo"
     if any(issue.category == "incompleto" for issue in issues):
