@@ -273,6 +273,9 @@ class OrganizationMemberOut(BaseModel):
     created_at: datetime
     job_title: str | None = None
     area: str | None = None
+    # Nombre que la organización dio a la persona (si lo hay). `full_name` ya es el efectivo:
+    # este nombre o, si falta, el del perfil.
+    display_name: str | None = None
 
 
 class MemberDirectoryOut(BaseModel):
@@ -289,11 +292,12 @@ def _member_out(r) -> OrganizationMemberOut:
     return OrganizationMemberOut(
         profile_id=r.profile_id,
         email=r.email,
-        full_name=r.full_name,
+        full_name=r.display_name or r.full_name,
         role=r.role,
         created_at=r.created_at,
         job_title=r.job_title,
         area=r.area,
+        display_name=r.display_name,
     )
 
 
@@ -311,6 +315,7 @@ async def members_directory(
         select(
             Membership.profile_id,
             Profile.full_name,
+            Membership.display_name,
             Membership.role,
             Membership.job_title,
             Membership.area,
@@ -322,7 +327,7 @@ async def members_directory(
     return [
         MemberDirectoryOut(
             profile_id=r.profile_id,
-            full_name=r.full_name,
+            full_name=r.display_name or r.full_name,
             role=r.role,
             job_title=r.job_title,
             area=r.area,
@@ -354,6 +359,7 @@ async def list_members(
             Membership.created_at,
             Membership.job_title,
             Membership.area,
+            Membership.display_name,
         )
         .join(Profile, Profile.id == Membership.profile_id)
         .where(Membership.organization_id == x_organization_id)
@@ -516,21 +522,23 @@ async def change_member_role(
     return OrganizationMemberOut(
         profile_id=profile_id,
         email=email,
-        full_name=full_name,
+        full_name=target.display_name or full_name,
         role=body.role,
         created_at=member_created_at,
         job_title=target.job_title,
         area=target.area,
+        display_name=target.display_name,
     )
 
 
 class MemberDetailsUpdate(BaseModel):
-    """Cargo y área. Un campo omitido no se toca; `null` o vacío lo borra."""
+    """Cargo, área y nombre para mostrar. Un campo omitido no se toca; `null` o vacío lo borra."""
 
     job_title: str | None = None
     area: str | None = None
+    display_name: str | None = None
 
-    @field_validator("job_title", "area", mode="before")
+    @field_validator("job_title", "area", "display_name", mode="before")
     @classmethod
     def _clean(cls, value):
         if value is None:
@@ -551,7 +559,7 @@ async def change_member_details(
     current_profile: Profile = Depends(require_permission(Permission.manage_members)),
     db: AsyncSession = Depends(get_db),
 ) -> OrganizationMemberOut:
-    """Edita cargo y área de una persona. Solo quien administra personas.
+    """Edita cargo, área y nombre para mostrar de una persona. Solo quien administra personas.
 
     El Propietario edita a cualquiera, incluido él mismo. El Administrador edita sus propios
     datos y los de Editores y Lectores, nunca los de otro Administrador ni del Propietario.
@@ -589,7 +597,7 @@ async def change_member_details(
     profile = await db.get(Profile, profile_id)
     email, full_name = profile.email, profile.full_name
     role, member_created_at = target.role, target.created_at
-    job_title, area = target.job_title, target.area
+    job_title, area, display_name = target.job_title, target.area, target.display_name
     values = {k: getattr(body, k) for k in body.model_fields_set}
     if values:
         await db.execute(
@@ -598,14 +606,16 @@ async def change_member_details(
         await db.commit()
         job_title = values.get("job_title", job_title)
         area = values.get("area", area)
+        display_name = values.get("display_name", display_name)
     return OrganizationMemberOut(
         profile_id=profile_id,
         email=email,
-        full_name=full_name,
+        full_name=display_name or full_name,
         role=role,
         created_at=member_created_at,
         job_title=job_title,
         area=area,
+        display_name=display_name,
     )
 
 
