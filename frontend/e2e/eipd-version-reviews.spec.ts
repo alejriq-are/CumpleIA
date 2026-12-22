@@ -99,7 +99,7 @@ async function setup(page: Page, mode = "ok") {
     { org, tid, aid, vid, faculty, actor, mode }
   );
   await page.addScriptTag({ content: bundle });
-  await page.getByRole("button", { name: "Ver revisiones y facultades" }).click();
+  await page.getByRole("button", { name: "Actualizar revisiones y facultades" }).click();
 }
 async function fill(page: Page) {
   await page.getByLabel("Fundamento de la revisión").fill("[FICTICIA] Se requieren antecedentes");
@@ -169,7 +169,7 @@ test("conflict preserves fields and requires a fresh history consultation", asyn
   await expect(
     page.getByRole("button", { name: "Registrar revisión", exact: true })
   ).toBeDisabled();
-  await page.getByRole("button", { name: "Ver revisiones y facultades" }).click();
+  await page.getByRole("button", { name: "Actualizar revisiones y facultades" }).click();
   await expect(page.getByRole("alert")).toContainText("Historial actualizado");
   await expect(page.getByRole("alert")).toBeFocused();
   await expect(page.getByLabel("Fundamento de la revisión")).toHaveValue(
@@ -287,7 +287,7 @@ for (const width of [1280, 320]) {
       for (const p of [pageA, pageB]) {
         await p.goto("http://localhost:3000/fixture");
         await p.addScriptTag({ content: bundle });
-        await p.getByRole("button", { name: "Ver revisiones y facultades" }).click();
+        await p.getByRole("button", { name: "Actualizar revisiones y facultades" }).click();
         await expect(p.getByText("Revisión previa consultada:", { exact: false })).toContainText(
           "10"
         );
@@ -312,7 +312,7 @@ for (const width of [1280, 320]) {
       const rect = await alert.boundingBox();
       expect(rect!.y).toBeGreaterThanOrEqual(0);
       expect(rect!.y + rect!.height).toBeLessThanOrEqual(900);
-      expect(reads.get(pageB)).toBe(1);
+      expect(reads.get(pageB)).toBe(2);
       expect(posts).toHaveLength(2);
       expect(posts[0].expected_previous_id).toBe(posts[1].expected_previous_id);
       expect(reviews).toHaveLength(11);
@@ -320,7 +320,7 @@ for (const width of [1280, 320]) {
         path: `/tmp/cumpleia-review-conflict-${width}.png`,
         fullPage: false,
       });
-      await pageB.getByRole("button", { name: "Ver revisiones y facultades" }).click();
+      await pageB.getByRole("button", { name: "Actualizar revisiones y facultades" }).click();
       await expect(alert).toContainText("Historial actualizado");
       await expect(pageB.getByText("Revisión previa consultada:", { exact: false })).toContainText(
         "11"
@@ -331,7 +331,8 @@ for (const width of [1280, 320]) {
       await expect(
         pageB.getByRole("button", { name: "Registrar reconsideración", exact: true })
       ).toBeEnabled();
-      expect(reads.get(pageB)).toBe(2);
+      // Una lectura automática al abrir, la del botón al actualizar y la de tras el conflicto.
+      expect(reads.get(pageB)).toBe(3);
       expect(posts).toHaveLength(2);
       expect(reviews).toHaveLength(11);
       await pageA.close();

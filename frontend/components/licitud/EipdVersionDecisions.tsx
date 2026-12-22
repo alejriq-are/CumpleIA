@@ -171,6 +171,19 @@ export function EipdVersionDecisions({
       setBusy(false);
     }
   }
+  // El historial y las facultades se consultan solos al abrir la versión; el botón solo actualiza.
+  useEffect(() => {
+    void action(async () => {
+      try {
+        await read();
+      } catch (error) {
+        setState(null);
+        throw error;
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version.id]);
+
   async function accepted(value: Decision, body: Request) {
     if (
       !matchesVersion(value) ||
@@ -262,7 +275,7 @@ export function EipdVersionDecisions({
           })
         }
       >
-        Consultar decisiones y facultades
+        Actualizar decisiones y facultades
       </button>
       {error && (
         <p

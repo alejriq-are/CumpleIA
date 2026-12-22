@@ -286,8 +286,10 @@ test("revisión favorable conserva requisitos y observación ante conflicto y re
   await expect(page.getByText("Borrador guardado de prueba")).toBeVisible();
   await page.getByRole("button", { name: "Consultar versión de Base y fundamento 1" }).click();
   const read = page.getByRole("button", {
-    name: "Ver revisiones y facultades de Base y fundamento",
+    name: "Actualizar revisiones y facultades",
   });
+  // La revisión se consulta sola al abrir la versión: no hace falta pulsar nada para verla.
+  await expect(page.getByRole("region", { name: "Requisitos que no aplican" })).toBeVisible();
   await read.click();
   await expect(page.getByRole("region", { name: "Requisitos que no aplican" })).toBeVisible();
   await expect(
@@ -361,9 +363,7 @@ test("revisión favorable incompleta explica por qué no se envía y no escribe"
   await setup(page, "review");
   await page.getByRole("button", { name: "Consultar versiones de Base y fundamento" }).click();
   await page.getByRole("button", { name: "Consultar versión de Base y fundamento 1" }).click();
-  await page
-    .getByRole("button", { name: "Ver revisiones y facultades de Base y fundamento" })
-    .click();
+  await page.getByRole("button", { name: "Actualizar revisiones y facultades" }).click();
   await page.getByLabel("Resultado de la revisión").selectOption("favorable");
   await page.getByLabel("Fundamento de la revisión").fill("[FICTICIA] Revisión de ensayo");
   await page.getByLabel("Referencia de respaldo de la revisión").fill("REVISION-001");
@@ -391,9 +391,7 @@ test("requisitos que comparten criterio se distinguen por su pregunta", async ({
   await setup(page, "review", false, true);
   await page.getByRole("button", { name: "Consultar versiones de Base y fundamento" }).click();
   await page.getByRole("button", { name: "Consultar versión de Base y fundamento 1" }).click();
-  await page
-    .getByRole("button", { name: "Ver revisiones y facultades de Base y fundamento" })
-    .click();
+  await page.getByRole("button", { name: "Actualizar revisiones y facultades" }).click();
   const resolve = page.getByRole("group", {
     name: "Requisitos que puedes resolver en esta revisión",
   });
@@ -440,7 +438,7 @@ test("consulta decisiones de Base y fundamento en la versión exacta", async ({ 
   await journey.getByRole("button", { name: /3\. Decisión/ }).click();
   await expect(page.locator("#version-decision")).toBeFocused();
   await page.getByText("Decisión de la organización", { exact: true }).click();
-  await page.getByRole("button", { name: "Consultar decisiones y facultades" }).click();
+  await page.getByRole("button", { name: "Actualizar decisiones y facultades" }).click();
   await expect(
     page.getByText("La última revisión de esta versión debe ser Favorable", { exact: false })
   ).toBeVisible();

@@ -187,7 +187,7 @@ export function EipdVersionReviews({
         setPending(null);
         setState((current) => (current ? { ...current, refreshRequired: true } : current));
         throw new Error(
-          `${e.message}. No se registró una nueva reconsideración. Tus campos se conservan: pulsa Ver revisiones y facultades antes de reintentar.`
+          `${e.message}. No se registró una nueva reconsideración. Tus campos se conservan: pulsa Actualizar revisiones y facultades antes de reintentar.`
         );
       }
       if (e instanceof ApiError && [403, 404, 422].includes(e.status)) {
@@ -197,6 +197,14 @@ export function EipdVersionReviews({
       throw e;
     }
   }
+  // El historial y las facultades se consultan solos al abrir la versión; el botón solo actualiza.
+  useEffect(() => {
+    void action(async () => {
+      await read();
+    }, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version.id]);
+
   const consultButton = (
     <button
       type="button"
@@ -208,7 +216,7 @@ export function EipdVersionReviews({
         }, false)
       }
     >
-      Ver revisiones y facultades
+      Actualizar revisiones y facultades
     </button>
   );
   return (
