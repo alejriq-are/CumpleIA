@@ -442,12 +442,15 @@ test("consulta abre versiones recientes primero sin formulario de registro", asy
   await expect(
     page.getByRole("article", { name: "Versión EIPD 2 consultada", exact: true })
   ).toBeVisible();
-  await expect(page.getByText("Orden para aceptar esta versión.", { exact: true })).toBeVisible();
+  // Registro: resumen y el documento completo a un clic.
+  await expect(page.getByRole("region", { name: "Resumen de la versión EIPD" })).toBeVisible();
   const content = page.getByText("Contenido EIPD conservado para esta versión", { exact: true });
-  await expect(content.locator("..")).not.toHaveAttribute("open", "");
-  const reviewMenu = page.locator("summary").getByText("Revisiones y facultades", { exact: true });
-  await reviewMenu.focus();
-  await page.keyboard.press("Enter");
+  await expect(content).toBeHidden();
+  await page.getByText("Ver documento completo de esta versión", { exact: true }).click();
+  await expect(content).toBeVisible();
+  // Revisión: la orden para aceptar y las acciones, sin menú intermedio.
+  await page.getByRole("tab", { name: /2\. Revisión/ }).click();
+  await expect(page.getByText("Orden para aceptar esta versión.", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Actualizar revisiones y facultades", exact: true })
   ).toBeVisible();
@@ -458,21 +461,18 @@ test("consulta abre versiones recientes primero sin formulario de registro", asy
   await expect(
     page.getByRole("button", { name: "Ver historial de facultades del expediente", exact: true })
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Contenido conservado", exact: true }).click();
-  await expect(content).toBeFocused();
-  await expect(content.locator("..")).toHaveAttribute("open", "");
-  await page.getByRole("button", { name: "Contexto y antecedentes", exact: true }).click();
-  await expect(
-    page.getByText("Contexto y antecedentes conservados con la versión", { exact: true })
-  ).toBeFocused();
   await page
     .getByRole("button", { name: "Actualizar revisiones y facultades", exact: true })
     .click();
   await page.getByLabel("Fundamento de la revisión").fill("[FICTICIA] Nota pendiente");
   await expect(page.getByRole("button", { name: "Actualizar lista de versiones" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Volver a versiones EIPD" })).toBeDisabled();
+  await page.getByRole("tab", { name: /1\. Registro/ }).click();
   await page.getByRole("button", { name: "Ir a Revisiones y facultades" }).click();
-  await expect(reviewMenu).toBeFocused();
+  await expect(page.getByRole("tab", { name: /2\. Revisión/ })).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
   await expect(page.getByLabel("Fundamento de la revisión")).toHaveValue(
     "[FICTICIA] Nota pendiente"
   );
@@ -482,7 +482,7 @@ test("consulta abre versiones recientes primero sin formulario de registro", asy
     page.getByRole("button", { name: "Consultar versión EIPD 2", exact: true })
   ).toBeVisible();
   await page.getByRole("button", { name: "Consultar versión EIPD 1", exact: true }).click();
-  await reviewMenu.click();
+  await page.getByRole("tab", { name: /2\. Revisión/ }).click();
   await page
     .getByRole("button", { name: "Actualizar revisiones y facultades", exact: true })
     .click();
@@ -498,17 +498,20 @@ test("el recorrido de la versión muestra el estado de cada paso y lleva al bloq
   await page.getByRole("button", { name: "Actualizar lista de versiones" }).click();
   await page.getByRole("button", { name: "Consultar versión EIPD 2", exact: true }).click();
   const journey = page.getByTestId("version-journey");
-  await expect(journey.getByRole("listitem")).toHaveCount(4);
-  await expect(journey.getByRole("listitem").nth(0)).toContainText("1. Registro");
+  await expect(journey.locator("li")).toHaveCount(4);
+  await expect(journey.locator("li").nth(0)).toContainText("1. Registro");
   // Sin revisión: falta; la decisión espera a la revisión; la confirmación no está disponible.
-  await expect(journey.getByRole("listitem").nth(1)).toContainText("2. Revisión");
-  await expect(journey.getByRole("listitem").nth(1)).toContainText("Falta");
-  await expect(journey.getByRole("listitem").nth(2)).toContainText("Después de la revisión");
-  await expect(journey.getByRole("listitem").nth(3)).toContainText("Próximamente");
-  await journey.getByRole("button", { name: /2\. Revisión/ }).click();
-  await expect(page.locator("#version-revision")).toBeFocused();
-  await journey.getByRole("button", { name: /3\. Decisión/ }).click();
-  await expect(page.locator("#version-decision")).toBeFocused();
+  await expect(journey.locator("li").nth(1)).toContainText("2. Revisión");
+  await expect(journey.locator("li").nth(1)).toContainText("Falta");
+  await expect(journey.locator("li").nth(2)).toContainText("Después de la revisión");
+  await expect(journey.locator("li").nth(3)).toContainText("Próximamente");
+  await expect(journey.getByRole("tab")).toHaveCount(3);
+  await journey.getByRole("tab", { name: /2\. Revisión/ }).click();
+  await expect(page.locator("#version-revision")).toBeVisible();
+  await expect(page.locator("#version-decision")).toBeHidden();
+  await journey.getByRole("tab", { name: /3\. Decisión/ }).click();
+  await expect(page.locator("#version-decision")).toBeVisible();
+  await expect(page.locator("#version-revision")).toBeHidden();
   // Con una revisión favorable y sin decisión, el paso siguiente es la decisión.
   await page.evaluate(() => {
     const w = window as any;
@@ -528,8 +531,8 @@ test("el recorrido de la versión muestra el estado de cada paso y lleva al bloq
   });
   await page.getByRole("button", { name: "Volver a versiones EIPD" }).click();
   await page.getByRole("button", { name: "Consultar versión EIPD 2", exact: true }).click();
-  await expect(journey.getByRole("listitem").nth(1)).toContainText("Favorable");
-  await expect(journey.getByRole("listitem").nth(2)).toContainText("Falta");
+  await expect(journey.locator("li").nth(1)).toContainText("Favorable");
+  await expect(journey.locator("li").nth(2)).toContainText("Falta");
   expect(await page.evaluate(() => (window as any).posts.length)).toBe(0);
 });
 
@@ -542,7 +545,7 @@ for (const mode of ["decision-conflict", "decision-missing"]) {
     await seedVersions(page);
     await page.getByRole("button", { name: "Actualizar lista de versiones" }).click();
     await page.getByRole("button", { name: "Consultar versión EIPD 1", exact: true }).click();
-    await page.getByRole("button", { name: "Decisión de la organización", exact: true }).click();
+    await page.getByRole("tab", { name: /3\. Decisión/ }).click();
     const read = page.getByRole("button", {
       name: "Actualizar decisiones y facultades",
       exact: true,
@@ -554,10 +557,7 @@ for (const mode of ["decision-conflict", "decision-missing"]) {
     await expect(page.getByLabel("Resultado de la decisión")).toHaveCount(0);
     await page.getByRole("button", { name: "Volver a versiones EIPD" }).click();
     await page.getByRole("button", { name: "Consultar versión EIPD 2", exact: true }).click();
-    await page.getByRole("button", { name: "Decisión de la organización", exact: true }).click();
-    await expect(
-      page.locator("summary").filter({ hasText: /^Decisión de la organización$/ })
-    ).toBeFocused();
+    await page.getByRole("tab", { name: /3\. Decisión/ }).click();
     await read.click();
     await expect(page.getByRole("option", { name: "Acepta", exact: true })).toHaveAttribute(
       "disabled",
