@@ -27,6 +27,7 @@ def complete_payload():
     return {
         "given_by": "titular",
         "grant_method": "electronico",
+        "conclusion": {"decision": "cumple_condiciones"},
         "answers": [{"question_id": q, "answer": "si"} for q in ids]
         + [{"question_id": "contexto_contrato_servicio", "answer": "no"}],
     }
@@ -200,5 +201,34 @@ def test_duplicados_y_modelo_mutado_se_rechazan(complete_payload):
     with pytest.raises(ValidationError):
         evaluate_consent_assessment_v1(model)
     complete_payload["answers"].append(complete_payload["answers"][0])
+    with pytest.raises(ValidationError):
+        evaluate_consent_assessment_v1(complete_payload)
+
+
+def test_conclusion_obligatoria(complete_payload):
+    complete_payload["conclusion"] = {}
+    result = evaluate_consent_assessment_v1(complete_payload)
+    assert result.result == "incompleto"
+    assert result.issues[-1].field == "conclusion.decision"
+    assert result.issues[-1].code == "campo_obligatorio"
+
+
+@pytest.mark.parametrize("decision", ["no_cumple_condiciones", "requiere_revision"])
+def test_conclusion_no_favorable_requiere_revision(complete_payload, decision):
+    complete_payload["conclusion"] = {"decision": decision}
+    result = evaluate_consent_assessment_v1(complete_payload)
+    assert result.result == "requiere_revision"
+    assert result.issues[-1].code == "decision_revision"
+
+
+def test_conclusion_cumple_incoherente_con_respuesta_desfavorable(complete_payload):
+    complete_payload["answers"][0]["answer"] = "no"
+    result = evaluate_consent_assessment_v1(complete_payload)
+    assert result.result == "requiere_revision"
+    assert result.issues[-1].code == "conclusion_incoherente"
+
+
+def test_conclusion_invalida_se_rechaza(complete_payload):
+    complete_payload["conclusion"] = {"decision": "tal_vez"}
     with pytest.raises(ValidationError):
         evaluate_consent_assessment_v1(complete_payload)

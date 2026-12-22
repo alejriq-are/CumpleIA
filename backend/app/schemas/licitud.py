@@ -99,6 +99,16 @@ class ConsentEvidenceV1(BaseModel):
     notes: str | None = None
 
 
+class ConsentConclusionV1(BaseModel):
+    """Conclusión declarada sobre las condiciones del consentimiento (libre, informado, etc.)."""
+
+    decision: (
+        Literal["cumple_condiciones", "no_cumple_condiciones", "requiere_revision"]
+        | None
+    ) = None
+    summary: str | None = None
+
+
 class ConsentAssessmentV1(BaseModel):
     """Contrato físico v1; admite borradores sin checklist completo."""
 
@@ -112,6 +122,7 @@ class ConsentAssessmentV1(BaseModel):
     ) = None
     answers: list[ConsentAnswerV1] = Field(default_factory=list)
     evidence: list[ConsentEvidenceV1] = Field(default_factory=list)
+    conclusion: ConsentConclusionV1 = Field(default_factory=ConsentConclusionV1)
     notes: str | None = None
 
     @model_validator(mode="after")

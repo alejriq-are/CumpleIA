@@ -291,16 +291,26 @@ export function ConsentForm({
   value,
   onChange,
   disabled,
+  includesMinors = false,
 }: {
   value: LegalDocument;
   onChange: (value: LegalDocument) => void;
   disabled: boolean;
+  includesMinors?: boolean;
 }) {
   const stored = (Array.isArray(value.answers) ? value.answers : []) as LegalDocument[];
   const contractContext = stored.find(
     (answer) => answer.question_id === "contexto_contrato_servicio"
   )?.answer;
   const evidence = (Array.isArray(value.evidence) ? value.evidence : []) as LegalDocument[];
+  const conclusion = object(value.conclusion);
+  function updateConclusion(key: string, item: unknown) {
+    onChange({
+      ...value,
+      schema_version: 1,
+      conclusion: { ...conclusion, [key]: item },
+    });
+  }
   function update(key: string, item: unknown) {
     onChange({ ...value, schema_version: 1, [key]: item });
   }
@@ -408,6 +418,36 @@ export function ConsentForm({
       >
         Agregar referencia de evidencia
       </button>
+      <fieldset className="space-y-2 rounded border p-3">
+        <legend className="font-semibold">Conclusión sobre el consentimiento</legend>
+        <p>
+          Declara si, a tu juicio, el consentimiento cumple las condiciones (libre, informado,
+          específico, previo, inequívoco y revocable). Es una conclusión tuya: no acredita por sí
+          sola un consentimiento válido.
+        </p>
+        {includesMinors && (
+          <p role="note" className="rounded border border-blue-200 bg-blue-50 p-3 text-sm">
+            El alcance incluye niños, niñas o adolescentes. Las condiciones propias de menores
+            (quién otorga el consentimiento, interés superior, autonomía progresiva y autorización,
+            art. 16 quáter) se documentan en Infancia y adolescencia.
+          </p>
+        )}
+        <Select
+          label="Conclusión propuesta"
+          value={conclusion.decision}
+          options={[
+            ["cumple_condiciones", "Se cumplen las condiciones"],
+            ["no_cumple_condiciones", "No se cumplen las condiciones"],
+            ["requiere_revision", "Requiere revisión"],
+          ]}
+          onChange={(v) => updateConclusion("decision", v || null)}
+        />
+        <Text
+          label="Resumen de la conclusión"
+          value={conclusion.summary}
+          onChange={(v) => updateConclusion("summary", v || null)}
+        />
+      </fieldset>
       <Text
         label="Notas del consentimiento"
         value={value.notes}

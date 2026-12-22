@@ -1137,6 +1137,11 @@ test("formularios v1 conservan respuestas estructuradas, medidas y referencias a
   await page
     .getByLabel("¿El consentimiento es libre? — Fundamento", { exact: true })
     .fill("[FICTICIA] Pendiente revisión");
+  await expect(page.getByLabel("Conclusión propuesta", { exact: true })).toHaveValue("");
+  await page.getByLabel("Conclusión propuesta", { exact: true }).selectOption("requiere_revision");
+  await page
+    .getByLabel("Resumen de la conclusión", { exact: true })
+    .fill("[FICTICIA] Falta confirmar la revocación");
   await page.getByRole("button", { name: "Agregar referencia de evidencia", exact: true }).click();
   await page.getByLabel("Tipo de evidencia 1", { exact: true }).fill("[FICTICIA] Registro");
   await page.getByLabel("Fecha de obtención 1", { exact: true }).fill("2026-10-31");
@@ -1144,6 +1149,10 @@ test("formularios v1 conservan respuestas estructuradas, medidas y referencias a
   await expect(page.getByRole("status")).toContainText("Borrador guardado");
   const row = await page.evaluate(() => (window as any).demo.rows[0]);
   expect(row.consent_assessment.evidence[0].obtained_on).toBe("2026-10-31");
+  expect(row.consent_assessment.conclusion).toEqual({
+    decision: "requiere_revision",
+    summary: "[FICTICIA] Falta confirmar la revocación",
+  });
   expect(row.lia_assessment.necessity.contributes_to_purpose).toEqual({
     answer: "si",
     comment: "[FICTICIA] Relación documentada",
@@ -1154,6 +1163,9 @@ test("formularios v1 conservan respuestas estructuradas, medidas y referencias a
   await expect(
     page.getByLabel("¿El consentimiento es libre? — Fundamento", { exact: true })
   ).toHaveValue("[FICTICIA] Pendiente revisión");
+  await expect(page.getByLabel("Conclusión propuesta", { exact: true })).toHaveValue(
+    "requiere_revision"
+  );
   await page.getByLabel("Base de licitud propuesta").selectOption("interes_legitimo_art13d");
   await expect(page.getByLabel("Conclusión propuesta", { exact: true })).toHaveValue(
     "requiere_revision"

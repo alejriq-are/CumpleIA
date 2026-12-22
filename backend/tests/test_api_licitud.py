@@ -45,6 +45,7 @@ def complete_payload():
     return {
         "given_by": "titular",
         "grant_method": "electronico",
+        "conclusion": {"decision": "cumple_condiciones"},
         "answers": [{"question_id": q, "answer": "si"} for q in ids]
         + [{"question_id": "contexto_contrato_servicio", "answer": "no"}],
     }

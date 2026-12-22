@@ -486,6 +486,7 @@ async def test_saved_form_diagnostics_evaluate_both_exact_saved_documents(
         "schema_version": 1,
         "given_by": "titular",
         "grant_method": "electronico",
+        "conclusion": {"decision": "cumple_condiciones"},
         "answers": [
             {
                 "question_id": "consentimiento_libre",

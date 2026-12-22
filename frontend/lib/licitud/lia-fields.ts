@@ -168,7 +168,7 @@ export const liaGroups: { key: string; label: string; fields: LegalField[] }[] =
       {
         key: "decision",
         label: "Conclusión propuesta",
-        kind: "puede_basarse:Puede basarse|no_puede_basarse:No puede basarse|requiere_revision:Requiere revisión",
+        kind: "puede_basarse:Se cumplen las condiciones|no_puede_basarse:No se cumplen las condiciones|requiere_revision:Requiere revisión",
       },
     ],
   },

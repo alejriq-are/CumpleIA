@@ -100,6 +100,11 @@ BASES = {
                     "answers.tratamiento_necesario_contrato_servicio",
                 ),
             ),
+            Criterion(
+                "consentimiento.conclusion",
+                "Conclusión sobre el consentimiento",
+                ("conclusion",),
+            ),
         ),
     ),
     "obligaciones_economicas_art13a": Basis(
