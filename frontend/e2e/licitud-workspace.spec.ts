@@ -424,9 +424,7 @@ test("la descripción de la finalidad de la LIA viene del RAT y no se escribe a 
   expect(row.lia_assessment.purpose_and_interest.purpose_description).toBe(purpose);
   await expect(page.getByText(/difiere de la finalidad del RAT/)).toHaveCount(0);
 });
-test("avisa que contrato, interés legítimo y las bases que exigen ley expresa no cubren por sí solos los datos de menores", async ({
-  page,
-}) => {
+test("avisa sobre datos de menores según edad y base (art. 16 quáter)", async ({ page }) => {
   test.skip(integrated, "Fixture de preservación controlada");
   await draft(page);
   await expect(page.getByRole("status")).toContainText("Borrador creado");
@@ -447,14 +445,40 @@ test("avisa que contrato, interés legítimo y las bases que exigen ley expresa 
   ]) {
     await basis.selectOption(code);
     await expect(notice).toBeVisible();
-    await expect(notice).toContainText("autoriza expresamente");
+    await expect(notice).toContainText("niños y niñas (menores de 14 años)");
+    await expect(notice).toContainText("Verifica si esta base cuenta con esa autorización legal");
     await expect(notice).toContainText("Infancia y adolescencia");
   }
+  await basis.selectOption("contrato_precontractual_art13c");
+  await expect(notice).toContainText("esta base no es esa autorización");
   // Consentimiento u otras bases no muestran este aviso (no es una conclusión jurídica).
   await basis.selectOption("consentimiento_art12");
   await expect(notice).toHaveCount(0);
   await basis.selectOption("");
   await expect(notice).toHaveCount(0);
+  // Solo adolescentes: rigen las normas de los adultos; es una nota informativa, no una exigencia
+  // de consentimiento de padres.
+  await page.evaluate((tid) => {
+    const d = (window as any).demo;
+    d.rows[0].rat_context_snapshot.special_regimes = {
+      includes_children: false,
+      includes_adolescents: true,
+      has_sensitive_data: false,
+    };
+    (window as any).editor(tid);
+  }, treatment);
+  await page.getByLabel("Base de licitud propuesta").selectOption("contrato_precontractual_art13c");
+  await expect(notice).toContainText("adolescentes (14 a 17 años)");
+  await expect(notice).toContainText("normas de autorización de los adultos");
+  await expect(notice).not.toContainText("requieren consentimiento");
+  // Adolescentes con datos sensibles: la exigencia aplica a los menores de 16.
+  await page.evaluate((tid) => {
+    const d = (window as any).demo;
+    d.rows[0].rat_context_snapshot.special_regimes.has_sensitive_data = true;
+    (window as any).editor(tid);
+  }, treatment);
+  await page.getByLabel("Base de licitud propuesta").selectOption("obligacion_legal_art13b");
+  await expect(notice).toContainText("datos sensibles de menores de 16 años");
   // Sin menores en el alcance tampoco aparece.
   await page.evaluate((tid) => {
     const d = (window as any).demo;
