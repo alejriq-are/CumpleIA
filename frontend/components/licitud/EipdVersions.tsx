@@ -23,13 +23,50 @@ import { EipdVersionReviews } from "./EipdVersionReviews";
 import { EipdVersionContext } from "./EipdVersionContext";
 import { EipdDocumentView } from "./EipdDocumentFields";
 import { VersionJourney } from "./VersionJourney";
-import { documentDisclosureClass, documentNavigationButtonClass as button } from "./document-focus";
+import {
+  documentDisclosureClass,
+  documentNavigationButtonClass as button,
+  focusDocumentSection,
+} from "./document-focus";
+import { globalResidual, residualLevelLabels } from "@/lib/licitud/residual-check";
 
 function openDisclosure(section: HTMLDivElement | null) {
   const disclosure = section?.querySelector("details");
   if (!disclosure) return;
   disclosure.open = true;
   disclosure.querySelector("summary")?.focus();
+}
+
+// Resumen del registro de una versión EIPD: lo esencial a simple vista; el documento completo
+// queda a un clic.
+function VersionSummary({ value }: { value: VersionMaterial }) {
+  const doc = value.saved_assessment.eipd_resolution_assessment as Record<string, unknown>;
+  const risks = Array.isArray(doc.risks) ? doc.risks.length : 0;
+  const level = globalResidual(doc as Parameters<typeof globalResidual>[0]);
+  const rows: [string, string][] = [
+    ["Finalidad guardada", String(value.saved_assessment.purpose_snapshot ?? "Sin finalidad")],
+    ["Evaluación de origen", `n.º ${String(value.saved_assessment.version)}`],
+    ["Referencia del documento EIPD", String(doc.document_reference || "Sin referencia")],
+    ["Riesgos identificados", String(risks)],
+    [
+      "Riesgo residual global",
+      level ? (residualLevelLabels[level] ?? level) : "Sin conclusión registrada",
+    ],
+    ["Valoraciones y anexos conservados", String(value.support_records.length)],
+  ];
+  return (
+    <section aria-label="Resumen de la versión EIPD" className="space-y-2 rounded border p-3">
+      <h5 className="font-semibold">Resumen de la versión</h5>
+      <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
+        {rows.map(([label, content]) => (
+          <div key={label}>
+            <dt className="font-semibold">{label}</dt>
+            <dd className="whitespace-pre-wrap break-words">{content}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
 }
 
 function MaterialView({
@@ -162,6 +199,14 @@ function VersionsPanel({
   const running = useRef(false);
   const listButton = useRef<HTMLButtonElement>(null);
   const detailHeading = useRef<HTMLHeadingElement>(null);
+  // Paso de la versión que se está viendo (solo en la consulta de versiones).
+  const [tab, setTab] = useState<"registro" | "revision" | "decision" | "confirmacion">("registro");
+  useEffect(() => setTab("registro"), [detail?.id]);
+  function goTo(key: "registro" | "revision" | "decision", section: HTMLDivElement | null) {
+    setTab(key);
+    // El panel destino sigue oculto hasta el siguiente dibujo.
+    window.setTimeout(() => focusDocumentSection(section), 0);
+  }
   const reviewSection = useRef<HTMLDivElement>(null);
   const decisionSection = useRef<HTMLDivElement>(null);
   const contentSection = useRef<HTMLDivElement>(null);
@@ -393,7 +438,7 @@ function VersionsPanel({
             <button
               type="button"
               className={button}
-              onClick={() => openDisclosure(reviewSection.current)}
+              onClick={() => goTo("revision", reviewSection.current)}
             >
               Ir a Revisiones y facultades
             </button>
@@ -408,7 +453,7 @@ function VersionsPanel({
             <button
               type="button"
               className={button}
-              onClick={() => openDisclosure(decisionSection.current)}
+              onClick={() => goTo("decision", decisionSection.current)}
             >
               Ir a Decisión de la organización
             </button>
@@ -535,98 +580,103 @@ function VersionsPanel({
                 registeredAt={detail.created_at}
                 scope={scope}
                 targets={{
-                  registro: "version-registro",
+                  registro: "version-registro-panel",
                   revision: "version-revision",
                   decision: "version-decision",
                 }}
+                selected={tab}
+                onSelect={setTab}
               />
             )}
             {consultationOnly ? (
-              <>
-                <p>
-                  Referencia:{" "}
-                  {String(
-                    detail.bundle.saved_assessment.eipd_resolution_assessment.document_reference ??
-                      "Sin referencia"
-                  )}
-                </p>
-              </>
+              <div
+                id="version-registro-panel"
+                role="tabpanel"
+                aria-labelledby="journey-tab-registro"
+                tabIndex={-1}
+                hidden={tab !== "registro"}
+                className="space-y-3"
+              >
+                <VersionSummary value={detail.bundle} />
+                <div ref={contentSection}>
+                  <details className="rounded border border-slate-300 bg-white p-3">
+                    <summary className={documentDisclosureClass}>
+                      Ver documento completo de esta versión
+                    </summary>
+                    <div className="mt-3 space-y-3">
+                      <MaterialView
+                        value={detail.bundle}
+                        expandedDocument={false}
+                        showContext={false}
+                      />
+                      <div ref={contextSection} className="space-y-3">
+                        <p>
+                          Se conserva el diagnóstico, la determinación, la política y el contexto
+                          consultados al registrar. Los respaldos históricos no acreditan controles
+                          actuales. Los archivos anexos no se copian dentro de esta versión.
+                        </p>
+                        <EipdVersionContext value={detail.bundle} />
+                      </div>
+                    </div>
+                  </details>
+                </div>
+              </div>
             ) : (
-              <MaterialView value={detail.bundle} />
+              <>
+                <MaterialView value={detail.bundle} />
+                <div ref={reviewSection} id="version-revision" tabIndex={-1}>
+                  <EipdVersionReviews
+                    key={detail.id}
+                    version={detail}
+                    scope={scope}
+                    onLock={setReviewLock}
+                  />
+                </div>
+              </>
             )}
-            {consultationOnly && (
-              <p className="rounded border border-blue-200 bg-blue-50 p-3 text-sm">
-                <strong>Orden para aceptar esta versión.</strong> Consulta la última conclusión en{" "}
-                <strong>Revisiones y facultades</strong>. Si falta, regístrala allí. Con una
-                revisión <strong>Favorable</strong>, consulta{" "}
-                <strong>Decisión de la organización</strong> para comprobar si{" "}
-                <strong>Acepta</strong> está disponible.
-              </p>
-            )}
-            <div ref={reviewSection} id="version-revision" tabIndex={-1}>
-              <EipdVersionReviews
-                key={detail.id}
-                version={detail}
-                scope={scope}
-                onLock={setReviewLock}
-                showActionMenu={consultationOnly}
-                adjacentActions={
-                  consultationOnly && (
-                    <>
-                      <button
-                        type="button"
-                        className={button}
-                        onClick={() => openDisclosure(decisionSection.current)}
-                      >
-                        Decisión de la organización
-                      </button>
-                      <button
-                        type="button"
-                        className={button}
-                        onClick={() => openDisclosure(contentSection.current)}
-                      >
-                        Contenido conservado
-                      </button>
-                      <button
-                        type="button"
-                        className={button}
-                        onClick={() => openDisclosure(contextSection.current)}
-                      >
-                        Contexto y antecedentes
-                      </button>
-                    </>
-                  )
-                }
-              />
-            </div>
             {consultationOnly && (
               <>
-                <div ref={decisionSection} id="version-decision" tabIndex={-1}>
+                <div
+                  ref={reviewSection}
+                  id="version-revision"
+                  role="tabpanel"
+                  aria-labelledby="journey-tab-revision"
+                  tabIndex={-1}
+                  hidden={tab !== "revision"}
+                  className="space-y-3"
+                >
+                  <p className="rounded border border-blue-200 bg-blue-50 p-3 text-sm">
+                    <strong>Orden para aceptar esta versión.</strong> Consulta la última conclusión
+                    en <strong>Revisiones y facultades</strong>. Si falta, regístrala allí. Con una
+                    revisión <strong>Favorable</strong>, pasa a <strong>Decisión</strong> para
+                    comprobar si <strong>Acepta</strong> está disponible.
+                  </p>
+                  <EipdVersionReviews
+                    key={detail.id}
+                    version={detail}
+                    scope={scope}
+                    onLock={setReviewLock}
+                  />
+                </div>
+                <div
+                  ref={decisionSection}
+                  id="version-decision"
+                  role="tabpanel"
+                  aria-labelledby="journey-tab-decision"
+                  tabIndex={-1}
+                  hidden={tab !== "decision"}
+                >
                   <EipdVersionDecisions
                     key={detail.id}
                     version={detail}
                     scope={scope}
                     onLock={setDecisionLock}
+                    initiallyOpen
                     documentLabel={`Versión EIPD ${detail.version} · ${String(
                       detail.bundle.saved_assessment.eipd_resolution_assessment
                         .document_reference ?? "Sin referencia"
                     )}`}
                   />
-                </div>
-                <div ref={contentSection}>
-                  <MaterialView
-                    value={detail.bundle}
-                    expandedDocument={false}
-                    showContext={false}
-                  />
-                </div>
-                <div ref={contextSection} className="space-y-3">
-                  <p>
-                    Se conserva el diagnóstico, la determinación, la política y el contexto
-                    consultados al registrar. Los respaldos históricos no acreditan controles
-                    actuales. Los archivos anexos no se copian dentro de esta versión.
-                  </p>
-                  <EipdVersionContext value={detail.bundle} />
                 </div>
               </>
             )}
