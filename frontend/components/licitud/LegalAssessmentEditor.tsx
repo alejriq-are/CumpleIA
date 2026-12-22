@@ -14,7 +14,7 @@ import { SaveFeedback } from "./SaveFeedback";
 import { sessionToken } from "./LicitudWorkspace";
 import { useClearWhenHidden } from "@/components/navigation/useClearWhenHidden";
 import { liaFields } from "@/lib/licitud/lia-fields";
-import { minorsNotice } from "@/lib/licitud/minors";
+import { minorsNotice, ratIncludesMinors } from "@/lib/licitud/minors";
 import {
   ConsentForm,
   LiaForm,
