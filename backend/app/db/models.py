@@ -190,6 +190,8 @@ class OrganizationInvitation(Base):
         ForeignKey("profiles.id", ondelete="RESTRICT"),
         nullable=True,
     )
+    job_title: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    area: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
 
 
 class MembershipEvent(Base):
@@ -222,6 +224,7 @@ class MembershipEvent(Base):
     role_after: Mapped[UserRole | None] = mapped_column(
         sa.Enum(UserRole, name="user_role", create_type=False), nullable=True
     )
+    details: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         sa.TIMESTAMP(timezone=True),
         nullable=False,

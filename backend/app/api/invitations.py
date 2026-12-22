@@ -18,7 +18,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, insert, select, text, update
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -89,6 +89,21 @@ def _mask(email: str) -> str:
 class InvitationCreate(BaseModel):
     email: str = Field(min_length=3, max_length=254)
     role: UserRole
+    # Opcionales: se aplican a la persona al aceptar la invitación.
+    job_title: str | None = None
+    area: str | None = None
+
+    @field_validator("job_title", "area", mode="before")
+    @classmethod
+    def _clean(cls, value):
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            raise ValueError("Debe ser texto.")
+        value = " ".join(value.split())
+        if len(value) > 120:
+            raise ValueError("Máximo 120 caracteres.")
+        return value or None
 
 
 class InvitationOut(BaseModel):
@@ -100,6 +115,8 @@ class InvitationOut(BaseModel):
     created_at: datetime
     expires_at: datetime
     resolved_at: datetime | None
+    job_title: str | None = None
+    area: str | None = None
 
 
 class InvitationCreated(InvitationOut):
@@ -190,6 +207,8 @@ async def create_invitation(
                     organization_id=x_organization_id,
                     email=email,
                     role=body.role,
+                    job_title=body.job_title,
+                    area=body.area,
                     token_hash=_hash(code),
                     created_by_profile_id=actor_id,
                     expires_at=now + timedelta(days=INVITATION_DAYS),
@@ -215,6 +234,8 @@ async def create_invitation(
         created_at=row.created_at,
         expires_at=row.expires_at,
         resolved_at=None,
+        job_title=body.job_title,
+        area=body.area,
         code=code,
     )
 
@@ -246,6 +267,8 @@ async def list_invitations(
             created_at=i.created_at,
             expires_at=i.expires_at,
             resolved_at=i.resolved_at,
+            job_title=i.job_title,
+            area=i.area,
         )
         for i, creator_email in rows.all()
     ]

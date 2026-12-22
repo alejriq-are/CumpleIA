@@ -74,12 +74,12 @@ async def outsider(team, _session_factory, _app_session_factory, monkeypatch):
         await session.commit()
 
 
-async def _invite(team, actor, email, role):
+async def _invite(team, actor, email, role, **extra):
     async with team.act_as(actor) as c:
         return await c.post(
             "/organizations/invitations",
             headers=team.headers,
-            json={"email": email, "role": role},
+            json={"email": email, "role": role, **extra},
         )
 
 
@@ -367,3 +367,64 @@ async def test_quien_no_pertenece_al_equipo_no_ve_ni_cancela(team, outsider):
             f"/organizations/invitations/{inv['id']}", headers=team.headers
         )
         assert resp.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_cargo_y_area_de_la_invitacion_pasan_a_la_membresia_al_aceptar(
+    team, outsider, _session_factory
+):
+    resp = await _invite(
+        team,
+        "owner",
+        outsider.email,
+        "editor",
+        job_title="  Jefa   de TI ",
+        area="Tecnología",
+    )
+    assert resp.status_code == 201
+    inv = resp.json()
+    assert inv["job_title"] == "Jefa de TI" and inv["area"] == "Tecnología"
+    async with team.act_as("owner") as c:
+        listed = (
+            await c.get("/organizations/invitations", headers=team.headers)
+        ).json()
+    assert listed[0]["job_title"] == "Jefa de TI" and listed[0]["area"] == "Tecnología"
+    async with outsider.act() as c:
+        ok = await c.post("/invitations/accept", json={"code": inv["code"]})
+        assert ok.status_code == 200
+    async with _session_factory() as session:
+        member = (
+            await session.execute(
+                select(Membership).where(
+                    Membership.organization_id == team.org_id,
+                    Membership.profile_id == outsider.profile_id,
+                )
+            )
+        ).scalar_one()
+    assert member.job_title == "Jefa de TI" and member.area == "Tecnología"
+
+
+@pytest.mark.asyncio
+async def test_invitacion_sin_cargo_ni_area_y_validaciones(
+    team, outsider, _session_factory
+):
+    resp = await _invite(
+        team, "owner", outsider.email, "viewer", job_title="", area=None
+    )
+    assert resp.status_code == 201
+    assert resp.json()["job_title"] is None and resp.json()["area"] is None
+    too_long = await _invite(team, "owner", outsider.email, "viewer", area="x" * 121)
+    assert too_long.status_code == 422
+    async with outsider.act() as c:
+        ok = await c.post("/invitations/accept", json={"code": resp.json()["code"]})
+        assert ok.status_code == 200
+    async with _session_factory() as session:
+        member = (
+            await session.execute(
+                select(Membership).where(
+                    Membership.organization_id == team.org_id,
+                    Membership.profile_id == outsider.profile_id,
+                )
+            )
+        ).scalar_one()
+    assert member.job_title is None and member.area is None
