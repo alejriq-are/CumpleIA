@@ -3616,10 +3616,14 @@ test("lote 5: presenta revisión fecha y autor real disponible sin inventar nomb
   determinations[aid] = serverDetermination(1);
   await legal(page);
   await expect(storedDraft(page)).toContainText("Revisión de aplicabilidad 1");
-  await expect(storedDraft(page)).toContainText("a0000000-0000-0000-0000-000000000099");
+  // Una persona que no figura en el directorio no se muestra por su identificador.
+  await expect(storedDraft(page)).toContainText(
+    "Registrada por: Persona que ya no pertenece a la organización"
+  );
+  await expect(storedDraft(page)).not.toContainText("a0000000-0000-0000-0000-000000000099");
   await expect(storedDraft(page)).toContainText(/25.*oct.*2026/);
   await expect(storedDraft(page)).toContainText("16:45");
-  // Sin lista de personas disponible se muestra el identificador, sin inventar un nombre.
+  // No se inventa un nombre.
   await expect(storedDraft(page)).not.toContainText("no entrega su nombre");
   await expect(storedDraft(page)).toContainText("El formulario coincide");
   await main(page).getByText("Historial de determinaciones (1)", { exact: true }).click();
@@ -3641,6 +3645,8 @@ test("2c-2e «Registrada por» muestra el nombre de la persona y oculta su ident
   await legal(page);
   await expect(storedDraft(page)).toContainText("Registrada por: Persona de prueba");
   await expect(storedDraft(page)).not.toContainText(known);
+  // Los nombres salen del directorio, que ven todos los roles.
+  expect(calls.some((c) => c.path === "/organizations/members/directory")).toBe(true);
   expect(errors).toEqual([]);
 });
 test("2c-2e las fechas de «Estado actual» van en dd-mm-aaaa", async ({ page }) => {

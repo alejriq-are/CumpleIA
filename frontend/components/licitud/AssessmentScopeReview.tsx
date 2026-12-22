@@ -11,6 +11,7 @@ import {
 import { useWorkState, type WorkReporter } from "@/components/navigation/work-unit-state";
 import { documentDisclosureClass, documentNavigationButtonClass } from "./document-focus";
 import { DossierDocumentView } from "./DossierDocumentView";
+import { PersonName } from "@/components/organizacion/PersonName";
 import { navigationReadError } from "@/components/navigation/connected-navigation";
 import { requiresSignIn } from "@/lib/auth/session";
 import { SessionRecovery } from "@/components/navigation/SessionRecovery";
@@ -358,8 +359,8 @@ export function AssessmentScopeReview({
             {review.history.map((v) => (
               <div key={v.revision} className="my-3 rounded border p-3">
                 <p>
-                  Revisión de alcance {v.revision} · {v.created_at} · Persona (identificador):{" "}
-                  {v.created_by}
+                  Revisión de alcance {v.revision} · {v.created_at} · Persona:{" "}
+                  <PersonName organizationId={row.organization_id} id={v.created_by} />
                 </p>
                 <p>Motivo: {v.reason}</p>
                 <details>
