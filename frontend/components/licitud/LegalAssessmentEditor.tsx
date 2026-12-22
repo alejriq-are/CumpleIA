@@ -14,7 +14,11 @@ import { SaveFeedback } from "./SaveFeedback";
 import { sessionToken } from "./LicitudWorkspace";
 import { useClearWhenHidden } from "@/components/navigation/useClearWhenHidden";
 import { liaFields } from "@/lib/licitud/lia-fields";
-import { basesWithoutMinorsCoverage, ratIncludesMinors } from "@/lib/licitud/minors";
+import {
+  basesNeedingExpressLawForMinors,
+  basesWithoutMinorsCoverage,
+  ratIncludesMinors,
+} from "@/lib/licitud/minors";
 import {
   ConsentForm,
   LiaForm,
@@ -308,6 +312,19 @@ export function LegalAssessmentEditor({
                 no cubre por sí sola los datos de menores (art. 16 quáter): requieren consentimiento
                 de padres o representantes, salvo que la ley lo autorice expresamente. Documenta su
                 vía en Infancia y adolescencia.
+              </p>
+            )}
+          {(basesNeedingExpressLawForMinors as readonly string[]).includes(basis) &&
+            ratIncludesMinors(row.rat_context_snapshot) && (
+              <p
+                role="note"
+                aria-label="Aviso sobre datos de menores"
+                className="rounded border border-amber-300 bg-amber-50 p-3 text-sm"
+              >
+                El alcance de esta evaluación incluye niños, niñas o adolescentes. Esta base solo
+                alcanza sus datos si la ley la autoriza expresamente (art. 16 quáter); en otro caso
+                requieren consentimiento de padres o representantes. Verifica esa autorización y
+                documenta su vía en Infancia y adolescencia.
               </p>
             )}
           {(basis === "interes_legitimo_art13d" || basis === "consentimiento_art12") && (

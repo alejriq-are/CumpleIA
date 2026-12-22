@@ -424,7 +424,7 @@ test("la descripción de la finalidad de la LIA viene del RAT y no se escribe a 
   expect(row.lia_assessment.purpose_and_interest.purpose_description).toBe(purpose);
   await expect(page.getByText(/difiere de la finalidad del RAT/)).toHaveCount(0);
 });
-test("avisa que contrato e interés legítimo no cubren por sí solos los datos de menores", async ({
+test("avisa que contrato, interés legítimo y las bases que exigen ley expresa no cubren por sí solos los datos de menores", async ({
   page,
 }) => {
   test.skip(integrated, "Fixture de preservación controlada");
@@ -438,6 +438,18 @@ test("avisa que contrato e interés legítimo no cubren por sí solos los datos 
   await expect(notice).toContainText("Infancia y adolescencia");
   await basis.selectOption("contrato_precontractual_art13c");
   await expect(notice).toBeVisible();
+  // Obligaciones económicas, obligación legal y defensa de derechos avisan que solo alcanzan a
+  // menores si la ley lo autoriza expresamente (sin concluir que lo cubran).
+  for (const code of [
+    "obligaciones_economicas_art13a",
+    "obligacion_legal_art13b",
+    "defensa_derechos_art13e",
+  ]) {
+    await basis.selectOption(code);
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText("autoriza expresamente");
+    await expect(notice).toContainText("Infancia y adolescencia");
+  }
   // Consentimiento u otras bases no muestran este aviso (no es una conclusión jurídica).
   await basis.selectOption("consentimiento_art12");
   await expect(notice).toHaveCount(0);
