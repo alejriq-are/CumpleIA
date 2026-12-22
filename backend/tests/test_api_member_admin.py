@@ -583,3 +583,30 @@ async def test_base_exige_detalle_en_eventos_details_changed(team, _session_fact
                 },
             )
         await session.rollback()
+
+
+@pytest.mark.asyncio
+async def test_historial_entrega_nombres_con_correo_de_respaldo(team):
+    await _details(team, "owner", "editor", {"display_name": "Ana Pérez"})
+    await _patch(team, "owner", "viewer", "editor")
+    events = await _events(team)
+    by_target = {e["target_profile_id"]: e for e in events}
+    editor_ev = by_target[str(team.profiles["editor"])]
+    # El nombre de la organización prevalece; el correo sigue disponible.
+    assert editor_ev["target_name"] == "Ana Pérez"
+    assert editor_ev["target_email"]
+    assert editor_ev["actor_email"]
+    assert "actor_name" in editor_ev
+    viewer_ev = by_target[str(team.profiles["viewer"])]
+    assert viewer_ev["actor_profile_id"] == str(team.profiles["owner"])
+
+
+@pytest.mark.asyncio
+async def test_historial_conserva_nombre_de_quien_ya_no_pertenece(team):
+    await _details(team, "owner", "viewer", {"display_name": "Luis Soto"})
+    resp = await _delete(team, "owner", "viewer")
+    assert resp.status_code == 204
+    removed = next(e for e in await _events(team) if e["action"] == "removed")
+    assert removed["target_email"]
+    # Sin membresía ya no hay nombre de organización: queda el de la cuenta (o nada).
+    assert removed["target_name"] != "Luis Soto"

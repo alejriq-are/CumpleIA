@@ -21,7 +21,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import delete, insert, select, update
+from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -414,8 +414,12 @@ class MembershipEventOut(BaseModel):
     action: str
     actor_profile_id: uuid.UUID
     actor_email: str
+    # Nombre con que se muestra en la organización (nombre de la organización o, si no hay,
+    # el de la cuenta). Nulo si la persona no tiene nombre registrado.
+    actor_name: str | None = None
     target_profile_id: uuid.UUID
     target_email: str
+    target_name: str | None = None
     role_before: UserRole
     role_after: UserRole | None
     # Solo en `details_changed`: {campo: {"before": ..., "after": ...}} para
@@ -732,14 +736,32 @@ async def list_member_events(
     """Historial de cambios de rol, bajas y datos de personas (más reciente primero, máx. 100)."""
     actor = Profile.__table__.alias("actor")
     target = Profile.__table__.alias("target")
+    actor_m = Membership.__table__.alias("actor_m")
+    target_m = Membership.__table__.alias("target_m")
     rows = await db.execute(
         select(
             MembershipEvent,
             actor.c.email.label("actor_email"),
+            func.coalesce(actor_m.c.display_name, actor.c.full_name).label(
+                "actor_name"
+            ),
             target.c.email.label("target_email"),
+            func.coalesce(target_m.c.display_name, target.c.full_name).label(
+                "target_name"
+            ),
         )
         .join(actor, actor.c.id == MembershipEvent.actor_profile_id)
         .join(target, target.c.id == MembershipEvent.target_profile_id)
+        .outerjoin(
+            actor_m,
+            (actor_m.c.organization_id == MembershipEvent.organization_id)
+            & (actor_m.c.profile_id == MembershipEvent.actor_profile_id),
+        )
+        .outerjoin(
+            target_m,
+            (target_m.c.organization_id == MembershipEvent.organization_id)
+            & (target_m.c.profile_id == MembershipEvent.target_profile_id),
+        )
         .where(MembershipEvent.organization_id == x_organization_id)
         .order_by(MembershipEvent.created_at.desc(), MembershipEvent.id.desc())
         .limit(100)
@@ -750,12 +772,14 @@ async def list_member_events(
             action=e.action,
             actor_profile_id=e.actor_profile_id,
             actor_email=actor_email,
+            actor_name=actor_name,
             target_profile_id=e.target_profile_id,
             target_email=target_email,
+            target_name=target_name,
             role_before=e.role_before,
             role_after=e.role_after,
             details=e.details,
             created_at=e.created_at,
         )
-        for e, actor_email, target_email in rows.all()
+        for e, actor_email, actor_name, target_email, target_name in rows.all()
     ]

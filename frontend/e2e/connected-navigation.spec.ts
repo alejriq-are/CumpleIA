@@ -318,8 +318,10 @@ test.beforeEach(async ({ page }) => {
           action: "details_changed",
           actor_profile_id: members[0].profile_id,
           actor_email: members[0].email,
+          actor_name: members[0].full_name,
           target_profile_id: who.profile_id,
           target_email: who.email,
+          target_name: who.display_name ?? who.full_name,
           role_before: who.role,
           role_after: who.role,
           details,
@@ -343,8 +345,10 @@ test.beforeEach(async ({ page }) => {
           action: "role_changed",
           actor_profile_id: members[0].profile_id,
           actor_email: actor,
+          actor_name: members[0].full_name,
           target_profile_id: target.profile_id,
           target_email: target.email,
+          target_name: target.display_name ?? target.full_name,
           role_before: target.role,
           role_after: body.role,
           created_at: "2026-01-03T10:00:00Z",
@@ -357,8 +361,10 @@ test.beforeEach(async ({ page }) => {
         action: "removed",
         actor_profile_id: members[0].profile_id,
         actor_email: actor,
+        actor_name: members[0].full_name,
         target_profile_id: target.profile_id,
         target_email: target.email,
+        target_name: target.display_name ?? target.full_name,
         role_before: target.role,
         role_after: null,
         created_at: "2026-01-03T11:00:00Z",
@@ -2113,7 +2119,7 @@ test("Mi organización: el Propietario cambia el rol de otra persona y queda en 
   const history = people.getByTestId("member-history");
   await history.locator("summary").click();
   await expect(history).toContainText(
-    "persona.prueba@example.test cambió a revisora.prueba@example.test de Editor a Lector."
+    "Persona de prueba (persona.prueba@example.test) cambió a revisora.prueba@example.test de Editor a Lector."
   );
   expect(errors).toEqual([]);
 });
@@ -6709,7 +6715,10 @@ test("Personas y roles: la propietaria edita Cargo y Área de otra persona y de 
   // El cambio queda en el historial con quién lo hizo y los valores anterior y nuevo.
   const history = main(page).getByTestId("member-history");
   await history.getByText("Historial de cambios de personas").click();
-  await expect(history).toContainText("revisora.prueba@example.test");
+  // Con nombre: «Nombre (correo)»; sin nombre (la revisora no tiene), solo el correo.
+  await expect(history).toContainText(
+    "Persona de prueba (persona.prueba@example.test) cambió de revisora.prueba@example.test:"
+  );
   await expect(history).toContainText("Cargo: (vacío) → «Jefa de TI»");
   await expect(history).toContainText("Área: (vacío) → «Tecnología»");
   // La propietaria también edita los suyos.
