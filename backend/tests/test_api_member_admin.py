@@ -394,13 +394,14 @@ async def test_propietario_edita_cargo_y_area_de_otros_y_propios(team):
         people = (await c.get("/organizations/members", headers=team.headers)).json()
     editor = next(p for p in people if p["profile_id"] == str(team.profiles["editor"]))
     assert editor["job_title"] == "Jefa de TI" and editor["area"] == "Tecnología"
-    # El rol no cambia ni se registra en el historial de roles.
+    # El rol no cambia; los cambios de datos quedan como `details_changed`, sin cambio de rol.
     assert editor["role"] == "editor"
     async with team.act_as("owner") as c:
         events = (
             await c.get("/organizations/members/events", headers=team.headers)
         ).json()
-    assert events == []
+    assert [e["action"] for e in events] == ["details_changed", "details_changed"]
+    assert all(e["role_before"] == e["role_after"] for e in events)
 
 
 @pytest.mark.asyncio
@@ -512,3 +513,73 @@ async def test_cada_persona_actualiza_su_propio_nombre_y_no_el_de_otros(team):
         assert (await c.patch("/me", json={"full_name": "x" * 121})).status_code == 422
         cleared = await c.patch("/me", json={"full_name": ""})
     assert cleared.status_code == 200 and cleared.json()["full_name"] is None
+
+
+# --- Historial de datos de personas (P3) -----------------------------------
+
+
+async def _events(team, actor="owner"):
+    async with team.act_as(actor) as c:
+        return (
+            await c.get("/organizations/members/events", headers=team.headers)
+        ).json()
+
+
+@pytest.mark.asyncio
+async def test_cambios_de_cargo_area_y_nombre_quedan_en_el_historial(team):
+    resp = await _details(
+        team,
+        "admin",
+        "editor",
+        {"job_title": "Jefa", "area": "TI", "display_name": "Ana Pérez"},
+    )
+    assert resp.status_code == 200
+    events = await _events(team)
+    assert len(events) == 1
+    ev = events[0]
+    assert ev["action"] == "details_changed"
+    assert ev["actor_profile_id"] == str(team.profiles["admin"])
+    assert ev["target_profile_id"] == str(team.profiles["editor"])
+    assert ev["role_before"] == "editor" and ev["role_after"] == "editor"
+    assert ev["details"] == {
+        "job_title": {"before": None, "after": "Jefa"},
+        "area": {"before": None, "after": "TI"},
+        "display_name": {"before": None, "after": "Ana Pérez"},
+    }
+    # Segundo cambio: solo el campo modificado, con su valor anterior.
+    await _details(team, "owner", "editor", {"area": "Legal", "job_title": "Jefa"})
+    latest = (await _events(team))[0]
+    assert latest["details"] == {"area": {"before": "TI", "after": "Legal"}}
+    # Borrar un valor también se registra.
+    await _details(team, "owner", "editor", {"job_title": ""})
+    latest = (await _events(team))[0]
+    assert latest["details"] == {"job_title": {"before": "Jefa", "after": None}}
+
+
+@pytest.mark.asyncio
+async def test_sin_cambio_efectivo_no_genera_evento(team):
+    await _details(team, "owner", "viewer", {"job_title": "Analista"})
+    before = len(await _events(team))
+    await _details(team, "owner", "viewer", {"job_title": "  Analista "})
+    await _details(team, "owner", "viewer", {"area": ""})
+    await _details(team, "owner", "viewer", {})
+    assert len(await _events(team)) == before
+
+
+@pytest.mark.asyncio
+async def test_base_exige_detalle_en_eventos_details_changed(team, _session_factory):
+    async with _session_factory() as session:
+        with pytest.raises(DBAPIError):
+            await session.execute(
+                text(
+                    "INSERT INTO membership_events (organization_id, actor_profile_id, "
+                    "target_profile_id, action, role_before, role_after) "
+                    "VALUES (:o, :a, :t, 'details_changed', 'editor', 'editor')"
+                ),
+                {
+                    "o": team.org_id,
+                    "a": team.profiles["owner"],
+                    "t": team.profiles["editor"],
+                },
+            )
+        await session.rollback()

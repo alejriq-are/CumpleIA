@@ -263,6 +263,8 @@ test.beforeEach(async ({ page }) => {
         id: `40000000-0000-0000-0000-${String(invitations.length + 1).padStart(12, "0")}`,
         email: String(body.email).trim().toLowerCase(),
         role: body.role,
+        job_title: body.job_title ?? null,
+        area: body.area ?? null,
         state: "pending",
         created_by_email: "persona.prueba@example.test",
         created_at: "2026-01-03T10:00:00Z",
@@ -302,12 +304,27 @@ test.beforeEach(async ({ page }) => {
     if (pathname.startsWith("/organizations/members/") && pathname.endsWith("/details")) {
       const who = members.find((m) => m.profile_id === pathname.split("/").slice(-2)[0]);
       if (!who) return result({ detail: { code: "miembro_no_encontrado" } }, 404);
-      if ("job_title" in body) who.job_title = body.job_title || null;
-      if ("area" in body) who.area = body.area || null;
-      if ("display_name" in body) {
-        who.display_name = body.display_name || null;
-        if (who.display_name) who.full_name = who.display_name;
+      const details: Record<string, { before: string | null; after: string | null }> = {};
+      for (const key of ["job_title", "area", "display_name"] as const) {
+        if (!(key in body)) continue;
+        const after = body[key] ? String(body[key]).trim() : null;
+        if (after !== (who[key] ?? null)) details[key] = { before: who[key] ?? null, after };
+        who[key] = after;
       }
+      if ("display_name" in body && who.display_name) who.full_name = who.display_name;
+      if (Object.keys(details).length > 0)
+        memberEvents.unshift({
+          id: `30000000-0000-0000-0000-${String(memberEvents.length + 1).padStart(12, "0")}`,
+          action: "details_changed",
+          actor_profile_id: members[0].profile_id,
+          actor_email: members[0].email,
+          target_profile_id: who.profile_id,
+          target_email: who.email,
+          role_before: who.role,
+          role_after: who.role,
+          details,
+          created_at: "2026-01-05T10:00:00Z",
+        });
       return result(who);
     }
     if (pathname === "/organizations/members/functions")
@@ -2180,7 +2197,12 @@ test("Mi organización: invitar muestra el enlace una sola vez y lo deja pendien
   await expect(created).toContainText("Enlace copiado.");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
   const post = calls.find((c) => c.method === "POST" && c.path === "/organizations/invitations");
-  expect(post?.body).toEqual({ email: "Nueva.Persona@Example.test", role: "viewer" });
+  expect(post?.body).toEqual({
+    email: "Nueva.Persona@Example.test",
+    role: "viewer",
+    job_title: null,
+    area: null,
+  });
   const pending = people.getByTestId("invitations-pending");
   await expect(pending).toContainText("nueva.persona@example.test · Lector");
   await expect(pending).toContainText("invitó persona.prueba@example.test");
@@ -2190,6 +2212,33 @@ test("Mi organización: invitar muestra el enlace una sola vez y lo deja pendien
     (c) => c.method === "GET" && c.path === "/organizations/invitations"
   );
   expect(listCalls.length).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});
+test("Mi organización: la invitación pide Cargo y Área opcionales y los muestra pendientes", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await mod(page, "Mi organización");
+  await section(page, "Personas y roles");
+  const people = main(page).getByRole("region", { name: "Personas y roles", exact: true });
+  const form = people.getByRole("region", { name: "Invitar persona" });
+  await form.getByLabel("Correo de la persona").fill("ana@example.test");
+  await form.getByLabel("Cargo (opcional)").fill("  Jefa de TI ");
+  await form.getByLabel("Área (opcional)").fill("Tecnología");
+  await form.getByRole("button", { name: "Crear invitación" }).click();
+  await expect(people.getByTestId("invitation-created")).toBeVisible();
+  const post = calls.find((c) => c.method === "POST" && c.path === "/organizations/invitations");
+  expect(post?.body).toEqual({
+    email: "ana@example.test",
+    role: "editor",
+    job_title: "Jefa de TI",
+    area: "Tecnología",
+  });
+  const pending = people.getByTestId("invitations-pending");
+  await expect(pending).toContainText("Cargo: Jefa de TI");
+  await expect(pending).toContainText("Área: Tecnología");
+  // El formulario queda limpio para la siguiente invitación.
+  await expect(form.getByLabel("Cargo (opcional)")).toHaveValue("");
   expect(errors).toEqual([]);
 });
 test("Mi organización: cancelar una invitación la pasa a anteriores", async ({ page }) => {
@@ -6657,6 +6706,12 @@ test("Personas y roles: la propietaria edita Cargo y Área de otra persona y de 
   expect(patch?.path).toBe("/organizations/members/10000000-0000-0000-0000-000000000042/details");
   expect(String(patch?.body.job_title).trim()).toBe("Jefa de TI");
   expect(patch?.body.area).toBe("Tecnología");
+  // El cambio queda en el historial con quién lo hizo y los valores anterior y nuevo.
+  const history = main(page).getByTestId("member-history");
+  await history.getByText("Historial de cambios de personas").click();
+  await expect(history).toContainText("revisora.prueba@example.test");
+  await expect(history).toContainText("Cargo: (vacío) → «Jefa de TI»");
+  await expect(history).toContainText("Área: (vacío) → «Tecnología»");
   // La propietaria también edita los suyos.
   const mine = list.locator("tbody").first();
   await expect(mine.getByRole("button", { name: /Editar cargo y área de/ })).toHaveCount(1);

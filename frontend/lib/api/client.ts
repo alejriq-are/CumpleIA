@@ -96,13 +96,17 @@ export type MemberFunctionOut = {
 
 export type MembershipEventOut = {
   id: string;
-  action: "role_changed" | "removed";
+  action: "role_changed" | "removed" | "details_changed";
   actor_profile_id: string;
   actor_email: string;
   target_profile_id: string;
   target_email: string;
   role_before: string;
   role_after: string | null;
+  // Solo en "details_changed": valor anterior y nuevo de cada campo modificado.
+  details?: Partial<
+    Record<"display_name" | "job_title" | "area", { before: string | null; after: string | null }>
+  > | null;
   created_at: string;
 };
 
@@ -115,6 +119,8 @@ export type InvitationOut = {
   created_at: string;
   expires_at: string;
   resolved_at: string | null;
+  job_title?: string | null;
+  area?: string | null;
 };
 // `code` solo viene al crear: se muestra una vez y en la base queda únicamente su huella.
 export type InvitationCreated = InvitationOut & { code: string };
@@ -566,7 +572,7 @@ export const api = {
     invite: (
       token: string,
       organizationId: string,
-      body: { email: string; role: string }
+      body: { email: string; role: string; job_title?: string | null; area?: string | null }
     ): Promise<InvitationCreated> =>
       apiFetch<InvitationCreated>("/organizations/invitations", {
         token,

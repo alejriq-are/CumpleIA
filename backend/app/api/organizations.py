@@ -418,6 +418,9 @@ class MembershipEventOut(BaseModel):
     target_email: str
     role_before: UserRole
     role_after: UserRole | None
+    # Solo en `details_changed`: {campo: {"before": ..., "after": ...}} para
+    # display_name, job_title y area.
+    details: dict[str, dict[str, str | None]] | None = None
     created_at: datetime
 
 
@@ -563,7 +566,8 @@ async def change_member_details(
 
     El Propietario edita a cualquiera, incluido él mismo. El Administrador edita sus propios
     datos y los de Editores y Lectores, nunca los de otro Administrador ni del Propietario.
-    No cambia el rol ni se registra en el historial de roles.
+    No cambia el rol. Cada cambio efectivo queda en el historial (`details_changed`) con
+    quién lo hizo y el valor anterior y el nuevo de cada campo.
     """
     actor = (
         await db.execute(
@@ -599,9 +603,33 @@ async def change_member_details(
     role, member_created_at = target.role, target.created_at
     job_title, area, display_name = target.job_title, target.area, target.display_name
     values = {k: getattr(body, k) for k in body.model_fields_set}
-    if values:
+    current = {
+        "job_title": job_title,
+        "area": area,
+        "display_name": display_name,
+    }
+    changes = {
+        k: {"before": current[k], "after": v}
+        for k, v in values.items()
+        if v != current[k]
+    }
+    actor_profile_id = current_profile.id
+    if changes:
         await db.execute(
-            update(Membership).where(Membership.id == target.id).values(**values)
+            update(Membership)
+            .where(Membership.id == target.id)
+            .values(**{k: values[k] for k in changes})
+        )
+        await db.execute(
+            insert(MembershipEvent).values(
+                organization_id=x_organization_id,
+                actor_profile_id=actor_profile_id,
+                target_profile_id=profile_id,
+                action="details_changed",
+                role_before=role,
+                role_after=role,
+                details=changes,
+            )
         )
         await db.commit()
         job_title = values.get("job_title", job_title)
@@ -701,7 +729,7 @@ async def list_member_events(
     current_profile: Profile = Depends(require_permission(Permission.manage_members)),
     db: AsyncSession = Depends(get_db),
 ) -> list[MembershipEventOut]:
-    """Historial de cambios de rol y bajas (más reciente primero, máximo 100)."""
+    """Historial de cambios de rol, bajas y datos de personas (más reciente primero, máx. 100)."""
     actor = Profile.__table__.alias("actor")
     target = Profile.__table__.alias("target")
     rows = await db.execute(
@@ -726,6 +754,7 @@ async def list_member_events(
             target_email=target_email,
             role_before=e.role_before,
             role_after=e.role_after,
+            details=e.details,
             created_at=e.created_at,
         )
         for e, actor_email, target_email in rows.all()

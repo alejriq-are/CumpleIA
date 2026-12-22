@@ -100,6 +100,8 @@ export function OrganizationMembers({
   const [invitations, setInvitations] = useState<InvitationOut[] | null>(null);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState("editor");
+  const [inviteJobTitle, setInviteJobTitle] = useState("");
+  const [inviteArea, setInviteArea] = useState("");
   const [created, setCreated] = useState<InvitationCreated | null>(null);
   const [copied, setCopied] = useState(false);
   const [inviteBusy, setInviteBusy] = useState(false);
@@ -243,10 +245,14 @@ export function OrganizationMembers({
       const made = await api.organizations.invite(token, organizationId, {
         email: inviteEmail,
         role: inviteRole,
+        job_title: inviteJobTitle.trim() || null,
+        area: inviteArea.trim() || null,
       });
       await load();
       setCreated(made);
       setInviteEmail("");
+      setInviteJobTitle("");
+      setInviteArea("");
     } catch (err) {
       setInviteFeedback({ ok: false, text: problem(err) });
     } finally {
@@ -716,9 +722,10 @@ export function OrganizationMembers({
           <section aria-label="Invitar persona" className="space-y-2 rounded border p-3">
             <h4 className="font-semibold">Invitar persona</h4>
             <p className="text-sm">
-              Escribe el correo y elige el rol. Se crea un enlace de un solo uso que vence en 7
-              días; envíaselo tú a la persona, porque la aplicación no envía correos. Debe ingresar
-              con ese mismo correo.
+              Escribe el correo y elige el rol; el cargo y el área son opcionales y se aplican a la
+              persona cuando acepta. Se crea un enlace de un solo uso que vence en 7 días; envíaselo
+              tú a la persona, porque la aplicación no envía correos. Debe ingresar con ese mismo
+              correo.
             </p>
             <form onSubmit={(e) => void invite(e)} className="flex flex-wrap items-end gap-2">
               <label className="text-sm">
@@ -744,6 +751,26 @@ export function OrganizationMembers({
                     </option>
                   ))}
                 </select>
+              </label>
+              <label className="text-sm">
+                <span className="block">Cargo (opcional)</span>
+                <input
+                  type="text"
+                  maxLength={120}
+                  value={inviteJobTitle}
+                  onChange={(e) => setInviteJobTitle(e.target.value)}
+                  className="min-w-[9rem] rounded border p-1"
+                />
+              </label>
+              <label className="text-sm">
+                <span className="block">Área (opcional)</span>
+                <input
+                  type="text"
+                  maxLength={120}
+                  value={inviteArea}
+                  onChange={(e) => setInviteArea(e.target.value)}
+                  className="min-w-[9rem] rounded border p-1"
+                />
               </label>
               <button
                 type="submit"
@@ -796,8 +823,10 @@ export function OrganizationMembers({
                 {pending.map((inv) => (
                   <li key={inv.id} className="flex flex-wrap items-center gap-2 py-2">
                     <span>
-                      {inv.email} · {roleNames[inv.role] ?? inv.role} · invitó{" "}
-                      {inv.created_by_email} · vence el {when(inv.expires_at)}
+                      {inv.email} · {roleNames[inv.role] ?? inv.role}
+                      {inv.job_title ? ` · Cargo: ${inv.job_title}` : ""}
+                      {inv.area ? ` · Área: ${inv.area}` : ""} · invitó {inv.created_by_email} ·
+                      vence el {when(inv.expires_at)}
                     </span>
                     {(currentRole === "owner" || inv.role !== "admin") && (
                       <button
@@ -841,16 +870,34 @@ export function OrganizationMembers({
                     {when(ev.created_at)} · {ev.actor_email}{" "}
                     {ev.action === "removed"
                       ? `quitó a ${ev.target_email} (era ${roleNames[ev.role_before] ?? ev.role_before}).`
-                      : `cambió a ${ev.target_email} de ${roleNames[ev.role_before] ?? ev.role_before} a ${roleNames[ev.role_after ?? ""] ?? ev.role_after}.`}
+                      : ev.action === "details_changed"
+                        ? `cambió de ${ev.target_email}: ${detailChanges(ev)}.`
+                        : `cambió a ${ev.target_email} de ${roleNames[ev.role_before] ?? ev.role_before} a ${roleNames[ev.role_after ?? ""] ?? ev.role_after}.`}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-2 text-sm">Aún no hay cambios de roles ni bajas.</p>
+              <p className="mt-2 text-sm">
+                Aún no hay cambios de roles, de datos de personas ni bajas.
+              </p>
             )}
           </details>
         </>
       )}
     </section>
   );
+}
+
+const detailLabels: Record<string, string> = {
+  display_name: "Nombre",
+  job_title: "Cargo",
+  area: "Área",
+};
+
+// «Cargo: "Analista" → "Jefa"; Área: (vacío) → "TI"»
+function detailChanges(ev: MembershipEventOut): string {
+  const show = (v: string | null | undefined) => (v ? `«${v}»` : "(vacío)");
+  return Object.entries(ev.details ?? {})
+    .map(([k, v]) => `${detailLabels[k] ?? k}: ${show(v?.before)} → ${show(v?.after)}`)
+    .join("; ");
 }
