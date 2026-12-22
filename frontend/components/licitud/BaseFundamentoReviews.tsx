@@ -7,6 +7,7 @@ import { formatDateTime } from "@/lib/licitud/format-date";
 import {
   RecipientField,
   personLabel,
+  useMemberLabels,
   useOrganizationMembers,
 } from "@/components/organizacion/useOrganizationMembers";
 import { useId, useRef, useState } from "react";
@@ -104,6 +105,7 @@ export function BaseFundamentoReviews({
   const [reviewDirty, setReviewDirty] = useState(false);
   const [facultyDirty, setFacultyDirty] = useState(false);
   const members = useOrganizationMembers(version.organization_id, !!state?.may_manage);
+  const personNames = useMemberLabels(version.organization_id, !!state?.may_manage);
   const [needsRefresh, setNeedsRefresh] = useState(false);
   const [blocked, setBlocked] = useState("");
   const [outcome, setOutcome] = useState<Outcome>("requiere_cambios");
@@ -504,7 +506,7 @@ export function BaseFundamentoReviews({
             <ul className="space-y-2">
               {state.authorities.map((a) => (
                 <li key={a.id} className="break-words rounded border p-2">
-                  {personLabel(members, a.subject_id)} ·{" "}
+                  {personLabel(personNames, a.subject_id)} ·{" "}
                   {a.action === "grant" ? "Otorgamiento" : "Revocación"} {a.sequence} · {a.reason}
                   <p>
                     Respaldo: {a.reference} · Por:{" "}

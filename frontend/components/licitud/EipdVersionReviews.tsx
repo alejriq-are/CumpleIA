@@ -6,6 +6,7 @@ import { formatDateTime } from "@/lib/licitud/format-date";
 import {
   RecipientField,
   personLabel,
+  useMemberLabels,
   useOrganizationMembers,
 } from "@/components/organizacion/useOrganizationMembers";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -110,6 +111,7 @@ export function EipdVersionReviews({
   const [missing, setMissing] = useState(false);
   const [subject, setSubject] = useState("");
   const members = useOrganizationMembers(version.organization_id, !!state?.may_manage);
+  const personNames = useMemberLabels(version.organization_id, !!state?.may_manage);
   const [facultyReason, setFacultyReason] = useState("");
   const [facultyReference, setFacultyReference] = useState("");
   const [expires, setExpires] = useState("");
@@ -423,7 +425,7 @@ export function EipdVersionReviews({
             <ul>
               {state.authorities.map((f) => (
                 <li key={f.id} className="my-2 break-words">
-                  {personLabel(members, f.subject_id)}:{" "}
+                  {personLabel(personNames, f.subject_id)}:{" "}
                   {f.action === "grant" ? "Otorgamiento" : "Revocación"} ({f.sequence}). {f.reason}.
                   Referencia: {f.reference}. Por:{" "}
                   <PersonName organizationId={version.organization_id} id={f.created_by} />. Fecha:{" "}

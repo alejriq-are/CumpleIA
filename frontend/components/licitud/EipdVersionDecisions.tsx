@@ -7,6 +7,7 @@ import { formatDateTime } from "@/lib/licitud/format-date";
 import {
   RecipientField,
   personLabel,
+  useMemberLabels,
   useOrganizationMembers,
 } from "@/components/organizacion/useOrganizationMembers";
 import { useEffect, useId, useRef, useState } from "react";
@@ -112,6 +113,7 @@ export function EipdVersionDecisions({
   const decisionFormId = useId();
   const [state, setState] = useState<DecisionState | null>(null);
   const members = useOrganizationMembers(version.organization_id, !!state?.may_manage);
+  const personNames = useMemberLabels(version.organization_id, !!state?.may_manage);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -499,7 +501,7 @@ export function EipdVersionDecisions({
               {state.authorities.map((a) => (
                 <li key={a.id} className="break-words rounded border p-3">
                   <p>
-                    {personLabel(members, a.subject_id)} ·{" "}
+                    {personLabel(personNames, a.subject_id)} ·{" "}
                     {a.action === "grant" ? "Otorgamiento" : "Revocación"} {a.sequence}
                   </p>
                   <p>

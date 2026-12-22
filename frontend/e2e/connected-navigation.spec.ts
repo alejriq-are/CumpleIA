@@ -6668,3 +6668,18 @@ for (const [label, harness] of [
     expect(errors).toEqual([]);
   });
 }
+test("Facultades sobre los documentos: quien no administra ve nombres y no identificadores", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  members[1].full_name = "Revisora de prueba";
+  faculties = { "eipd:review": [grantOf(1, "grant")] };
+  await visit(page, "", editorHarness.script);
+  await legal(page);
+  await section(page, "Resumen de la evaluación");
+  const matrix = main(page).getByTestId("functions-matrix");
+  await expect(matrix).toContainText("Revisora de prueba");
+  await expect(matrix).not.toContainText("10000000-0000-0000-0000-000000000042");
+  expect(calls.some((c) => c.path === "/organizations/members")).toBe(false);
+  expect(errors).toEqual([]);
+});
