@@ -218,7 +218,9 @@ test("registro explícito, consulta histórica y copia confirmada sin otra escri
   await page
     .getByRole("button", { name: "Registrar versión documental EIPD", exact: true })
     .click();
-  await expect(page.getByRole("status")).toContainText("Versión EIPD 1 registrada");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Versión EIPD 1 registrada" })
+  ).toBeVisible();
   await page.getByRole("button", { name: "Mostrar historial de versiones EIPD" }).click();
   await page.getByRole("button", { name: "Consultar versión EIPD 1", exact: true }).click();
   await page.getByRole("button", { name: "Ocultar historial de versiones EIPD" }).click();
@@ -253,7 +255,9 @@ test("respuesta perdida recupera solicitud sin duplicar registro", async ({ page
     page.getByRole("button", { name: "Preparar registro de versión EIPD", exact: true })
   ).toBeDisabled();
   await page.getByRole("button", { name: "Consultar resultado del registro EIPD" }).click();
-  await expect(page.getByRole("status")).toContainText("Versión EIPD 1 registrada");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Versión EIPD 1 registrada" })
+  ).toBeVisible();
   expect(await page.evaluate(() => (window as any).posts.length)).toBe(1);
 });
 test("404 permite reintentar exactamente la misma solicitud", async ({ page }) => {
@@ -264,7 +268,9 @@ test("404 permite reintentar exactamente la misma solicitud", async ({ page }) =
     .click();
   await page.getByRole("button", { name: "Consultar resultado del registro EIPD" }).click();
   await page.getByRole("button", { name: "Reintentar el mismo registro EIPD" }).click();
-  await expect(page.getByRole("status")).toContainText("Versión EIPD 1 registrada");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Versión EIPD 1 registrada" })
+  ).toBeVisible();
   const posts = await page.evaluate(() => (window as any).posts);
   expect(posts).toHaveLength(2);
   expect(posts[1]).toEqual(posts[0]);
@@ -443,7 +449,7 @@ test("consulta abre versiones recientes primero sin formulario de registro", asy
   await reviewMenu.focus();
   await page.keyboard.press("Enter");
   await expect(
-    page.getByRole("button", { name: "Ver revisiones y facultades", exact: true })
+    page.getByRole("button", { name: "Actualizar revisiones y facultades", exact: true })
   ).toBeVisible();
   // La administración de facultades vive en Mi organización: aquí no hay formularios ni historial.
   await expect(
@@ -459,7 +465,9 @@ test("consulta abre versiones recientes primero sin formulario de registro", asy
   await expect(
     page.getByText("Contexto y antecedentes conservados con la versión", { exact: true })
   ).toBeFocused();
-  await page.getByRole("button", { name: "Ver revisiones y facultades", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Actualizar revisiones y facultades", exact: true })
+    .click();
   await page.getByLabel("Fundamento de la revisión").fill("[FICTICIA] Nota pendiente");
   await expect(page.getByRole("button", { name: "Actualizar lista de versiones" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Volver a versiones EIPD" })).toBeDisabled();
@@ -475,7 +483,9 @@ test("consulta abre versiones recientes primero sin formulario de registro", asy
   ).toBeVisible();
   await page.getByRole("button", { name: "Consultar versión EIPD 1", exact: true }).click();
   await reviewMenu.click();
-  await page.getByRole("button", { name: "Ver revisiones y facultades", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Actualizar revisiones y facultades", exact: true })
+    .click();
   await expect(page.getByLabel("Fundamento de la revisión")).toBeVisible();
   expect(await page.evaluate(() => (window as any).posts.length)).toBe(0);
 });
@@ -534,7 +544,7 @@ for (const mode of ["decision-conflict", "decision-missing"]) {
     await page.getByRole("button", { name: "Consultar versión EIPD 1", exact: true }).click();
     await page.getByRole("button", { name: "Decisión de la organización", exact: true }).click();
     const read = page.getByRole("button", {
-      name: "Consultar decisiones y facultades",
+      name: "Actualizar decisiones y facultades",
       exact: true,
     });
     await read.click();

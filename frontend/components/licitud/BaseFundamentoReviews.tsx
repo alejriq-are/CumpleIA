@@ -5,7 +5,7 @@ import { PersonName } from "@/components/organizacion/PersonName";
 import { formatDateTime } from "@/lib/licitud/format-date";
 
 import { FacultiesLink } from "./FacultiesLink";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   FooterAction,
   footerButtonClass as footerButton,
@@ -172,6 +172,12 @@ export function BaseFundamentoReviews({
     setNeedsRefresh(false);
   }
 
+  // El historial y las facultades se consultan solos al abrir la versión; el botón solo actualiza.
+  useEffect(() => {
+    void run(read);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version.id]);
+
   const requirements = state?.favorable_requirements ?? [];
   const resolvable = requirements.filter((r) => r.resolution);
   const criterion = (r: Requirement) => requirementTitle(r, version.bundle);
@@ -185,7 +191,7 @@ export function BaseFundamentoReviews({
         disabled={busy || !!request.pending}
         onClick={() => void run(read)}
       >
-        Ver revisiones y facultades de Base y fundamento
+        Actualizar revisiones y facultades
       </button>
       <OperationFeedback error={operation.error} notice={operation.notice} />
       {needsRefresh && (
@@ -250,7 +256,7 @@ export function BaseFundamentoReviews({
                 if (busy || request.pending) return;
                 if (needsRefresh) {
                   setBlocked(
-                    "Antes de registrar, pulsa «Ver revisiones y facultades de Base y fundamento» para actualizar la lista."
+                    "Antes de registrar, pulsa «Actualizar revisiones y facultades» para actualizar la lista."
                   );
                   return;
                 }
