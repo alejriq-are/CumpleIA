@@ -5,6 +5,12 @@
 // no se afirma nada.
 import { useEffect, useState } from "react";
 import { licitudApi, type Assessment, type RatLinkStatus, type Scope } from "@/lib/api/licitud";
+import {
+  loadRatVersionStatus,
+  ratDecisionOutcomes,
+  ratReviewOutcomes,
+  type RatVersionStatus,
+} from "@/lib/rat/version-review";
 
 function formatDate(value?: string) {
   if (!value) return null;
@@ -21,6 +27,27 @@ function formatDate(value?: string) {
 function names(items?: { category_name: string }[]) {
   const list = (items ?? []).map((item) => item.category_name).filter(Boolean);
   return list.length ? list.join(", ") : "sin registro";
+}
+
+// Frase sobre lo que la organización resolvió respecto de esa versión del RAT. Lo que no se pudo
+// consultar no se afirma.
+function decisionText({ review, decision }: RatVersionStatus) {
+  const reviewText =
+    review === null
+      ? ""
+      : review === "sin"
+        ? " Sin revisión registrada."
+        : ` Revisión: ${ratReviewOutcomes[review]}.`;
+  if (decision === null)
+    return reviewText.trim() || "No se pudo consultar la decisión sobre esa versión.";
+  if (decision === "sin")
+    return `Esa versión del RAT aún no tiene decisión de la organización.${reviewText}`;
+  const label = {
+    acepta: "aceptada por la organización",
+    requiere_cambios: "con decisión «Requiere cambios»",
+    rechaza: "rechazada por la organización",
+  }[decision];
+  return `Esa versión del RAT está ${label}.${reviewText}`;
 }
 
 export function RatUsedReference({
@@ -62,6 +89,22 @@ export function RatUsedReference({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assessmentId, reloadKey]);
+  // Revisión y decisión de la versión del RAT en que se basa la evaluación (solo informativo).
+  const [status, setStatus] = useState<RatVersionStatus | null>(null);
+  const linkedVersion = link?.linked ? link.linked_version : null;
+  useEffect(() => {
+    setStatus(null);
+    if (linkedVersion === null) return;
+    let live = true;
+    (async () => {
+      const found = await loadRatVersionStatus(await scope(), linkedVersion);
+      if (live) setStatus(found);
+    })().catch(() => live && setStatus(null));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assessmentId, reloadKey, linkedVersion]);
   const snapshot = row.rat_context_snapshot;
   const date = formatDate(row.created_at);
   return (
@@ -80,6 +123,11 @@ export function RatUsedReference({
       {link?.linked && link.linked_version !== null && (
         <p data-testid="rat-link-version">
           Esta evaluación se basa en RAT versión {link.linked_version}.
+        </p>
+      )}
+      {link?.linked && link.linked_version !== null && status && (
+        <p data-testid="rat-link-decision">
+          {decisionText(status)} Es solo un aviso: no certifica cumplimiento legal.
         </p>
       )}
       {link?.linked && link.linked_version !== null && link.has_newer_version && (
