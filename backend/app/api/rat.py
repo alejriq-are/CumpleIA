@@ -48,8 +48,9 @@ from app.schemas.rat import (
     VendorOut,
     VendorUpdate,
 )
+from app.schemas.rat_reviews import RatReviewAuthority, RatReviewRegister
 from app.services import rat as rat_service
-from app.services import rat_history, rat_versions
+from app.services import rat_history, rat_reviews, rat_versions
 from app.services.authorization import Permission
 
 router = APIRouter(
@@ -645,3 +646,100 @@ async def eliminar_transferencia(
         current_profile.id,
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/treatments/{treatment_id}/review-authorities")
+async def historial_funciones_revision(
+    treatment_id: uuid.UUID,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    current_profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    del current_profile
+
+    return await rat_reviews.authorities(db, x_organization_id, treatment_id)
+
+
+@router.post(
+    "/treatments/{treatment_id}/review-authorities",
+    status_code=status.HTTP_201_CREATED,
+)
+async def otorgar_funcion_revision(
+    treatment_id: uuid.UUID,
+    payload: RatReviewAuthority,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    current_profile: Profile = Depends(require_permission(Permission.manage_members)),
+    db: AsyncSession = Depends(get_db),
+):
+    return await rat_reviews.designate(
+        db, x_organization_id, treatment_id, current_profile.id, payload
+    )
+
+
+@router.get("/treatments/{treatment_id}/versions/{version_id}/reviews")
+async def listar_revisiones(
+    treatment_id: uuid.UUID,
+    version_id: uuid.UUID,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    current_profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    del current_profile
+
+    return await rat_reviews.history(db, x_organization_id, treatment_id, version_id)
+
+
+@router.get("/treatments/{treatment_id}/versions/{version_id}/review-state")
+async def estado_revision(
+    treatment_id: uuid.UUID,
+    version_id: uuid.UUID,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    current_profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    return await rat_reviews.state(
+        db, x_organization_id, treatment_id, version_id, current_profile.id
+    )
+
+
+@router.post(
+    "/treatments/{treatment_id}/versions/{version_id}/reviews",
+    status_code=status.HTTP_201_CREATED,
+)
+async def registrar_revision(
+    treatment_id: uuid.UUID,
+    version_id: uuid.UUID,
+    payload: RatReviewRegister,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    current_profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    return await rat_reviews.record(
+        db,
+        x_organization_id,
+        treatment_id,
+        version_id,
+        current_profile.id,
+        payload,
+    )
+
+
+@router.get(
+    "/treatments/{treatment_id}/versions/{version_id}/review-requests/{request_id}"
+)
+async def consultar_solicitud_revision(
+    treatment_id: uuid.UUID,
+    version_id: uuid.UUID,
+    request_id: uuid.UUID,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    current_profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    return await rat_reviews.lookup(
+        db,
+        x_organization_id,
+        treatment_id,
+        version_id,
+        current_profile.id,
+        request_id,
+    )
