@@ -12,6 +12,17 @@ const determinationText: Record<string, string> = {
   informacion_insuficiente: "Información insuficiente",
 };
 const org = "a0000000-0000-0000-0000-000000000001";
+const ratVersionBundle = {
+  actividad: { name: "PRUEBA actividad", business_area: "PRUEBA Comercial" },
+  estado: "borrador",
+  secciones: {
+    finalidades: [{ purpose: "PRUEBA finalidad registrada", is_primary: true }],
+    sistemas: [{ nombre: "PRUEBA CRM", provider: "PRUEBA Proveedor" }],
+  },
+  version: 1,
+  reason: "PRUEBA primera versión",
+  registered_by: "x",
+};
 const tid = "a0000000-0000-0000-0000-000000000002";
 const aid = "a0000000-0000-0000-0000-000000000003";
 const aid2 = "a0000000-0000-0000-0000-000000000004";
@@ -377,6 +388,48 @@ test.beforeEach(async ({ page }) => {
         ? result({ detail: "PRUEBA personas no disponibles" }, 503)
         : result(members);
     if (pathname === "/rat/treatments") return result([detail]);
+    if (pathname === `/rat/treatments/${tid}/versions/preview`)
+      return result({
+        material: { actividad: {}, estado: "borrador", secciones: {} },
+        source_hash: "a".repeat(64),
+        latest_version: 1,
+      });
+    if (pathname === `/rat/treatments/${tid}/versions` && route.request().method() === "POST") {
+      const sent = route.request().postDataJSON() ?? {};
+      return result(
+        {
+          id: "f0000000-0000-0000-0000-000000000002",
+          version: 2,
+          created_by: members[0].profile_id,
+          created_at: "2026-12-23T15:00:00Z",
+          reason: sent.reason,
+          bundle_hash: "b".repeat(64),
+          bundle: { ...ratVersionBundle, version: 2, reason: sent.reason },
+        },
+        201
+      );
+    }
+    if (pathname === `/rat/treatments/${tid}/versions`)
+      return result([
+        {
+          id: "f0000000-0000-0000-0000-000000000001",
+          version: 1,
+          created_by: members[0].profile_id,
+          created_at: "2026-12-22T15:00:00Z",
+          reason: "PRUEBA primera versión",
+          bundle_hash: "b".repeat(64),
+        },
+      ]);
+    if (pathname === `/rat/treatments/${tid}/versions/f0000000-0000-0000-0000-000000000001`)
+      return result({
+        id: "f0000000-0000-0000-0000-000000000001",
+        version: 1,
+        created_by: members[0].profile_id,
+        created_at: "2026-12-22T15:00:00Z",
+        reason: "PRUEBA primera versión",
+        bundle_hash: "b".repeat(64),
+        bundle: ratVersionBundle,
+      });
     if (pathname === `/rat/treatments/${tid}/events`)
       return result([
         {
@@ -2920,6 +2973,36 @@ test("RAT: Historial de cambios muestra lo modificado, con nombres y sin escritu
   );
   await expect(history).not.toContainText("a0000000");
   expect(calls.filter((v) => v.method !== "GET")).toHaveLength(0);
+  expect(errors).toEqual([]);
+});
+
+test("RAT: Versiones del RAT lista, abre el documento completo y registra con motivo", async ({
+  page,
+}) => {
+  await choose(page);
+  await mod(page, "Inventario de tratamientos");
+  await section(page, "Versiones del RAT");
+  const area = main(page).getByRole("region", { name: "Versiones registradas del RAT" });
+  await area.getByRole("button", { name: /Abrir versión 1/ }).click();
+  const article = area.getByRole("article", { name: "Versión 1 del RAT" });
+  await expect(article).toContainText("PRUEBA primera versión");
+  await expect(article).toContainText("PRUEBA finalidad registrada");
+  await expect(article).not.toContainText("f0000000");
+  await article.getByText("Ver documento completo de esta versión").click();
+  await expect(article).toContainText("PRUEBA Proveedor");
+  await area.getByRole("button", { name: "Registrar nueva versión" }).click();
+  const submit = area.getByRole("button", { name: "Registrar versión", exact: true });
+  await expect(submit).toBeDisabled();
+  await area.getByLabel("Motivo de la versión *").fill("PRUEBA nuevo motivo");
+  await submit.click();
+  await expect(area.getByRole("status").filter({ hasText: "Versión 2 registrada." })).toBeVisible();
+  const posts = calls.filter((v) => v.method === "POST");
+  expect(posts).toHaveLength(1);
+  expect(posts[0].body).toMatchObject({
+    reason: "PRUEBA nuevo motivo",
+    expected_latest_version: 1,
+    expected_source_hash: "a".repeat(64),
+  });
   expect(errors).toEqual([]);
 });
 

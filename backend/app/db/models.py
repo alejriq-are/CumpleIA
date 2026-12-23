@@ -1472,6 +1472,47 @@ class TreatmentEvent(Base):
     )
 
 
+class TreatmentVersion(Base):
+    """Versión registrada e inmutable de una actividad de tratamiento (RAT R2)."""
+
+    __tablename__ = "treatment_versions"
+    __table_args__ = (
+        sa.ForeignKeyConstraint(
+            ["treatment_id", "organization_id"],
+            ["treatments.id", "treatments.organization_id"],
+            ondelete="RESTRICT",
+        ),
+        sa.UniqueConstraint(
+            "treatment_id", "version", name="uq_treatment_versions_number"
+        ),
+        sa.UniqueConstraint(
+            "organization_id",
+            "created_by",
+            "request_id",
+            name="uq_treatment_versions_request",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid()
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    treatment_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    created_by: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="RESTRICT")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        sa.TIMESTAMP(timezone=True), server_default=func.clock_timestamp()
+    )
+    request_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    version: Mapped[int] = mapped_column(sa.Integer)
+    reason: Mapped[str] = mapped_column(sa.Text)
+    source_hash: Mapped[str] = mapped_column(sa.Text)
+    input_hash: Mapped[str] = mapped_column(sa.Text)
+    bundle_hash: Mapped[str] = mapped_column(sa.Text)
+    bundle: Mapped[dict] = mapped_column(JSONB)
+
+
 class LegalAssessmentSeries(Base):
     __tablename__ = "legal_assessment_series"
     __table_args__ = (

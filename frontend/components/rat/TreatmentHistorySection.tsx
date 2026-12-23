@@ -7,7 +7,7 @@ import { PersonName } from "@/components/organizacion/PersonName";
 import { api, type TreatmentEventOut } from "@/lib/api/client";
 import { sessionToken } from "@/lib/auth/session";
 
-const fieldLabels: Record<string, string> = {
+export const fieldLabels: Record<string, string> = {
   name: "Nombre",
   description: "Descripción",
   organization_role: "Rol de la organización",
@@ -24,7 +24,7 @@ const fieldLabels: Record<string, string> = {
   has_automated_decisions: "Decisiones automatizadas",
   automated_decision_description: "Descripción de las decisiones automatizadas",
 };
-const statusLabels: Record<string, string> = {
+export const statusLabels: Record<string, string> = {
   borrador: "Registro en preparación",
   activo: "Activo",
   archivado: "Archivado",
@@ -39,13 +39,13 @@ const listLabels: Record<string, string> = {
   transferencias_modificadas: "Transferencias internacionales",
 };
 
-function show(value: unknown): string {
+export function show(value: unknown): string {
   if (value === null || value === undefined || value === "") return "sin dato";
   if (value === true) return "Sí";
   if (value === false) return "No";
   return String(value);
 }
-function itemLabel(item: Record<string, unknown>): string {
+export function itemLabel(item: Record<string, unknown>): string {
   for (const key of [
     "nombre",
     "purpose",
@@ -79,6 +79,12 @@ function listChange(details: Record<string, unknown>) {
 function Description({ event }: { event: TreatmentEventOut }) {
   const d = event.details;
   if (event.action === "creada") return <>Se creó la actividad «{show(d.nombre)}».</>;
+  if (event.action === "version_registrada")
+    return (
+      <>
+        Se registró la versión {show(d.version)} del RAT. Motivo: {show(d.motivo)}
+      </>
+    );
   if (event.action === "estado_cambiado")
     return (
       <>

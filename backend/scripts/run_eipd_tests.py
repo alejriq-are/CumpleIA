@@ -11,7 +11,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
 TEST_DATABASE = "cumpleia_eipd_tests_20261009"
-EXPECTED_HEAD = "d8f2a6c1b497"
+EXPECTED_HEAD = "e5a3c7f1d284"
 TARGETS = (
     "tests/test_scope_review.py",
     "tests/test_navigation_applicability.py",

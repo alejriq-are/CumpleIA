@@ -312,6 +312,14 @@ class TreatmentEventOut(ORMOut):
     created_at: datetime
 
 
+class TreatmentVersionRegister(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    request_id: uuid.UUID
+    expected_source_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    expected_latest_version: int = Field(ge=0)
+    reason: str = Field(min_length=1, max_length=4000)
+
+
 class TreatmentSummaryOut(ORMOut):
     id: uuid.UUID
     name: str

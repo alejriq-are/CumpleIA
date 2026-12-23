@@ -19,6 +19,7 @@ from app.db.models import (
     SubscriptionStatus,
     System,
     Treatment,
+    TreatmentVersion,
     UserRole,
     Vendor,
 )
@@ -39,6 +40,12 @@ async def _limpiar_rat(_session_factory, org_a_id, org_b_id):
 
     async def limpiar():
         async with _session_factory() as session:
+            # Las versiones registradas son inmutables y restringen la eliminación.
+            await session.execute(
+                delete(TreatmentVersion).where(
+                    TreatmentVersion.organization_id.in_([org_a_id, org_b_id])
+                )
+            )
             # Treatment elimina por CASCADE sus relaciones RAT y transferencias.
             await session.execute(
                 delete(Treatment).where(
@@ -620,3 +627,158 @@ async def test_historial_no_se_puede_modificar_ni_borrar(
             with pytest.raises(DBAPIError):
                 await session.execute(text(sentence))
             await session.rollback()
+
+
+def _registro(preview, motivo="Cambio de finalidad", request_id=None, **extra):
+    return {
+        "request_id": request_id or str(uuid.uuid4()),
+        "expected_source_hash": preview["source_hash"],
+        "expected_latest_version": preview["latest_version"],
+        "reason": motivo,
+        **extra,
+    }
+
+
+@pytest.mark.asyncio
+async def test_versiones_registran_foto_completa_inmutable_y_numerada(
+    client_a, org_a_id, _app_session_factory
+):
+    from sqlalchemy import text
+    from sqlalchemy.exc import DBAPIError
+
+    headers = {"X-Organization-Id": str(org_a_id)}
+    async with AsyncClient(
+        transport=ASGITransport(app=client_a), base_url="http://test"
+    ) as client:
+        creado = await client.post(
+            "/rat/treatments", headers=headers, json={"name": "Gestión de clientes"}
+        )
+        tid = creado.json()["id"]
+        base = f"/rat/treatments/{tid}"
+        await client.put(
+            f"{base}/purposes",
+            headers=headers,
+            json={
+                "items": [
+                    {
+                        "purpose": "Prestar el servicio",
+                        "is_primary": True,
+                        "sort_order": 0,
+                    }
+                ]
+            },
+        )
+        sistema = await client.post(
+            "/rat/systems",
+            headers=headers,
+            json={"name": "CRM de prueba", "provider": "Proveedor CRM"},
+        )
+        await client.put(
+            f"{base}/systems",
+            headers=headers,
+            json={"system_ids": [sistema.json()["id"]]},
+        )
+
+        preview = (await client.get(f"{base}/versions/preview", headers=headers)).json()
+        assert preview["latest_version"] == 0
+        assert (
+            preview["material"]["secciones"]["sistemas"][0]["provider"]
+            == "Proveedor CRM"
+        )
+
+        request = _registro(preview)
+        primera = await client.post(f"{base}/versions", headers=headers, json=request)
+        assert primera.status_code == 201
+        assert primera.json()["version"] == 1
+        assert primera.json()["bundle"]["actividad"]["name"] == "Gestión de clientes"
+        assert primera.json()["bundle"]["secciones"]["finalidades"][0]["purpose"] == (
+            "Prestar el servicio"
+        )
+
+        # La misma solicitud no duplica; con otro contenido se rechaza.
+        repetida = await client.post(f"{base}/versions", headers=headers, json=request)
+        assert repetida.status_code == 201
+        assert repetida.json()["id"] == primera.json()["id"]
+        distinta = await client.post(
+            f"{base}/versions",
+            headers=headers,
+            json={**request, "reason": "Otro motivo"},
+        )
+        assert distinta.status_code == 409
+
+        # Si la actividad cambió desde la vista previa, se pide consultar de nuevo.
+        await client.patch(base, headers=headers, json={"business_area": "Comercial"})
+        desactualizada = await client.post(
+            f"{base}/versions", headers=headers, json=_registro(preview)
+        )
+        assert desactualizada.status_code == 409
+
+        preview2 = (
+            await client.get(f"{base}/versions/preview", headers=headers)
+        ).json()
+        assert preview2["latest_version"] == 1
+        segunda = await client.post(
+            f"{base}/versions", headers=headers, json=_registro(preview2, "Área nueva")
+        )
+        assert segunda.status_code == 201
+        assert segunda.json()["version"] == 2
+        assert segunda.json()["bundle"]["predecessor_id"] == primera.json()["id"]
+        # La versión 1 conserva lo que había al registrarla.
+        assert primera.json()["bundle"]["actividad"]["business_area"] is None
+
+        lista = await client.get(f"{base}/versions", headers=headers)
+        assert [item["version"] for item in lista.json()] == [1, 2]
+        assert "bundle" not in lista.json()[0]
+        una = await client.get(
+            f"{base}/versions/{primera.json()['id']}", headers=headers
+        )
+        assert una.json()["bundle"] == primera.json()["bundle"]
+
+        sin_motivo = await client.post(
+            f"{base}/versions", headers=headers, json=_registro(preview2, "   ")
+        )
+        assert sin_motivo.status_code == 422
+
+        # Una actividad con versiones no se elimina.
+        borrar = await client.delete(base, headers=headers)
+        assert borrar.status_code == 409
+
+        eventos = await client.get(f"{base}/events", headers=headers)
+        registradas = [e for e in eventos.json() if e["action"] == "version_registrada"]
+        assert [e["details"]["version"] for e in registradas] == [2, 1]
+
+    async with _app_session_factory() as session:
+        for sentence in (
+            "UPDATE treatment_versions SET reason = 'x'",
+            "DELETE FROM treatment_versions",
+        ):
+            with pytest.raises(DBAPIError):
+                await session.execute(text(sentence))
+            await session.rollback()
+
+
+@pytest.mark.asyncio
+async def test_viewer_lee_versiones_pero_no_registra(
+    viewer_client_org_a, org_a_id, _session_factory
+):
+    headers = {"X-Organization-Id": str(org_a_id)}
+    async with _session_factory() as session:
+        treatment = Treatment(organization_id=org_a_id, name="Actividad visible")
+        session.add(treatment)
+        await session.commit()
+        tid = treatment.id
+    async with AsyncClient(
+        transport=ASGITransport(app=viewer_client_org_a), base_url="http://test"
+    ) as viewer:
+        preview = await viewer.get(
+            f"/rat/treatments/{tid}/versions/preview", headers=headers
+        )
+        lista = await viewer.get(f"/rat/treatments/{tid}/versions", headers=headers)
+        registro = await viewer.post(
+            f"/rat/treatments/{tid}/versions",
+            headers=headers,
+            json=_registro(preview.json()),
+        )
+    assert preview.status_code == 200
+    assert lista.json() == []
+    assert registro.status_code == 403
