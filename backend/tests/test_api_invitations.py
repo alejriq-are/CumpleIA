@@ -428,3 +428,47 @@ async def test_invitacion_sin_cargo_ni_area_y_validaciones(
             )
         ).scalar_one()
     assert member.job_title is None and member.area is None
+
+
+class _FakeOrig(Exception):
+    def __init__(self, sqlstate):
+        super().__init__(f"fallo simulado {sqlstate}")
+        self.sqlstate = sqlstate
+
+
+def _failing_commit(monkeypatch, exc_type, sqlstate):
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    original = AsyncSession.commit
+    state = {"fail": True}
+
+    async def commit(self):
+        if state["fail"]:
+            state["fail"] = False
+            raise exc_type("INSERT", {}, _FakeOrig(sqlstate))
+        return await original(self)
+
+    monkeypatch.setattr(AsyncSession, "commit", commit)
+
+
+@pytest.mark.asyncio
+async def test_error_tecnico_al_invitar_no_se_disfraza_de_jerarquia(team, monkeypatch):
+    _failing_commit(monkeypatch, DBAPIError, "08006")
+    with pytest.raises(DBAPIError):
+        await _invite(team, "owner", "tec@ejemplo.cl", "viewer")
+
+
+@pytest.mark.asyncio
+async def test_invitacion_paralela_responde_409_sin_culpar_al_rol(team, monkeypatch):
+    from sqlalchemy.exc import IntegrityError
+
+    _failing_commit(monkeypatch, IntegrityError, "23505")
+    resp = await _invite(team, "owner", "par@ejemplo.cl", "viewer")
+    assert resp.status_code == 409 and _code(resp) == "invitacion_en_curso"
+
+
+@pytest.mark.asyncio
+async def test_error_de_privilegios_al_invitar_es_jerarquia(team, monkeypatch):
+    _failing_commit(monkeypatch, DBAPIError, "42501")
+    resp = await _invite(team, "admin", "priv@ejemplo.cl", "viewer")
+    assert resp.status_code == 403 and _code(resp) == "jerarquia_roles"

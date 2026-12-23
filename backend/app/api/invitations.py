@@ -52,10 +52,18 @@ _ERRORS: dict[str, tuple[int, str]] = {
         "Solo se puede invitar como Administrador, Editor o Lector.",
     ),
     "jerarquia_roles": (403, "Un Administrador solo invita Editores y Lectores."),
+    "invitacion_en_curso": (
+        409,
+        "Ya hay una invitación pendiente para ese correo que se está procesando. "
+        "Actualiza la lista e inténtalo de nuevo.",
+    ),
     "correo_invalido": (422, "Escribe un correo electrónico válido."),
     "invitacion_no_encontrada": (404, "No se encontró esa invitación pendiente."),
     "sin_sesion": (401, "Vuelve a iniciar sesión."),
 }
+
+_INSUFFICIENT_PRIVILEGE = "42501"
+_UNIQUE_VIOLATION = "23505"
 
 
 def _error(code: str) -> HTTPException:
@@ -171,6 +179,18 @@ async def create_invitation(
     ).scalar_one_or_none()
     if actor_role == UserRole.admin and body.role == UserRole.admin:
         raise _error("jerarquia_roles")
+    # Un Administrador no puede reemplazar la invitación pendiente de otro Administrador.
+    pending_role = (
+        await db.execute(
+            select(OrganizationInvitation.role).where(
+                OrganizationInvitation.organization_id == x_organization_id,
+                OrganizationInvitation.email == email,
+                OrganizationInvitation.status == "pending",
+            )
+        )
+    ).scalar_one_or_none()
+    if actor_role == UserRole.admin and pending_role == UserRole.admin:
+        raise _error("jerarquia_roles")
     already = (
         await db.execute(
             select(Membership.id)
@@ -223,8 +243,16 @@ async def create_invitation(
         await db.commit()
     except (IntegrityError, DBAPIError) as exc:
         await db.rollback()
-        # Una invitación pendiente de otro rol que este Administrador no puede reemplazar.
-        raise _error("jerarquia_roles") from exc
+        sqlstate = getattr(exc.orig, "sqlstate", None) or getattr(
+            exc.orig, "pgcode", None
+        )
+        if sqlstate == _INSUFFICIENT_PRIVILEGE:
+            raise _error("jerarquia_roles") from exc
+        if sqlstate != _UNIQUE_VIOLATION:
+            # Fallo técnico (conexión, timeout, otra restricción): no se disfraza de regla de roles.
+            raise
+        # Dos invitaciones al mismo correo creadas a la vez: la otra ganó la carrera.
+        raise _error("invitacion_en_curso") from exc
     return InvitationCreated(
         id=row.id,
         email=email,
