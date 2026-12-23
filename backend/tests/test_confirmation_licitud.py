@@ -128,6 +128,7 @@ def confirmation(monkeypatch, complete_payload, negative_controls):
         confirmed_by=actor,
     )
     # Dobles de unidad; locks y politica real se prueban con PostgreSQL/HTTP.
+    monkeypatch.setattr(licitud.rat_links, "record", AsyncMock())
     monkeypatch.setattr(
         licitud, "lock_eipd_policy_selector_v1", AsyncMock(return_value=False)
     )

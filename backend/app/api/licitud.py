@@ -61,7 +61,7 @@ from app.schemas.pilot_preparation import (
     PilotSimulationOut,
 )
 from app.services import child_review_v2 as review_v2_service
-from app.services import client_report, mvp_dossier, pilot_preparation
+from app.services import client_report, mvp_dossier, pilot_preparation, rat_links
 from app.services import eipd_child_persistence as child_service
 from app.services import licitud as service
 from app.services import organization_acceptance as acceptance_service
@@ -171,6 +171,18 @@ async def consultar_diagnosticos_guardados(
     return await service.get_saved_basis_diagnostics_v1(
         db, x_organization_id, treatment_id, assessment_id
     )
+
+
+@router.get("/treatments/{treatment_id}/assessments/{assessment_id}/rat-link")
+async def consultar_vinculo_rat(
+    treatment_id: uuid.UUID,
+    assessment_id: uuid.UUID,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    """Informa en qué versión registrada del RAT se basa la evaluación (solo informativo)."""
+    return await rat_links.status(db, x_organization_id, treatment_id, assessment_id)
 
 
 @router.get(

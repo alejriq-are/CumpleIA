@@ -1634,6 +1634,7 @@ def m2_context_reader(monkeypatch):
 async def test_update_legal_assessment_draft_v1_reutiliza_scope_y_no_consume_version(
     monkeypatch,
 ):
+    monkeypatch.setattr(licitud_service.rat_links, "record", AsyncMock())
     organization_id = uuid.uuid4()
     treatment_id = uuid.uuid4()
     assessment_id = uuid.uuid4()
@@ -1901,6 +1902,7 @@ async def test_update_legal_assessment_draft_v1_revalida_estado_despues_del_lock
 async def test_update_legal_assessment_draft_v1_usa_scope_nuevo(
     monkeypatch,
 ):
+    monkeypatch.setattr(licitud_service.rat_links, "record", AsyncMock())
     organization_id = uuid.uuid4()
     treatment_id = uuid.uuid4()
     assessment_id = uuid.uuid4()
@@ -2197,6 +2199,7 @@ async def test_create_legal_assessment_draft_v1_rechaza_segundo_borrador(
 async def test_create_legal_assessment_draft_v1_persiste_contexto_y_reserva_version(
     monkeypatch,
 ):
+    monkeypatch.setattr(licitud_service.rat_links, "record", AsyncMock())
     organization_id = uuid.uuid4()
     treatment_id = uuid.uuid4()
     profile_id = uuid.uuid4()

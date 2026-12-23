@@ -1513,6 +1513,44 @@ class TreatmentVersion(Base):
     bundle: Mapped[dict] = mapped_column(JSONB)
 
 
+class AssessmentRatLink(Base):
+    """Versión registrada del RAT en que se basa una evaluación (RAT R3). Solo agregado."""
+
+    __tablename__ = "assessment_rat_links"
+    __table_args__ = (
+        sa.ForeignKeyConstraint(
+            ["assessment_id"], ["legal_assessments.id"], ondelete="CASCADE"
+        ),
+        sa.Index(
+            "ix_assessment_rat_links_assessment",
+            "organization_id",
+            "assessment_id",
+            "linked_at",
+            "id",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid()
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    treatment_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    assessment_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    rat_version_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("treatment_versions.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    rat_version_number: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
+    rat_source_hash: Mapped[str] = mapped_column(sa.Text)
+    linked_by: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="RESTRICT")
+    )
+    linked_at: Mapped[datetime] = mapped_column(
+        sa.TIMESTAMP(timezone=True), server_default=func.clock_timestamp()
+    )
+
+
 class LegalAssessmentSeries(Base):
     __tablename__ = "legal_assessment_series"
     __table_args__ = (
