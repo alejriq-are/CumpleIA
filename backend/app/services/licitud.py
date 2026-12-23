@@ -61,6 +61,7 @@ from app.schemas.licitud import (
     RatSnapshotThirdPartyV1,
 )
 from app.services import rat as rat_service
+from app.services import rat_links
 from app.services.biometric import evaluate_biometric_assessment_v1
 from app.services.biometric_rights_exception import (
     evaluate_biometric_rights_exception_v1,
@@ -1404,6 +1405,7 @@ async def update_legal_assessment_draft_v1(
     assessment.updated_by = profile_id
 
     await db.flush()
+    await rat_links.record(db, organization_id, treatment_id, assessment.id, profile_id)
     return assessment
 
 
@@ -1611,6 +1613,7 @@ async def create_legal_assessment_draft_v1(
             ) from None
     db.add(assessment)
     await db.flush()
+    await rat_links.record(db, organization_id, treatment_id, assessment.id, profile_id)
     return assessment
 
 

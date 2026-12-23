@@ -17,6 +17,7 @@ from app.db.models import (
     TreatmentDataCategory,
     TreatmentDataSubject,
     TreatmentPurpose,
+    TreatmentVersion,
     UserRole,
 )
 from app.services.eipd import build_eipd_context_binding_hash_v12
@@ -147,6 +148,11 @@ async def rat_m3(_session_factory, org_a_id, negative_controls):
         await db.execute(
             delete(LegalAssessmentSeries).where(
                 LegalAssessmentSeries.treatment_id == treatment_id
+            )
+        )
+        await db.execute(
+            delete(TreatmentVersion).where(
+                TreatmentVersion.treatment_id == treatment_id
             )
         )
         await db.execute(delete(Treatment).where(Treatment.id == treatment_id))
@@ -5853,3 +5859,71 @@ async def test_api_biometric_rights_exception_six_bases(
         assert (await client.post(detail + "/confirm")).status_code == 409
         assert (await client.get(detail)).json() == restored.json()
         assert (await client.get(first_url)).json() == confirmed
+
+
+async def test_api_vinculo_con_version_del_rat(client_a, rat_m3, org_a_id):
+    treatment_id, payload = rat_m3
+    url = f"/licitud/treatments/{treatment_id}/assessments"
+    rat = f"/rat/treatments/{treatment_id}"
+    headers = {"X-Organization-Id": str(org_a_id)}
+    async with AsyncClient(
+        transport=ASGITransport(app=client_a), base_url="http://test", headers=headers
+    ) as client:
+        created = await client.post(url, json=payload)
+        assert created.status_code == 201, created.text
+        assessment_url = url + "/" + created.json()["id"]
+        link_url = assessment_url + "/rat-link"
+
+        # Sin versiones registradas: el RAT se tomó con cambios sin registrar.
+        first = (await client.get(link_url)).json()
+        assert first == {
+            "linked": True,
+            "linked_version": None,
+            "linked_at": first["linked_at"],
+            "latest_version": None,
+            "has_newer_version": False,
+            "rat_has_unregistered_changes": True,
+        }
+
+        # Se registra la versión 1 del RAT y la evaluación se guarda de nuevo.
+        preview = (await client.get(rat + "/versions/preview")).json()
+        registered = await client.post(
+            rat + "/versions",
+            json={
+                "request_id": str(uuid.uuid4()),
+                "expected_source_hash": preview["source_hash"],
+                "expected_latest_version": 0,
+                "reason": "Estado base",
+            },
+        )
+        assert registered.status_code == 201, registered.text
+        saved = await client.patch(assessment_url, json={"justification": "Texto"})
+        assert saved.status_code == 200, saved.text
+        second = (await client.get(link_url)).json()
+        assert second["linked_version"] == 1
+        assert second["latest_version"] == 1
+        assert second["has_newer_version"] is False
+        assert second["rat_has_unregistered_changes"] is False
+
+        # Una versión posterior del RAT hace aparecer el aviso, sin bloquear nada.
+        await client.patch(rat, json={"business_area": "Comercial"})
+        preview = (await client.get(rat + "/versions/preview")).json()
+        again = await client.post(
+            rat + "/versions",
+            json={
+                "request_id": str(uuid.uuid4()),
+                "expected_source_hash": preview["source_hash"],
+                "expected_latest_version": 1,
+                "reason": "Área nueva",
+            },
+        )
+        assert again.status_code == 201
+        third = (await client.get(link_url)).json()
+        assert third["linked_version"] == 1
+        assert third["latest_version"] == 2
+        assert third["has_newer_version"] is True
+        assert (await client.get(assessment_url)).status_code == 200
+
+        # Una evaluación inexistente no tiene vínculo.
+        missing = await client.get(url + f"/{uuid.uuid4()}/rat-link")
+        assert missing.status_code == 404

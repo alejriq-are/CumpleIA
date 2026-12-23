@@ -38,6 +38,14 @@ const organization = {
 let faculties: Record<string, any[]> = {};
 let facultyFailure = "";
 let ratCurrent = true;
+let ratLink: Record<string, unknown> = {
+  linked: true,
+  linked_version: 1,
+  linked_at: "2026-12-18T12:00:00Z",
+  latest_version: 1,
+  has_newer_version: false,
+  rat_has_unregistered_changes: false,
+};
 let childAuthorities: any[] | null = null;
 let childReview: any[] | null = [];
 let childEventsById: Record<string, any[]> = {};
@@ -224,6 +232,14 @@ test.beforeEach(async ({ page }) => {
   faculties = {};
   facultyFailure = "";
   ratCurrent = true;
+  ratLink = {
+    linked: true,
+    linked_version: 1,
+    linked_at: "2026-12-18T12:00:00Z",
+    latest_version: 1,
+    has_newer_version: false,
+    rat_has_unregistered_changes: false,
+  };
   childAuthorities = null;
   childReview = [];
   childEventsById = {};
@@ -649,6 +665,7 @@ test.beforeEach(async ({ page }) => {
         can_confirm: false,
         activation: "deshabilitada",
       });
+    if (pathname.endsWith("/rat-link")) return result(ratLink);
     if (pathname.endsWith("/readiness"))
       return result({
         assessment_id: id,
@@ -4068,6 +4085,10 @@ test("Versiones registradas: cuatro cajas en el orden del recorrido y RAT usado"
   await expect(rat).toContainText("Titulares:");
   await expect(rat).toContainText("El RAT actual coincide con este.");
   await expect(rat).not.toContainText("El RAT cambió después");
+  await expect(rat.getByTestId("rat-link-version")).toHaveText(
+    "Esta evaluación se basa en RAT versión 1."
+  );
+  await expect(rat).not.toContainText("Hay una versión más reciente del RAT");
   // La caja de alcance abre el alcance guardado.
   await picker.getByRole("button", { name: "Alcance de la evaluación", exact: true }).click();
   await expect(page).toHaveURL(/step=3/);
@@ -4095,6 +4116,43 @@ test("Versiones registradas: avisa cuando el RAT cambió después de la evaluaci
   const rat = main(page).getByTestId("rat-used-reference");
   await expect(rat).toContainText("El RAT cambió después de esta evaluación.");
   await expect(rat).not.toContainText("El RAT actual coincide con este.");
+  expect(errors).toEqual([]);
+});
+test("Versiones registradas: avisa si hay una versión más reciente del RAT o cambios sin registrar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  ratLink = { ...ratLink, latest_version: 2, has_newer_version: true };
+  await legal(page);
+  await page
+    .locator("header")
+    .getByRole("link", { name: "Versiones registradas", exact: true })
+    .click();
+  const rat = main(page).getByTestId("rat-used-reference");
+  await expect(rat).toContainText("Esta evaluación se basa en RAT versión 1.");
+  await expect(rat).toContainText("Hay una versión más reciente del RAT (versión 2).");
+  expect(errors).toEqual([]);
+});
+test("Versiones registradas: informa si la evaluación se tomó con un RAT sin registrar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  ratLink = {
+    linked: true,
+    linked_version: null,
+    linked_at: "2026-12-18T12:00:00Z",
+    latest_version: null,
+    has_newer_version: false,
+    rat_has_unregistered_changes: true,
+  };
+  await legal(page);
+  await page
+    .locator("header")
+    .getByRole("link", { name: "Versiones registradas", exact: true })
+    .click();
+  const rat = main(page).getByTestId("rat-used-reference");
+  await expect(rat.getByTestId("rat-link-unregistered")).toContainText("cambios sin registrar");
+  await expect(rat).not.toContainText("Esta evaluación se basa en RAT versión");
   expect(errors).toEqual([]);
 });
 test("6A grupos múltiples y nota EIPD conservada al consultar y continuar", async ({ page }) => {

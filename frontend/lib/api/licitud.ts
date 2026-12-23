@@ -65,6 +65,16 @@ export type Draft = {
 export type Scope = { token: string; organizationId: string; treatmentId: string };
 const root = (scope: Scope) =>
   `/licitud/treatments/${encodeURIComponent(scope.treatmentId)}/assessments`;
+// Versión registrada del RAT en que se basa una evaluación (solo informativo, no bloquea nada).
+export interface RatLinkStatus {
+  linked: boolean;
+  linked_version: number | null;
+  linked_at: string | null;
+  latest_version: number | null;
+  has_newer_version: boolean;
+  rat_has_unregistered_changes: boolean;
+}
+
 export const licitudApi = {
   list: (scope: Scope, offset = 0) =>
     apiFetch<AssessmentSummary[]>(`${root(scope)}?offset=${offset}&limit=50`, scope),
@@ -78,6 +88,8 @@ export const licitudApi = {
       lia?: BasisReadiness | null;
       rat_context_current?: boolean | null;
     }>(`${root(scope)}/${encodeURIComponent(id)}/readiness`, scope),
+  ratLink: (scope: Scope, id: string) =>
+    apiFetch<RatLinkStatus>(`${root(scope)}/${encodeURIComponent(id)}/rat-link`, scope),
   basisDiagnostics: (scope: Scope, id: string) =>
     apiFetch<SavedBasisDiagnostics>(
       `${root(scope)}/${encodeURIComponent(id)}/basis-diagnostics`,

@@ -4,7 +4,7 @@
 // aviso viene de la lectura del servidor (`rat_context_current`); si no se puede consultar
 // no se afirma nada.
 import { useEffect, useState } from "react";
-import { licitudApi, type Assessment, type Scope } from "@/lib/api/licitud";
+import { licitudApi, type Assessment, type RatLinkStatus, type Scope } from "@/lib/api/licitud";
 
 function formatDate(value?: string) {
   if (!value) return null;
@@ -50,6 +50,18 @@ export function RatUsedReference({
     // `scope` se recrea en cada render; solo importa cuándo cambian la evaluación o lo guardado.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assessmentId, reloadKey]);
+  const [link, setLink] = useState<RatLinkStatus | null>(null);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const found = await licitudApi.ratLink(await scope(), assessmentId);
+      if (live) setLink(found);
+    })().catch(() => live && setLink(null));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assessmentId, reloadKey]);
   const snapshot = row.rat_context_snapshot;
   const date = formatDate(row.created_at);
   return (
@@ -65,6 +77,22 @@ export function RatUsedReference({
       <p>Finalidad: {row.purpose_snapshot}</p>
       <p>Categorías de datos: {names(snapshot?.data_categories)}</p>
       <p>Titulares: {names(snapshot?.data_subjects)}</p>
+      {link?.linked && link.linked_version !== null && (
+        <p data-testid="rat-link-version">
+          Esta evaluación se basa en RAT versión {link.linked_version}.
+        </p>
+      )}
+      {link?.linked && link.linked_version !== null && link.has_newer_version && (
+        <p role="status" className="rounded border border-amber-400 bg-amber-50 p-2">
+          Hay una versión más reciente del RAT (versión {link.latest_version}). Es solo un aviso:
+          puedes seguir trabajando y decidir si actualizas la evaluación.
+        </p>
+      )}
+      {link?.linked && link.linked_version === null && (
+        <p data-testid="rat-link-unregistered">
+          Esta evaluación se tomó con un RAT que tenía cambios sin registrar como versión.
+        </p>
+      )}
       {current === false && (
         <p role="status" className="rounded border border-amber-400 bg-amber-50 p-2 font-semibold">
           El RAT cambió después de esta evaluación. Lo que ves es el RAT de ese momento; revisa el
