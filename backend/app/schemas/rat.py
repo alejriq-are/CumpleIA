@@ -303,6 +303,15 @@ class TreatmentUpdate(BaseModel):
     automated_decision_description: str | None = None
 
 
+class TreatmentEventOut(ORMOut):
+    id: uuid.UUID
+    treatment_id: uuid.UUID
+    actor_profile_id: uuid.UUID
+    action: str
+    details: dict
+    created_at: datetime
+
+
 class TreatmentSummaryOut(ORMOut):
     id: uuid.UUID
     name: str

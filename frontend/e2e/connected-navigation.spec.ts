@@ -377,6 +377,36 @@ test.beforeEach(async ({ page }) => {
         ? result({ detail: "PRUEBA personas no disponibles" }, 503)
         : result(members);
     if (pathname === "/rat/treatments") return result([detail]);
+    if (pathname === `/rat/treatments/${tid}/events`)
+      return result([
+        {
+          id: "e0000000-0000-0000-0000-000000000003",
+          treatment_id: tid,
+          actor_profile_id: members[0].profile_id,
+          action: "finalidades_modificadas",
+          details: {
+            antes: [{ purpose: "PRUEBA finalidad antigua" }],
+            despues: [{ purpose: "PRUEBA finalidad nueva" }],
+          },
+          created_at: "2026-12-23T12:00:00Z",
+        },
+        {
+          id: "e0000000-0000-0000-0000-000000000002",
+          treatment_id: tid,
+          actor_profile_id: members[0].profile_id,
+          action: "campos_modificados",
+          details: { campos: { business_area: { antes: null, despues: "PRUEBA Comercial" } } },
+          created_at: "2026-12-22T12:00:00Z",
+        },
+        {
+          id: "e0000000-0000-0000-0000-000000000001",
+          treatment_id: tid,
+          actor_profile_id: members[0].profile_id,
+          action: "creada",
+          details: { nombre: "PRUEBA actividad" },
+          created_at: "2026-12-21T12:00:00Z",
+        },
+      ]);
     if (pathname === `/rat/treatments/${tid}`) {
       if (mode === "hold")
         await new Promise<void>((resolve) => {
@@ -2862,6 +2892,34 @@ test("RAT conserva campos entre secciones y nueva actividad al volver del catál
   await expect(
     main(page).getByRole("textbox", { name: "Nombre de la actividad *", exact: true })
   ).toHaveValue("[FICTICIA] Nueva actividad pendiente");
+  expect(errors).toEqual([]);
+});
+
+test("RAT: Historial de cambios muestra lo modificado, con nombres y sin escrituras", async ({
+  page,
+}) => {
+  await choose(page);
+  await mod(page, "Inventario de tratamientos");
+  await section(page, "Historial de cambios");
+  const history = main(page).getByRole("region", {
+    name: "Historial de cambios de la actividad",
+  });
+  await expect(history.locator("ol > li")).toHaveCount(3);
+  await expect(history.locator("ol > li").nth(0)).toContainText("Finalidades");
+  await expect(history.locator("ol > li").nth(0)).toContainText(
+    "Se agregó: PRUEBA finalidad nueva"
+  );
+  await expect(history.locator("ol > li").nth(0)).toContainText(
+    "Se quitó: PRUEBA finalidad antigua"
+  );
+  await expect(history.locator("ol > li").nth(1)).toContainText(
+    "Área: sin dato → PRUEBA Comercial"
+  );
+  await expect(history.locator("ol > li").nth(2)).toContainText(
+    "Se creó la actividad «PRUEBA actividad»"
+  );
+  await expect(history).not.toContainText("a0000000");
+  expect(calls.filter((v) => v.method !== "GET")).toHaveLength(0);
   expect(errors).toEqual([]);
 });
 

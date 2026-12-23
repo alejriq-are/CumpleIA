@@ -11,6 +11,7 @@ import { TreatmentDataSourcesSection } from "@/components/rat/TreatmentDataSourc
 import { TreatmentSystemsSection } from "@/components/rat/TreatmentSystemsSection";
 import { TreatmentVendorsSection } from "@/components/rat/TreatmentVendorsSection";
 import { TreatmentInternationalTransfersSection } from "@/components/rat/TreatmentInternationalTransfersSection";
+import { TreatmentHistorySection } from "@/components/rat/TreatmentHistorySection";
 import { TreatmentReviewActivationSection } from "@/components/rat/TreatmentReviewActivationSection";
 import {
   ApiError,
@@ -557,6 +558,17 @@ export function TreatmentGeneralForm({
               setDetail(updated);
               setForm(detailToForm(updated));
             }}
+          />
+        </div>
+      )}
+
+      {editing && treatmentId && (
+        <div hidden={activeSection !== "historial"}>
+          <TreatmentHistorySection
+            organizationId={orgId}
+            treatmentId={treatmentId}
+            refreshKey={detail?.updated_at ?? ""}
+            active={activeSection === "historial"}
           />
         </div>
       )}

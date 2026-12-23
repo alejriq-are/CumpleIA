@@ -41,6 +41,7 @@ from app.schemas.rat import (
     VendorCreate,
     VendorUpdate,
 )
+from app.services import rat_history
 
 
 def _not_found(detail: str) -> HTTPException:
@@ -137,6 +138,9 @@ async def crear_tratamiento(
     )
     db.add(treatment)
     await db.flush()
+    await rat_history.record(
+        db, organization_id, treatment.id, profile_id, {}, created=True
+    )
     return treatment
 
 
@@ -220,6 +224,7 @@ async def actualizar_tratamiento(
     payload: TreatmentUpdate,
 ) -> Treatment:
     treatment = await obtener_tratamiento(db, organization_id, treatment_id)
+    before = await rat_history.capture(db, organization_id, treatment_id)
     changes = payload.model_dump(exclude_unset=True)
 
     if "name" in changes and changes["name"] is None:
@@ -268,6 +273,7 @@ async def actualizar_tratamiento(
         await _revalidate_active_treatment(db, organization_id, treatment)
 
     await db.flush()
+    await rat_history.record(db, organization_id, treatment_id, profile_id, before)
     return treatment
 
 
@@ -310,6 +316,7 @@ async def reemplazar_finalidades(
     items: list[TreatmentPurposeIn],
 ) -> list[TreatmentPurpose]:
     treatment = await obtener_tratamiento(db, organization_id, treatment_id)
+    before = await rat_history.capture(db, organization_id, treatment_id)
 
     purposes = [item.purpose for item in items]
     if len(purposes) != len(set(purposes)):
@@ -339,6 +346,7 @@ async def reemplazar_finalidades(
     _mark_treatment_updated(treatment, profile_id)
     await _revalidate_active_treatment(db, organization_id, treatment)
     await db.flush()
+    await rat_history.record(db, organization_id, treatment_id, profile_id, before)
     return rows
 
 
@@ -371,6 +379,7 @@ async def reemplazar_categorias_datos(
     items: list[TreatmentDataCategoryIn],
 ) -> list[TreatmentDataCategory]:
     treatment = await obtener_tratamiento(db, organization_id, treatment_id)
+    before = await rat_history.capture(db, organization_id, treatment_id)
 
     codes = [item.category_code for item in items]
     if len(codes) != len(set(codes)):
@@ -397,6 +406,7 @@ async def reemplazar_categorias_datos(
     _mark_treatment_updated(treatment, profile_id)
     await _revalidate_active_treatment(db, organization_id, treatment)
     await db.flush()
+    await rat_history.record(db, organization_id, treatment_id, profile_id, before)
     return rows
 
 
@@ -429,6 +439,7 @@ async def reemplazar_titulares_datos(
     items: list[TreatmentDataSubjectIn],
 ) -> list[TreatmentDataSubject]:
     treatment = await obtener_tratamiento(db, organization_id, treatment_id)
+    before = await rat_history.capture(db, organization_id, treatment_id)
 
     codes = [item.category_code for item in items]
     if len(codes) != len(set(codes)):
@@ -455,6 +466,7 @@ async def reemplazar_titulares_datos(
     _mark_treatment_updated(treatment, profile_id)
     await _revalidate_active_treatment(db, organization_id, treatment)
     await db.flush()
+    await rat_history.record(db, organization_id, treatment_id, profile_id, before)
     return rows
 
 
@@ -487,6 +499,7 @@ async def reemplazar_fuentes_datos(
     items: list[TreatmentDataSourceIn],
 ) -> list[TreatmentDataSource]:
     treatment = await obtener_tratamiento(db, organization_id, treatment_id)
+    before = await rat_history.capture(db, organization_id, treatment_id)
 
     await db.execute(
         delete(TreatmentDataSource).where(
@@ -509,6 +522,7 @@ async def reemplazar_fuentes_datos(
     _mark_treatment_updated(treatment, profile_id)
     await _revalidate_active_treatment(db, organization_id, treatment)
     await db.flush()
+    await rat_history.record(db, organization_id, treatment_id, profile_id, before)
     return rows
 
 
@@ -621,6 +635,7 @@ async def reemplazar_sistemas_tratamiento(
     system_ids: list[uuid.UUID],
 ) -> list[TreatmentSystem]:
     treatment = await obtener_tratamiento(db, organization_id, treatment_id)
+    before = await rat_history.capture(db, organization_id, treatment_id)
 
     if len(system_ids) != len(set(system_ids)):
         raise _bad_request("No se permiten system_id duplicados")
@@ -664,6 +679,7 @@ async def reemplazar_sistemas_tratamiento(
     _mark_treatment_updated(treatment, profile_id)
     await _revalidate_active_treatment(db, organization_id, treatment)
     await db.flush()
+    await rat_history.record(db, organization_id, treatment_id, profile_id, before)
     return rows
 
 
@@ -776,6 +792,7 @@ async def reemplazar_vendors_tratamiento(
     items: list[TreatmentVendorIn],
 ) -> list[TreatmentVendor]:
     treatment = await obtener_tratamiento(db, organization_id, treatment_id)
+    before = await rat_history.capture(db, organization_id, treatment_id)
 
     keys = [(item.vendor_id, item.relationship_type) for item in items]
     if len(keys) != len(set(keys)):
@@ -821,6 +838,7 @@ async def reemplazar_vendors_tratamiento(
     _mark_treatment_updated(treatment, profile_id)
     await _revalidate_active_treatment(db, organization_id, treatment)
     await db.flush()
+    await rat_history.record(db, organization_id, treatment_id, profile_id, before)
     return rows
 
 
@@ -875,6 +893,7 @@ async def crear_transferencia(
     payload: InternationalTransferCreate,
 ) -> InternationalTransfer:
     treatment = await obtener_tratamiento(db, organization_id, treatment_id)
+    before = await rat_history.capture(db, organization_id, treatment_id)
 
     if payload.vendor_id is not None:
         await obtener_vendor(db, organization_id, payload.vendor_id)
@@ -890,6 +909,7 @@ async def crear_transferencia(
     _mark_treatment_updated(treatment, profile_id)
     await _revalidate_active_treatment(db, organization_id, treatment)
     await db.flush()
+    await rat_history.record(db, organization_id, treatment_id, profile_id, before)
     return transfer
 
 
@@ -910,6 +930,7 @@ async def actualizar_transferencia(
         organization_id,
         transfer.treatment_id,
     )
+    before = await rat_history.capture(db, organization_id, treatment.id)
     changes = payload.model_dump(exclude_unset=True)
 
     if "destination_country" in changes and changes["destination_country"] is None:
@@ -933,6 +954,7 @@ async def actualizar_transferencia(
     _mark_treatment_updated(treatment, profile_id)
     await _revalidate_active_treatment(db, organization_id, treatment)
     await db.flush()
+    await rat_history.record(db, organization_id, treatment.id, profile_id, before)
     return transfer
 
 
@@ -953,11 +975,13 @@ async def eliminar_transferencia(
         transfer.treatment_id,
     )
 
+    before = await rat_history.capture(db, organization_id, treatment.id)
     _mark_treatment_updated(treatment, profile_id)
     await db.delete(transfer)
     await db.flush()
     await _revalidate_active_treatment(db, organization_id, treatment)
     await db.flush()
+    await rat_history.record(db, organization_id, treatment.id, profile_id, before)
 
 
 # ── Lectura agregada de relaciones RAT ───────────────────────────────────────
