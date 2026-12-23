@@ -446,6 +446,34 @@ test.beforeEach(async ({ page }) => {
         bundle_hash: "b".repeat(64),
         bundle: ratVersionBundle,
       });
+    // Revisión y decisión de la versión del RAT: por actividad, sin evaluación.
+    const ratVersionState = pathname.match(
+      new RegExp(`^/rat/treatments/${tid}/versions/([^/]+)/(review|decision)-state$`)
+    );
+    if (ratVersionState)
+      return result({
+        organization_id: org,
+        treatment_id: tid,
+        version_id: ratVersionState[1],
+        ...(ratVersionState[2] === "review"
+          ? {
+              reviews: [],
+              authority_id: null,
+              can_review: false,
+              blocked_reason: "Se requiere una función de revisión vigente para esta actividad",
+              may_manage: true,
+            }
+          : {
+              decisions: [],
+              latest_review_id: null,
+              authority_id: null,
+              can_decide: false,
+              can_accept: false,
+              blocked_reason: "Se requiere una función de decisión vigente para esta actividad",
+              acceptance_blocked_reason: "Falta una revisión favorable",
+              may_manage: true,
+            }),
+      });
     if (pathname === `/rat/treatments/${tid}/events`)
       return result([
         {
@@ -744,6 +772,27 @@ test.beforeEach(async ({ page }) => {
     }
     const childEv = pathname.match(/\/organization-acceptance\/v1\/resolutions\/([^/]+)\/events$/);
     if (childEv && method === "GET") return result(childEventsById[childEv[1]] ?? []);
+    // Funciones del RAT: se otorgan por actividad, sin evaluación.
+    const ratFaculty = pathname.match(/\/rat\/treatments\/[^/]+\/(review|decision)-authorities$/);
+    if (ratFaculty) {
+      const key = `rat:${ratFaculty[1]}`;
+      if (method === "GET") return result(faculties[key] ?? []);
+      if (key === facultyFailure) return result({ detail: "PRUEBA facultad no registrada" }, 409);
+      const list = (faculties[key] ??= []);
+      const sequence = list.filter((f) => f.subject_id === body.subject_id).length + 1;
+      list.push({
+        id: `f-${key}-${list.length + 1}`,
+        subject_id: body.subject_id,
+        action: body.action,
+        sequence,
+        reason: body.reason,
+        reference: body.reference,
+        created_by: "10000000-0000-0000-0000-000000000099",
+        created_at: "2026-12-01T12:00:00Z",
+        expires_at: body.expires_at,
+      });
+      return result(list.at(-1), 201);
+    }
     const faculty = pathname.match(
       /\/assessments\/[^/]+\/(eipd-versions|base-fundamento-versions)\/v1\/(review|decision)-authorities(\/history)?$/
     );
@@ -1505,20 +1554,33 @@ test("Facultades de este expediente: matriz vacía y otorgamiento a EIPD y Base 
     /Resultado de otorgar a .+:/
   );
   await expect(region.getByTestId("functions-outcomes-for")).not.toContainText(person);
-  await expect(outcomes.getByRole("listitem")).toHaveCount(6);
+  await expect(outcomes.getByRole("listitem")).toHaveCount(8);
   await expect(outcomes).not.toContainText("no se registró");
+  await expect(outcomes).toContainText("RAT · Revisión: registrada");
+  await expect(outcomes).toContainText("RAT · Decisión: registrada");
   await expect(outcomes).toContainText("Infancia y adolescencia · Revisión: registrada");
   await expect(outcomes).toContainText("Infancia y adolescencia · Decisión: registrada");
   const posts = calls.filter(
     (c) => c.method === "POST" && /-authorities$|\/authority$/.test(c.path)
   );
-  expect(posts.map((c) => c.path.split("/").slice(-3).join("/")).sort()).toEqual([
+  // El RAT se otorga por actividad: su ruta no lleva evaluación.
+  expect(
+    posts
+      .map((c) =>
+        c.path.includes("/rat/")
+          ? `rat/${c.path.split("/").at(-1)}`
+          : c.path.split("/").slice(-3).join("/")
+      )
+      .sort()
+  ).toEqual([
     "base-fundamento-versions/v1/decision-authorities",
     "base-fundamento-versions/v1/review-authorities",
     "eipd-child/v4/review-authorities",
     "eipd-versions/v1/decision-authorities",
     "eipd-versions/v1/review-authorities",
     "organization-acceptance/v1/authority",
+    "rat/decision-authorities",
+    "rat/review-authorities",
   ]);
   expect(
     posts
@@ -1543,7 +1605,7 @@ test("Facultades de este expediente: matriz vacía y otorgamiento a EIPD y Base 
     "«No disponible»: no se pudo consultar"
   );
   const row = matrix.getByRole("row").filter({ hasText: "revisora.prueba@example.test" });
-  await expect(row.getByText("Vigente", { exact: true })).toHaveCount(6);
+  await expect(row.getByText("Vigente", { exact: true })).toHaveCount(8);
   const child = calls.filter(
     (c) => c.method === "POST" && /eipd-child\/v4\/review-authorities$/.test(c.path)
   );
@@ -1579,7 +1641,8 @@ test("Facultades de este expediente informa por documento cuando una actuación 
     .getByTestId("functions-matrix")
     .getByRole("row")
     .filter({ hasText: "revisora.prueba@example.test" });
-  await expect(row.getByRole("cell", { name: "Vigente" })).toHaveCount(2);
+  await expect(row.getByRole("cell", { name: "Vigente" })).toHaveCount(3);
+  await expect(outcomes).toContainText("RAT · Revisión: registrada");
   expect(errors).toEqual([]);
 });
 const holder = "10000000-0000-0000-0000-000000000042";
@@ -1908,6 +1971,7 @@ test("Facultades sobre los documentos: se puede otorgar solo en los documentos m
     .selectOption("10000000-0000-0000-0000-000000000042");
   await region.getByRole("checkbox", { name: "EIPD" }).uncheck();
   await region.getByRole("checkbox", { name: "Infancia y adolescencia" }).uncheck();
+  await region.getByRole("checkbox", { name: "RAT", exact: true }).uncheck();
   await region.getByLabel("Motivo", { exact: true }).fill("[FICTICIA] Solo Base");
   await region.getByLabel("Referencia de respaldo", { exact: true }).fill("[FICTICIA] Acta");
   await region.getByRole("button", { name: "Registrar en los documentos" }).click();
@@ -3020,6 +3084,38 @@ test("RAT: Versiones del RAT lista, abre el documento completo y registra con mo
     expected_latest_version: 1,
     expected_source_hash: "a".repeat(64),
   });
+  expect(errors).toEqual([]);
+});
+
+test("RAT: la versión abierta ofrece Registro, Revisión y Decisión por actividad", async ({
+  page,
+}) => {
+  await choose(page);
+  await mod(page, "Inventario de tratamientos");
+  await section(page, "Versiones del RAT");
+  const area = main(page).getByRole("region", { name: "Versiones registradas del RAT" });
+  await area.getByRole("button", { name: /Abrir versión 1/ }).click();
+  const article = area.getByRole("article", { name: "Versión 1 del RAT" });
+  const tabs = article.getByRole("tablist", { name: "Pasos de la versión" });
+  await expect(tabs.getByRole("tab")).toHaveCount(3);
+  await expect(tabs.getByRole("tab", { name: /1\. Registro/ })).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
+  await expect(article).toContainText("PRUEBA finalidad registrada");
+  await tabs.getByRole("tab", { name: /2\. Revisión/ }).click();
+  const review = article.getByRole("region", { name: "Revisión del RAT" });
+  await expect(review).toContainText("Revisión de la versión 1");
+  await expect(review).toContainText("Esta versión todavía no tiene revisiones.");
+  await expect(review).toContainText("Se requiere una función de revisión vigente");
+  await expect(review.getByRole("button", { name: /Registrar revisión del RAT/ })).toHaveCount(0);
+  await expect(review.getByTestId("faculties-link")).toBeVisible();
+  await tabs.getByRole("tab", { name: /3\. Decisión/ }).click();
+  const decision = article.getByRole("region", { name: "Decisión sobre el RAT" });
+  await expect(decision).toContainText("Decisión sobre la versión 1");
+  await expect(decision).toContainText("Se requiere una función de decisión vigente");
+  expect(calls.filter((v) => v.method !== "GET")).toHaveLength(0);
+  expect(calls.some((v) => v.path.includes("/assessments/") && v.path.includes("rat"))).toBe(false);
   expect(errors).toEqual([]);
 });
 

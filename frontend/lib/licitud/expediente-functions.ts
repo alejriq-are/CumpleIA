@@ -30,6 +30,9 @@ export type FunctionHistory = Record<`${FunctionDoc}:${FunctionKind}`, Faculty[]
   // Infancia (circuito propio). null: no se pudo consultar.
   "infancia:decision": Faculty[] | null;
   "infancia:review": Faculty[] | null;
+  // RAT: se otorgan por actividad de tratamiento, no por evaluación. null: no se pudo consultar.
+  "rat:decision": Faculty[] | null;
+  "rat:review": Faculty[] | null;
 };
 export type Scope = {
   token: string;
@@ -110,10 +113,28 @@ async function loadChildAuthorities(s: Scope, tail: string): Promise<Faculty[] |
     return null;
   }
 }
+// Las funciones del RAT se leen de la actividad (`/rat/treatments/{id}/...-authorities`), con la
+// misma forma que las demás. Si no se pueden consultar, no se inventa nada.
+const ratPath = (s: Scope, kind: FunctionKind) =>
+  `/rat/treatments/${encodeURIComponent(s.treatmentId)}/${kind}-authorities`;
+async function loadRat(s: Scope, kind: FunctionKind): Promise<Faculty[] | null> {
+  try {
+    const list = await apiFetch<unknown>(ratPath(s, kind), {
+      token: s.token,
+      organizationId: s.organizationId,
+      cache: "no-store",
+    });
+    return valid(list) ? list : null;
+  } catch {
+    return null;
+  }
+}
 export async function loadFunctions(s: Scope): Promise<FunctionHistory> {
   const out = {
     "infancia:decision": await loadChildDecision(s),
     "infancia:review": await loadChildReview(s),
+    "rat:review": await loadRat(s, "review"),
+    "rat:decision": await loadRat(s, "decision"),
   } as FunctionHistory;
   await Promise.all(
     functionDocs.flatMap((d) =>
@@ -152,11 +173,12 @@ export function subjectsOf(history: FunctionHistory): string[] {
   for (const list of Object.values(history)) for (const f of list ?? []) ids.add(f.subject_id);
   return [...ids].sort();
 }
-export type GrantDoc = "eipd" | "base" | "infancia";
+export type GrantDoc = "eipd" | "base" | "infancia" | "rat";
 export const grantDocs: { key: GrantDoc; name: string }[] = [
   { key: "eipd", name: "EIPD" },
   { key: "base", name: "Base y fundamento" },
   { key: "infancia", name: "Infancia y adolescencia" },
+  { key: "rat", name: "RAT" },
 ];
 export type Grant = {
   // Documentos en los que se registra la actuación (por omisión, los tres).
@@ -203,6 +225,43 @@ export async function applyGrant(s: Scope, history: FunctionHistory, g: Grant) {
       try {
         const previous = lastOf(history[`${d.key}:${k.key}`], g.subject);
         await apiFetch(functionPath(s, d.key, k.key), {
+          token: s.token,
+          organizationId: s.organizationId,
+          method: "POST",
+          body: {
+            subject_id: g.subject,
+            action: g.action,
+            expected_sequence: previous?.sequence ?? 0,
+            reason: g.reason,
+            reference: g.reference,
+            expires_at:
+              g.action === "grant" && g.expires ? new Date(g.expires).toISOString() : null,
+            ...(k.key === "decision"
+              ? { compatibility_reason: g.action === "grant" ? g.compatibility || null : null }
+              : {}),
+          },
+        });
+        outcomes.push({ label, ok: true, message: "Registrada." });
+      } catch (e) {
+        outcomes.push({
+          label,
+          ok: false,
+          message: e instanceof Error ? e.message : "No se pudo registrar.",
+        });
+      }
+    }
+  }
+  if (docs.includes("rat")) {
+    for (const k of kinds) {
+      const label = `RAT · ${k.name}`;
+      const known = history[`rat:${k.key}`];
+      if (known === null) {
+        outcomes.push({ label, ok: false, message: "no se pudo consultar la función del RAT" });
+        continue;
+      }
+      try {
+        const previous = lastOf(known, g.subject);
+        await apiFetch(ratPath(s, k.key), {
           token: s.token,
           organizationId: s.organizationId,
           method: "POST",
@@ -362,5 +421,7 @@ export function registryRows(history: FunctionHistory): RegistryRow[] {
       add(history[`${d.key}:${k.key}`], d.name, k.name, `${d.key}:${k.key}`);
   add(history["infancia:review"], "Infancia y adolescencia", "Revisión", "infancia:review");
   add(history["infancia:decision"], "Infancia y adolescencia", "Decisión", "infancia:decision");
+  add(history["rat:review"], "RAT", "Revisión", "rat:review");
+  add(history["rat:decision"], "RAT", "Decisión", "rat:decision");
   return rows.sort((a, b) => (b.at ?? "").localeCompare(a.at ?? "") || b.key.localeCompare(a.key));
 }
