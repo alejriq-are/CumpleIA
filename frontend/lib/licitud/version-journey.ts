@@ -5,7 +5,7 @@ import type { VersionScope } from "@/lib/api/eipd-versions";
 // Estado de los pasos de una versión registrada (Registro → Revisión → Decisión →
 // Confirmación y activación). Solo lee: nunca registra, habilita ni decide nada. Si una
 // lectura falla el paso queda «sin consultar»; no se infiere.
-export type RemoteJourneyKind = "eipd" | "base";
+export type RemoteJourneyKind = "eipd" | "base" | "rat";
 export type JourneyKind = RemoteJourneyKind | "child";
 export type StepState = "done" | "missing" | "waiting" | "unknown" | "locked";
 export type JourneyStep = {
@@ -31,6 +31,11 @@ const reviewOutcomes: Record<JourneyKind, Outcomes> = {
     requiere_cambios: "Requiere cambios",
     no_continuar: "No continuar",
   },
+  rat: {
+    favorable: "Favorable",
+    requiere_cambios: "Requiere cambios",
+    desfavorable: "Desfavorable",
+  },
 };
 const decisionOutcomes: Outcomes = {
   acepta: "Acepta",
@@ -41,10 +46,14 @@ export type JourneyData = {
   reviews: { outcome: string }[] | null;
   decisions: { outcome: string }[] | null;
 };
+// El RAT se revisa por actividad de tratamiento, sin evaluación; los otros documentos, por
+// expediente.
 const root = (kind: RemoteJourneyKind, s: VersionScope) =>
-  `/licitud/treatments/${encodeURIComponent(s.treatmentId)}/assessments/${encodeURIComponent(s.assessmentId)}/${
-    kind === "eipd" ? "eipd-versions" : "base-fundamento-versions"
-  }/v1`;
+  kind === "rat"
+    ? `/rat/treatments/${encodeURIComponent(s.treatmentId)}/versions`
+    : `/licitud/treatments/${encodeURIComponent(s.treatmentId)}/assessments/${encodeURIComponent(s.assessmentId)}/${
+        kind === "eipd" ? "eipd-versions" : "base-fundamento-versions"
+      }/v1`;
 async function list(
   path: string,
   s: VersionScope,
@@ -117,6 +126,8 @@ export function journeySteps(
         ? { key: "decision", label: "Decisión", state: "missing", text: "Falta" }
         : { key: "decision", label: "Decisión", state: "waiting", text: "Después de la revisión" };
   }
+  // El RAT no tiene paso de confirmación y activación: termina en la decisión.
+  if (kind === "rat") return [registro, revision, decision];
   return [
     registro,
     revision,

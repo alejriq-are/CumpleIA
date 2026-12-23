@@ -43,8 +43,10 @@ const chipClass: Record<Cell, string> = {
   vencida: "bg-slate-200 text-slate-900",
   sin: "text-slate-700",
 };
-// Columnas de la matriz, en el orden de trabajo: Base y fundamento, EIPD, Infancia y adolescencia.
+// Columnas de la matriz, en el orden de trabajo: RAT, Base y fundamento, EIPD, Infancia y
+// adolescencia. El RAT se otorga por actividad; los demás, por evaluación.
 const matrixDocs: { key: GrantDoc; name: string }[] = [
+  { key: "rat", name: "RAT" },
   { key: "base", name: "Base y fundamento" },
   { key: "eipd", name: "EIPD" },
   { key: "infancia", name: "Infancia y adolescencia" },
@@ -177,8 +179,8 @@ export function ExpedienteFunctions({
       <h3 className="font-semibold">Facultades de este expediente</h3>
       <p className="text-sm">
         Quién puede revisar y quién puede decidir en nombre de la organización, por documento. Se
-        otorgan de forma expresa y valen solo para esta evaluación. Esta vista no acredita
-        cumplimiento.
+        otorgan de forma expresa y valen solo para esta evaluación; las del RAT valen para la
+        actividad de tratamiento. Esta vista no acredita cumplimiento.
       </p>
       {error && <p role="alert">{error}</p>}
       {history && subjects.length > 0 && (
@@ -373,9 +375,9 @@ export function ExpedienteFunctions({
             }}
           >
             <p className="text-sm">
-              La misma actuación se registra en los documentos que marques (por omisión, los tres:
-              EIPD, Base y fundamento e Infancia y adolescencia). No puedes otorgarte una facultad a
-              ti mismo, y quien registra una versión no decide sobre ella.
+              La misma actuación se registra en los documentos que marques (por omisión, los cuatro:
+              EIPD, Base y fundamento, Infancia y adolescencia y RAT). No puedes otorgarte una
+              facultad a ti mismo, y quien registra una versión no decide sobre ella.
             </p>
             <fieldset disabled={busy || !history} className="min-w-0 space-y-2">
               <RecipientField

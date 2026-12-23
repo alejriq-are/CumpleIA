@@ -3,7 +3,11 @@
 // Versiones registradas del RAT: fotos completas e inmutables de la actividad, con motivo. Se
 // registran a mano (el historial automático de cambios está en otra sección).
 import { useCallback, useEffect, useState } from "react";
+import { VersionJourney } from "@/components/licitud/VersionJourney";
 import { PersonName } from "@/components/organizacion/PersonName";
+import { RatVersionDecisions } from "@/components/rat/RatVersionDecisions";
+import { RatVersionReviews } from "@/components/rat/RatVersionReviews";
+import type { JourneyStep } from "@/lib/licitud/version-journey";
 import {
   api,
   type TreatmentVersionOut,
@@ -160,6 +164,21 @@ export function TreatmentVersionsSection({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  // Paso de la versión que se está viendo y campos de revisión o decisión sin registrar.
+  const [tab, setTab] = useState<Exclude<JourneyStep["key"], "confirmacion">>("registro");
+  const [reviewPending, setReviewPending] = useState(false);
+  const [decisionPending, setDecisionPending] = useState(false);
+  const locked = reviewPending || decisionPending;
+  // El RAT se revisa por actividad: no hay evaluación, por eso `assessmentId` va vacío.
+  const scope = useCallback(
+    async () => ({
+      token: await sessionToken(),
+      organizationId,
+      treatmentId,
+      assessmentId: "",
+    }),
+    [organizationId, treatmentId]
+  );
 
   const load = useCallback(async () => {
     const token = await sessionToken();
@@ -177,6 +196,7 @@ export function TreatmentVersionsSection({
     try {
       const token = await sessionToken();
       setSelected(await api.rat.treatmentVersion(token, organizationId, treatmentId, id));
+      setTab("registro");
     } catch {
       setError("No se pudo abrir la versión.");
     }
@@ -208,6 +228,7 @@ export function TreatmentVersionsSection({
       setReason("");
       setRequestId(crypto.randomUUID());
       setSelected(saved);
+      setTab("registro");
       await load();
     } catch (e) {
       setError(
@@ -292,7 +313,8 @@ export function TreatmentVersionsSection({
               <button
                 type="button"
                 aria-pressed={selected?.id === v.id}
-                className={`w-full rounded border p-3 text-left ${
+                disabled={locked && selected?.id !== v.id}
+                className={`w-full rounded border p-3 text-left disabled:opacity-50 ${
                   selected?.id === v.id ? "border-blue-700 bg-blue-50" : "border-gray-300 bg-white"
                 }`}
                 onClick={() => void open(v.id)}
@@ -306,13 +328,70 @@ export function TreatmentVersionsSection({
           ))}
         </ul>
       )}
+      {locked && (
+        <p>
+          Termina o descarta los campos pendientes de revisión o decisión antes de cambiar de
+          versión.
+        </p>
+      )}
       {selected && (
         <article
           aria-label={`Versión ${selected.version} del RAT`}
-          className="space-y-2 rounded border border-gray-200 bg-white p-4"
+          className="space-y-3 rounded border border-gray-200 bg-white p-4"
         >
           <h3 className="text-base font-semibold">Versión {selected.version} consultada</h3>
-          <VersionSummaryView organizationId={organizationId} version={selected} />
+          <VersionJourney
+            kind="rat"
+            versionId={selected.id}
+            registeredAt={selected.created_at}
+            scope={scope}
+            targets={{
+              registro: "rat-version-registro",
+              revision: "rat-version-revision",
+              decision: "rat-version-decision",
+            }}
+            selected={tab}
+            onSelect={(key) => key !== "confirmacion" && setTab(key)}
+          />
+          <div
+            id="rat-version-registro"
+            role="tabpanel"
+            aria-labelledby="journey-tab-registro"
+            tabIndex={-1}
+            hidden={tab !== "registro"}
+          >
+            <VersionSummaryView organizationId={organizationId} version={selected} />
+          </div>
+          <div
+            id="rat-version-revision"
+            role="tabpanel"
+            aria-labelledby="journey-tab-revision"
+            tabIndex={-1}
+            hidden={tab !== "revision"}
+          >
+            <RatVersionReviews
+              key={`review-${selected.id}`}
+              versionId={selected.id}
+              versionNumber={selected.version}
+              scope={scope}
+              onPending={setReviewPending}
+            />
+          </div>
+          <div
+            id="rat-version-decision"
+            role="tabpanel"
+            aria-labelledby="journey-tab-decision"
+            tabIndex={-1}
+            hidden={tab !== "decision"}
+          >
+            <RatVersionDecisions
+              key={`decision-${selected.id}`}
+              versionId={selected.id}
+              versionNumber={selected.version}
+              scope={scope}
+              onPending={setDecisionPending}
+            />
+          </div>
         </article>
       )}
     </section>

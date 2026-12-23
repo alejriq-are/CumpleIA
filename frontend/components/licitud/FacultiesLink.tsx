@@ -10,7 +10,8 @@ export function FacultiesLink({
 }: {
   organizationId: string;
   treatmentId: string;
-  assessmentId: string;
+  // El RAT se administra por actividad: no tiene evaluación.
+  assessmentId?: string;
 }) {
   return (
     <p className="text-sm" data-testid="faculties-link">
@@ -21,7 +22,7 @@ export function FacultiesLink({
           section: "facultades",
           organizationId,
           treatmentId,
-          assessmentId,
+          assessmentId: assessmentId ?? "",
           step: 0,
         })}
         className="font-semibold text-blue-800 underline"
