@@ -2906,9 +2906,15 @@ test("RAT: Historial de cambios muestra lo modificado, con nombres y sin escritu
   });
   await expect(history.locator("ol > li")).toHaveCount(3);
   await expect(history.locator("ol > li").nth(0)).toContainText("Finalidades");
-  await expect(history.locator("ol > li").nth(0)).toContainText("Se agregó: PRUEBA finalidad nueva");
-  await expect(history.locator("ol > li").nth(0)).toContainText("Se quitó: PRUEBA finalidad antigua");
-  await expect(history.locator("ol > li").nth(1)).toContainText("Área: sin dato → PRUEBA Comercial");
+  await expect(history.locator("ol > li").nth(0)).toContainText(
+    "Se agregó: PRUEBA finalidad nueva"
+  );
+  await expect(history.locator("ol > li").nth(0)).toContainText(
+    "Se quitó: PRUEBA finalidad antigua"
+  );
+  await expect(history.locator("ol > li").nth(1)).toContainText(
+    "Área: sin dato → PRUEBA Comercial"
+  );
   await expect(history.locator("ol > li").nth(2)).toContainText(
     "Se creó la actividad «PRUEBA actividad»"
   );
