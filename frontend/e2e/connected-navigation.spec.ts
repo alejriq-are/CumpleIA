@@ -2575,6 +2575,28 @@ test("la barra guarda la base y fundamento y «Guardar y continuar» avanza solo
   expect(calls.filter((v) => v.method === "PATCH" && v.body?.justification)).toHaveLength(2);
   expect(errors).toEqual([]);
 });
+test("determinación nunca guardada: la barra dice que falta guardarla, sin hablar de cambios", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legal(page);
+  const note = page.getByTestId("step-bar-note");
+  await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
+  await expect(note).toContainText("Esta determinación todavía no está guardada.");
+  await expect(note).not.toContainText("cambios sin guardar");
+  await main(page)
+    .getByRole("radiogroup", { name: "¿Corresponde documentar EIPD?" })
+    .getByLabel(determinationText["corresponde"], { exact: true })
+    .check();
+  // Con una edición vuelve el texto de siempre (aquí, además, falta el fundamento).
+  await expect(note).toContainText("Los cambios se conservan durante esta visita.");
+  await main(page)
+    .getByLabel("Fundamento sobre EIPD", { exact: true })
+    .fill("[FICTICIA] Fundamento");
+  await expect(note).toContainText("Hay cambios sin guardar en esta sección.");
+  expect(calls.filter((v) => v.method !== "GET" && /applicab/i.test(v.path))).toEqual([]);
+  expect(errors).toEqual([]);
+});
 test("la barra guarda sin avanzar y avisa por qué no puede guardar la determinación", async ({
   page,
 }) => {

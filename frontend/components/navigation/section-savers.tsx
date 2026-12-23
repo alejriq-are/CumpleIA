@@ -18,6 +18,10 @@ import {
 export type SectionSaver = {
   // Hay cambios sin guardar en el formulario.
   dirty: boolean;
+  // Aviso propio cuando lo pendiente no son ediciones sino algo aún no registrado (p. ej. una
+  // determinación que nunca se guardó). Solo se muestra si todo lo pendiente de la sección
+  // trae aviso; si hay ediciones, manda el texto común «Hay cambios sin guardar…».
+  note?: string;
   // Hay una operación de guardado en curso.
   busy: boolean;
   // El formulario permite guardar (permisos, datos completos, sin resultado incierto).
@@ -116,7 +120,7 @@ export function useSectionSaver(key: string, saver: SectionSaver | null) {
   latest.current = saver;
   const present = saver !== null;
   const summary = saver
-    ? `${saver.dirty}|${saver.busy}|${saver.canSave}|${saver.deferred ?? false}|${saver.reason ?? ""}`
+    ? `${saver.dirty}|${saver.busy}|${saver.canSave}|${saver.deferred ?? false}|${saver.reason ?? ""}|${saver.note ?? ""}`
     : "";
   useEffect(() => {
     if (!registry) return;
@@ -131,6 +135,7 @@ export function useSectionSaver(key: string, saver: SectionSaver | null) {
       canSave: current.canSave,
       deferred: current.deferred,
       reason: current.reason,
+      note: current.note,
       // Siempre la última versión del cierre: así guarda lo que se ve en pantalla.
       save: () => (latest.current ? latest.current.save() : Promise.resolve(false)),
     });
