@@ -144,7 +144,7 @@ export function ChildAdolescentPage({
   return (
     <div key={`${organizationId}:${treatmentId}:${assessmentId}`} className="space-y-6">
       <div id={`${regionPrefix}-downloads`} hidden={view !== undefined && view !== "historial"}>
-        <MvpDossierPanel load={dossier} prepare={pilot} />
+        <MvpDossierPanel load={dossier} prepare={readOnly ? undefined : pilot} />
       </div>
       <div
         id={`${regionPrefix}-editor`}
