@@ -1434,6 +1434,44 @@ class InternationalTransfer(Base):
 # ── Módulo 3 — Bases de licitud ───────────────────────────────────────────────
 
 
+class TreatmentEvent(Base):
+    """Historial de solo agregado de cambios de una actividad de tratamiento (RAT R1)."""
+
+    __tablename__ = "treatment_events"
+    __table_args__ = (
+        sa.ForeignKeyConstraint(
+            ["treatment_id", "organization_id"],
+            ["treatments.id", "treatments.organization_id"],
+            ondelete="CASCADE",
+        ),
+        sa.Index(
+            "ix_treatment_events_treatment_created",
+            "organization_id",
+            "treatment_id",
+            "created_at",
+            "id",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid()
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    treatment_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    actor_profile_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("profiles.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    action: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    details: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        sa.TIMESTAMP(timezone=True),
+        nullable=False,
+        server_default=func.clock_timestamp(),
+    )
+
+
 class LegalAssessmentSeries(Base):
     __tablename__ = "legal_assessment_series"
     __table_args__ = (

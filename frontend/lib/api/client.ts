@@ -307,6 +307,15 @@ export type DiagnosticoActualOut = {
 // Módulo 2 — Inventario / RAT.
 export type TreatmentStatus = "borrador" | "activo" | "archivado";
 
+export interface TreatmentEventOut {
+  id: string;
+  treatment_id: string;
+  actor_profile_id: string;
+  action: string;
+  details: Record<string, unknown>;
+  created_at: string;
+}
+
 export type TreatmentSummaryOut = {
   id: string;
   name: string;
@@ -668,6 +677,16 @@ export const api = {
       treatmentId: string
     ): Promise<TreatmentDetailOut> =>
       apiFetch<TreatmentDetailOut>(`/rat/treatments/${treatmentId}`, {
+        token,
+        organizationId,
+      }),
+
+    treatmentEvents: (
+      token: string,
+      organizationId: string,
+      treatmentId: string
+    ): Promise<TreatmentEventOut[]> =>
+      apiFetch<TreatmentEventOut[]>(`/rat/treatments/${treatmentId}/events`, {
         token,
         organizationId,
       }),

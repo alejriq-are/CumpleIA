@@ -492,3 +492,131 @@ async def test_no_permite_vincular_system_de_otro_tenant(
     assert respuesta.json()["detail"] == (
         "Uno o más sistemas no pertenecen a la organización"
     )
+
+
+@pytest.mark.asyncio
+async def test_historial_registra_cambios_de_la_actividad(client_a, org_a_id):
+    headers = {"X-Organization-Id": str(org_a_id)}
+
+    async with AsyncClient(
+        transport=ASGITransport(app=client_a),
+        base_url="http://test",
+    ) as client:
+        creado = await client.post(
+            "/rat/treatments",
+            headers=headers,
+            json={"name": "Gestión de clientes"},
+        )
+        treatment_id = creado.json()["id"]
+        base = f"/rat/treatments/{treatment_id}"
+
+        # Un cambio sin diferencias no agrega eventos.
+        igual = await client.patch(
+            base, headers=headers, json={"name": "Gestión de clientes"}
+        )
+        assert igual.status_code == 200
+
+        await client.patch(
+            base,
+            headers=headers,
+            json={"name": "Gestión de clientes y socios", "business_area": "Comercial"},
+        )
+        await client.put(
+            f"{base}/purposes",
+            headers=headers,
+            json={
+                "items": [
+                    {
+                        "purpose": "Prestar el servicio",
+                        "is_primary": True,
+                        "sort_order": 0,
+                    }
+                ]
+            },
+        )
+        sistema = await client.post(
+            "/rat/systems", headers=headers, json={"name": "CRM de prueba"}
+        )
+        await client.put(
+            f"{base}/systems",
+            headers=headers,
+            json={"system_ids": [sistema.json()["id"]]},
+        )
+        await client.patch(base, headers=headers, json={"status": "archivado"})
+
+        eventos = await client.get(f"{base}/events", headers=headers)
+
+    assert eventos.status_code == 200
+    por_accion = {}
+    for evento in eventos.json():
+        por_accion.setdefault(evento["action"], []).append(evento)
+    assert set(por_accion) == {
+        "creada",
+        "campos_modificados",
+        "finalidades_modificadas",
+        "sistemas_modificados",
+        "estado_cambiado",
+    }
+    campos = por_accion["campos_modificados"][0]["details"]["campos"]
+    assert campos["name"] == {
+        "antes": "Gestión de clientes",
+        "despues": "Gestión de clientes y socios",
+    }
+    assert campos["business_area"]["antes"] is None
+    assert por_accion["estado_cambiado"][0]["details"] == {
+        "antes": "borrador",
+        "despues": "archivado",
+    }
+    sistemas = por_accion["sistemas_modificados"][0]["details"]
+    assert sistemas["antes"] == []
+    assert sistemas["despues"][0]["nombre"] == "CRM de prueba"
+    # El más reciente primero.
+    assert eventos.json()[0]["action"] == "estado_cambiado"
+
+
+@pytest.mark.asyncio
+async def test_historial_lectura_para_viewer_y_actividad_inexistente(
+    viewer_client_org_a, org_a_id, _session_factory
+):
+    headers = {"X-Organization-Id": str(org_a_id)}
+    async with _session_factory() as session:
+        treatment = Treatment(organization_id=org_a_id, name="Actividad visible")
+        session.add(treatment)
+        await session.commit()
+        treatment_id = treatment.id
+    async with AsyncClient(
+        transport=ASGITransport(app=viewer_client_org_a), base_url="http://test"
+    ) as viewer:
+        lectura = await viewer.get(
+            f"/rat/treatments/{treatment_id}/events", headers=headers
+        )
+        inexistente = await viewer.get(
+            f"/rat/treatments/{uuid.uuid4()}/events", headers=headers
+        )
+    assert lectura.status_code == 200
+    assert lectura.json() == []
+    assert inexistente.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_historial_no_se_puede_modificar_ni_borrar(
+    client_a, org_a_id, _app_session_factory
+):
+    from sqlalchemy import text
+    from sqlalchemy.exc import DBAPIError
+
+    headers = {"X-Organization-Id": str(org_a_id)}
+    async with AsyncClient(
+        transport=ASGITransport(app=client_a), base_url="http://test"
+    ) as client:
+        await client.post(
+            "/rat/treatments", headers=headers, json={"name": "Actividad inmutable"}
+        )
+    async with _app_session_factory() as session:
+        for sentence in (
+            "UPDATE treatment_events SET action = 'x'",
+            "DELETE FROM treatment_events",
+        ):
+            with pytest.raises(DBAPIError):
+                await session.execute(text(sentence))
+            await session.rollback()

@@ -35,6 +35,7 @@ from app.schemas.rat import (
     TreatmentDataSubjectOut,
     TreatmentDataSubjectsReplace,
     TreatmentDetailOut,
+    TreatmentEventOut,
     TreatmentPurposeOut,
     TreatmentPurposesReplace,
     TreatmentSummaryOut,
@@ -47,6 +48,7 @@ from app.schemas.rat import (
     VendorUpdate,
 )
 from app.services import rat as rat_service
+from app.services import rat_history
 from app.services.authorization import Permission
 
 router = APIRouter(
@@ -186,6 +188,23 @@ async def obtener_tratamiento(
         x_organization_id,
         treatment_id,
     )
+
+
+@router.get(
+    "/treatments/{treatment_id}/events",
+    response_model=list[TreatmentEventOut],
+)
+async def listar_eventos_tratamiento(
+    treatment_id: uuid.UUID,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    current_profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+) -> list[TreatmentEventOut]:
+    del current_profile
+
+    await rat_service.obtener_tratamiento(db, x_organization_id, treatment_id)
+    events = await rat_history.listar(db, x_organization_id, treatment_id)
+    return [TreatmentEventOut.model_validate(item) for item in events]
 
 
 @router.patch(
