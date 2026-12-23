@@ -456,9 +456,15 @@ for (const width of [1280, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     const { writes } = await setup(page, "annexes");
     const disclosure = page.getByText("Vínculos opcionales con riesgos y medidas", { exact: true });
-    await page.getByLabel("Sección relacionada", { exact: true }).focus();
-    await page.keyboard.press("Tab");
-    await expect(disclosure).toBeFocused();
+    // El foco puede perderse si la página termina de hidratarse justo después de enfocar; se
+    // reintenta el par «enfocar la sección y pulsar Tab» hasta que el foco llegue al desplegable.
+    const related = page.getByLabel("Sección relacionada", { exact: true });
+    await expect(async () => {
+      await related.focus();
+      await expect(related).toBeFocused({ timeout: 1000 });
+      await page.keyboard.press("Tab");
+      await expect(disclosure).toBeFocused({ timeout: 1000 });
+    }).toPass({ timeout: 10000 });
     const risks = page.getByRole("group", { name: "Riesgos vinculados (opcional)", exact: true });
     for (let cycle = 0; cycle < 3; cycle++) {
       await page.keyboard.down("Space");
