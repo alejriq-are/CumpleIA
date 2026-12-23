@@ -71,7 +71,12 @@ async def caso(
         )
     finally:
         async with _session_factory() as db:
-            for table in ("treatment_reviews", "treatment_review_authorities"):
+            for table in (
+                "treatment_decisions",
+                "treatment_decision_authorities",
+                "treatment_reviews",
+                "treatment_review_authorities",
+            ):
                 await db.execute(
                     text(f"DELETE FROM {table} WHERE treatment_id=:t"), {"t": tid}
                 )

@@ -48,9 +48,10 @@ from app.schemas.rat import (
     VendorOut,
     VendorUpdate,
 )
+from app.schemas.rat_decisions import RatDecisionAuthority, RatDecisionRegister
 from app.schemas.rat_reviews import RatReviewAuthority, RatReviewRegister
 from app.services import rat as rat_service
-from app.services import rat_history, rat_reviews, rat_versions
+from app.services import rat_decisions, rat_history, rat_reviews, rat_versions
 from app.services.authorization import Permission
 
 router = APIRouter(
@@ -736,6 +737,90 @@ async def consultar_solicitud_revision(
     db: AsyncSession = Depends(get_db),
 ):
     return await rat_reviews.lookup(
+        db,
+        x_organization_id,
+        treatment_id,
+        version_id,
+        current_profile.id,
+        request_id,
+    )
+
+
+@router.get("/treatments/{treatment_id}/decision-authorities")
+async def historial_funciones_decision(
+    treatment_id: uuid.UUID,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    current_profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    del current_profile
+
+    return await rat_decisions.authorities(db, x_organization_id, treatment_id)
+
+
+@router.post(
+    "/treatments/{treatment_id}/decision-authorities",
+    status_code=status.HTTP_201_CREATED,
+)
+async def otorgar_funcion_decision(
+    treatment_id: uuid.UUID,
+    payload: RatDecisionAuthority,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    current_profile: Profile = Depends(require_permission(Permission.manage_members)),
+    db: AsyncSession = Depends(get_db),
+):
+    return await rat_decisions.designate(
+        db, x_organization_id, treatment_id, current_profile.id, payload
+    )
+
+
+@router.get("/treatments/{treatment_id}/versions/{version_id}/decision-state")
+async def estado_decision(
+    treatment_id: uuid.UUID,
+    version_id: uuid.UUID,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    current_profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    return await rat_decisions.state(
+        db, x_organization_id, treatment_id, version_id, current_profile.id
+    )
+
+
+@router.post(
+    "/treatments/{treatment_id}/versions/{version_id}/decisions",
+    status_code=status.HTTP_201_CREATED,
+)
+async def registrar_decision(
+    treatment_id: uuid.UUID,
+    version_id: uuid.UUID,
+    payload: RatDecisionRegister,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    current_profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    return await rat_decisions.record(
+        db,
+        x_organization_id,
+        treatment_id,
+        version_id,
+        current_profile.id,
+        payload,
+    )
+
+
+@router.get(
+    "/treatments/{treatment_id}/versions/{version_id}/decision-requests/{request_id}"
+)
+async def consultar_solicitud_decision(
+    treatment_id: uuid.UUID,
+    version_id: uuid.UUID,
+    request_id: uuid.UUID,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    current_profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    return await rat_decisions.lookup(
         db,
         x_organization_id,
         treatment_id,
