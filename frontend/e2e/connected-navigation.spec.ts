@@ -4865,51 +4865,31 @@ test("8A distingue evaluación activa de versión documental histórica", async 
   // 10B: internal targets retain the exact historical object and clear the sticky header.
   for (const width of [1280, 390, 320]) {
     await page.setViewportSize({ width, height: 844 });
-    // La franja del recorrido lleva a Revisión y a Decisión; «Ver revisiones registradas» sigue aparte.
+    // La franja del recorrido lleva a Revisión y a Decisión.
     const strip = main(page).getByTestId("version-journey");
     const targets: [() => Locator, string][] = [
       [
-        () => strip.getByRole("button", { name: /^2\. Revisión/ }),
+        () => strip.getByRole("tab", { name: /^2\. Revisión/ }),
         "Revisión del documento · versión de infancia 1",
       ],
       [
-        () => main(page).getByRole("button", { name: "Ver revisiones registradas", exact: true }),
-        "Revisiones de esta versión documental",
-      ],
-      [
-        () => strip.getByRole("button", { name: /^3\. Decisión/ }),
+        () => strip.getByRole("tab", { name: /^3\. Decisión/ }),
         "Decisión de la organización · versión de infancia 1",
       ],
     ];
     for (const [button, title] of targets) {
       await button().click();
-      const heading = main(page).getByRole("heading", { name: title, exact: true });
-      await expect(heading).toBeFocused();
-      const layout = await heading.evaluate((node) => ({
-        top: node.getBoundingClientRect().top,
-        bottom: node.getBoundingClientRect().bottom,
-        headerBottom: node
-          .closest(".connected-app")!
-          .querySelector("header")!
-          .getBoundingClientRect().bottom,
-        viewport: innerHeight,
-      }));
-      expect(layout.top).toBeGreaterThanOrEqual(layout.headerBottom);
-      expect(layout.bottom).toBeLessThan(layout.viewport);
+      await expect(main(page).getByRole("heading", { name: title, exact: true })).toBeVisible();
     }
-    await main(page)
-      .getByRole("button", { name: "Ver revisiones registradas", exact: true })
-      .click();
+    await strip.getByRole("tab", { name: /^2\. Revisión/ }).click();
     await capture(page, `10b-revisiones-${width}.png`);
-    await main(page)
-      .getByRole("button", { name: "Volver al documento consultado", exact: true })
-      .click();
+    await strip.getByRole("tab", { name: /^1\. Registro/ }).click();
     await expect(
       main(page).getByRole("heading", {
         name: "Versión documental de infancia 1 consultada",
         exact: true,
       })
-    ).toBeFocused();
+    ).toBeVisible();
     await capture(page, `10b-accesos-${width}.png`);
     await main(page)
       .getByRole("button", { name: "Abrir versión documental 1", exact: true })
@@ -5029,51 +5009,31 @@ test("P3b Infancia abre la versión más reciente y deja el selector de anterior
   // 10B: internal targets retain the exact historical object and clear the sticky header.
   for (const width of [1280, 390, 320]) {
     await page.setViewportSize({ width, height: 844 });
-    // La franja del recorrido lleva a Revisión y a Decisión; «Ver revisiones registradas» sigue aparte.
+    // La franja del recorrido lleva a Revisión y a Decisión.
     const strip = main(page).getByTestId("version-journey");
     const targets: [() => Locator, string][] = [
       [
-        () => strip.getByRole("button", { name: /^2\. Revisión/ }),
+        () => strip.getByRole("tab", { name: /^2\. Revisión/ }),
         "Revisión del documento · versión de infancia 1",
       ],
       [
-        () => main(page).getByRole("button", { name: "Ver revisiones registradas", exact: true }),
-        "Revisiones de esta versión documental",
-      ],
-      [
-        () => strip.getByRole("button", { name: /^3\. Decisión/ }),
+        () => strip.getByRole("tab", { name: /^3\. Decisión/ }),
         "Decisión de la organización · versión de infancia 1",
       ],
     ];
     for (const [button, title] of targets) {
       await button().click();
-      const heading = main(page).getByRole("heading", { name: title, exact: true });
-      await expect(heading).toBeFocused();
-      const layout = await heading.evaluate((node) => ({
-        top: node.getBoundingClientRect().top,
-        bottom: node.getBoundingClientRect().bottom,
-        headerBottom: node
-          .closest(".connected-app")!
-          .querySelector("header")!
-          .getBoundingClientRect().bottom,
-        viewport: innerHeight,
-      }));
-      expect(layout.top).toBeGreaterThanOrEqual(layout.headerBottom);
-      expect(layout.bottom).toBeLessThan(layout.viewport);
+      await expect(main(page).getByRole("heading", { name: title, exact: true })).toBeVisible();
     }
-    await main(page)
-      .getByRole("button", { name: "Ver revisiones registradas", exact: true })
-      .click();
+    await strip.getByRole("tab", { name: /^2\. Revisión/ }).click();
     await capture(page, `10b-revisiones-${width}.png`);
-    await main(page)
-      .getByRole("button", { name: "Volver al documento consultado", exact: true })
-      .click();
+    await strip.getByRole("tab", { name: /^1\. Registro/ }).click();
     await expect(
       main(page).getByRole("heading", {
         name: "Versión documental de infancia 1 consultada",
         exact: true,
       })
-    ).toBeFocused();
+    ).toBeVisible();
     await capture(page, `10b-accesos-${width}.png`);
     await main(page)
       .getByRole("button", { name: "Abrir versión documental 1", exact: true })

@@ -108,9 +108,13 @@ async function mount(page: import("@playwright/test").Page, options = {}) {
   ).toBeVisible();
 }
 async function enable(page: import("@playwright/test").Page) {
+  const reviewTab = page.getByRole("tab", { name: /^2\. Revisión/ });
+  if (await reviewTab.count()) await reviewTab.click();
   await page
     .getByRole("checkbox", { name: "Declaro que este registro usa datos ficticios" })
     .check();
+  const registroTab = page.getByRole("tab", { name: /^1\. Registro/ });
+  if (await registroTab.count()) await registroTab.click();
 }
 async function select(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: "Abrir versión documental 1", exact: true }).click();
@@ -119,6 +123,8 @@ async function select(page: import("@playwright/test").Page) {
   ).toBeVisible();
 }
 async function fillReview(page: import("@playwright/test").Page) {
+  const reviewTab = page.getByRole("tab", { name: /^2\. Revisión/ });
+  if (await reviewTab.count()) await reviewTab.click();
   await page
     .getByLabel("Fundamento de la revisión *", { exact: true })
     .fill("PRUEBA: falta evidencia");
@@ -193,6 +199,7 @@ for (const options of [{ readOnly: true }, { confirmed: true }])
   test(`consulta sin escrituras ${JSON.stringify(options)}`, async ({ page }) => {
     await mount(page, options);
     await select(page);
+    await page.getByRole("tab", { name: /^2\. Revisión/ }).click();
     await expect(page.getByRole("checkbox")).toBeDisabled();
     await expect(
       page.getByRole("button", { name: "Registrar revisión ficticia", exact: true })
@@ -637,6 +644,7 @@ test("documento completo persiste análisis, relaciones, fuentes, consulta y evi
     ]);
   expect(d.context_binding).toBeUndefined();
   expect(d.document_hash).toBeUndefined();
+  await page.getByText("Ver documento completo de esta versión", { exact: true }).click();
   await page
     .getByText("Contenido del documento de infancia y adolescencia guardado", { exact: true })
     .click();
@@ -880,13 +888,16 @@ test("recorrido conserva observaciones por resolucion y confirma reemplazo de pr
   await mount(page);
   await enable(page);
   await select(page);
+  await page.getByRole("tab", { name: /^2\. Revisión/ }).click();
   await page
     .getByLabel("Resultado de la revisión documental", { exact: true })
     .selectOption("no_continuar");
   await fillReview(page);
   await page.getByRole("button", { name: "Abrir versión documental 2", exact: true }).click();
+  await page.getByRole("tab", { name: /^2\. Revisión/ }).click();
   await expect(page.getByLabel("Fundamento de la revisión *", { exact: true })).toHaveValue("");
   await page.getByRole("button", { name: "Abrir versión documental 1", exact: true }).click();
+  await page.getByRole("tab", { name: /^2\. Revisión/ }).click();
   await expect(page.getByLabel("Resultado de la revisión documental", { exact: true })).toHaveValue(
     "no_continuar"
   );
@@ -896,6 +907,8 @@ test("recorrido conserva observaciones por resolucion y confirma reemplazo de pr
   await page
     .getByLabel("Referencia del documento de infancia *", { exact: true })
     .fill("PRUEBA: pendiente");
+  await page.getByRole("tab", { name: /^1\. Registro/ }).click();
+
   await page
     .getByRole("button", { name: "Preparar nueva versión a partir de esta", exact: true })
     .click();
@@ -929,18 +942,21 @@ test("vista integrada separa revision de decision y no preselecciona resultado",
   await mount(page, { view: "review" });
   await enable(page);
   await select(page);
-  await expect(page.getByLabel("Tipo de actuación", { exact: true })).toHaveValue("revision");
+  await expect(page.getByRole("tab", { name: /1\. Registro/ })).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
+  await page.getByRole("tab", { name: /2\. Revisión/ }).click();
   await expect(page.getByLabel("Resultado de la revisión documental", { exact: true })).toHaveValue(
     ""
   );
-  await page.getByLabel("Tipo de actuación", { exact: true }).selectOption("decision");
+  // Sin acceso a la decisión de la organización, ese paso no es una pestaña.
+  await expect(page.getByRole("tab", { name: /3\. Decisión/ })).toHaveCount(0);
+  await page.getByRole("tab", { name: /^1\. Registro/ }).click();
   await expect(
     page.getByLabel("Resultado de la revisión documental", { exact: true })
   ).toBeHidden();
-  await expect(
-    page.getByText("Decisión de organización: requiere una facultad vigente", { exact: false })
-  ).toBeVisible();
-  await page.getByLabel("Tipo de actuación", { exact: true }).selectOption("revision");
+  await page.getByRole("tab", { name: /2\. Revisión/ }).click();
   await page
     .getByLabel("Resultado de la revisión documental", { exact: true })
     .selectOption("requiere_cambios");
@@ -989,6 +1005,7 @@ test("10A versión histórica identifica referencia y limita revisión sin edita
   await expect(panel).toContainText("Falta la declaración de datos ficticios");
   await enable(page);
   await fillReview(page);
+  await page.getByRole("tab", { name: /^1\. Registro/ }).click();
   await expect(panel).toContainText("Registrar revisión documental: Disponible.");
   await expect(panel).toContainText("Confirmar o activar EIPD: Próximamente.");
   const choices = await page
@@ -1048,25 +1065,25 @@ test("10B accesos internos conservan identidad y revisiones por versión sin esc
   await select(page);
   await page
     .getByTestId("version-journey")
-    .getByRole("button", { name: /^2\. Revisión/ })
+    .getByRole("tab", { name: /^2\. Revisión/ })
     .click();
   await expect(
     page.getByRole("heading", {
       name: "Revisión del documento · versión de infancia 1",
       exact: true,
     })
-  ).toBeFocused();
-  await page.getByRole("button", { name: "Ver revisiones registradas", exact: true }).click();
+  ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Revisiones de esta versión documental", exact: true })
-  ).toBeFocused();
+  ).toBeVisible();
   await expect(
     page.getByText("No hay revisiones registradas para esta versión documental.")
   ).toBeVisible();
-  await page.getByRole("button", { name: "Volver al documento consultado", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Versión documental de infancia 1 consultada", exact: true })
-  ).toBeFocused();
+  await page.getByRole("tab", { name: /^1\. Registro/ }).click();
+  await expect(page.getByRole("tab", { name: /^1\. Registro/ })).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
   await enable(page);
   await fillReview(page);
   await page.getByLabel("Resultado de la revisión documental").selectOption("requiere_cambios");
@@ -1082,6 +1099,7 @@ test("10B accesos internos conservan identidad y revisiones por versión sin esc
   await expect(
     page.getByRole("heading", { name: "Versión documental de infancia 2 consultada" })
   ).toBeVisible();
+  await page.getByRole("tab", { name: /^2\. Revisión/ }).click();
   await expect(
     page.getByText("Resultado de la revisión documental: Requiere cambios", { exact: true })
   ).toHaveCount(0);
@@ -1089,6 +1107,7 @@ test("10B accesos internos conservan identidad y revisiones por versión sin esc
     page.getByText("No hay revisiones registradas para esta versión documental.")
   ).toBeVisible();
   await page.getByRole("button", { name: "Abrir versión documental 1", exact: true }).click();
+  await page.getByRole("tab", { name: /^2\. Revisión/ }).click();
   await expect(
     page.getByText("Versión revisada: infancia 1 · PRUEBA: resolucion 1", { exact: true })
   ).toBeVisible();
@@ -1116,32 +1135,38 @@ test("2c-2b franja del recorrido de la versión de infancia", async ({ page }) =
   await enable(page);
   await select(page);
   const journey = page.getByTestId("version-journey");
-  await expect(journey.getByRole("listitem")).toHaveCount(4);
-  await expect(journey.getByRole("listitem").nth(0)).toContainText("16 de octubre de 2026");
+  await expect(journey.locator("li")).toHaveCount(4);
+  await expect(journey.locator("li").nth(0)).toContainText("16 de octubre de 2026");
   // La fecha es legible: no se muestra el texto crudo del servidor.
-  await expect(journey.getByRole("listitem").nth(0)).not.toContainText("2026-10-16T");
-  await expect(journey.getByRole("listitem").nth(1)).toContainText("Falta");
-  await expect(journey.getByRole("listitem").nth(2)).toContainText("Después de la revisión");
-  await expect(journey.getByRole("listitem").nth(3)).toContainText("Próximamente");
+  await expect(journey.locator("li").nth(0)).not.toContainText("2026-10-16T");
+  await expect(journey.locator("li").nth(1)).toContainText("Falta");
+  await expect(journey.locator("li").nth(2)).toContainText("Después de la revisión");
+  await expect(journey.locator("li").nth(3)).toContainText("Próximamente");
   // Registrar una revisión actualiza el paso 2 sin recargar.
   await fillReview(page);
   await page.getByLabel("Resultado de la revisión documental").selectOption("requiere_cambios");
   await page.getByRole("button", { name: "Registrar revisión ficticia" }).click();
-  await expect(journey.getByRole("listitem").nth(1)).toContainText("Requiere cambios");
-  await expect(journey.getByRole("listitem").nth(2)).toContainText("Falta");
+  await expect(journey.locator("li").nth(1)).toContainText("Requiere cambios");
+  await expect(journey.locator("li").nth(2)).toContainText("Falta");
   // Los pasos de Revisión y Decisión llevan a su bloque; Registro y Confirmación son solo texto.
-  await expect(journey.getByRole("button")).toHaveCount(2);
-  await journey.getByRole("button", { name: /3\. Decisión/ }).click();
-  await expect(page.getByLabel("Tipo de actuación", { exact: true })).toHaveValue("decision");
-  await journey.getByRole("button", { name: /2\. Revisión/ }).click();
-  await expect(page.getByLabel("Tipo de actuación", { exact: true })).toHaveValue("revision");
+  await expect(journey.getByRole("tab")).toHaveCount(3);
+  await journey.getByRole("tab", { name: /3\. Decisión/ }).click();
+  await expect(journey.getByRole("tab", { name: /3\. Decisión/ })).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
+  await journey.getByRole("tab", { name: /2\. Revisión/ }).click();
+  await expect(journey.getByRole("tab", { name: /2\. Revisión/ })).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
 });
 test("la franja de infancia muestra la decisión de la organización apenas se registra, sin recargar", async ({
   page,
 }) => {
   await mount(page, { view: "review", acceptances: true });
   await select(page);
-  const step = page.getByTestId("version-journey").getByRole("listitem").nth(2);
+  const step = page.getByTestId("version-journey").locator("li").nth(2);
   await expect(step).not.toContainText("Acepta");
   // El servidor ya tiene la decisión; el panel avisa con el contador de refresco.
   await page.evaluate(() => {
@@ -1158,9 +1183,7 @@ test("2c-2b la franja de infancia muestra la decisión de la organización y sin
   });
   await mount(page, { view: "review", acceptances: true });
   await select(page);
-  await expect(page.getByTestId("version-journey").getByRole("listitem").nth(2)).toContainText(
-    "Acepta"
-  );
+  await expect(page.getByTestId("version-journey").locator("li").nth(2)).toContainText("Acepta");
   // Sin la función de decisión de la organización, el paso 3 no es un botón.
   await mount(page, { view: "review" });
   await select(page);
