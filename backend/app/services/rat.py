@@ -24,6 +24,7 @@ from app.db.models import (
     TreatmentPurpose,
     TreatmentSystem,
     TreatmentVendor,
+    TreatmentVersion,
     Vendor,
 )
 from app.schemas.rat import (
@@ -283,6 +284,18 @@ async def eliminar_tratamiento(
     treatment_id: uuid.UUID,
 ) -> None:
     treatment = await obtener_tratamiento(db, organization_id, treatment_id)
+    registered = await db.scalar(
+        select(func.count())
+        .select_from(TreatmentVersion)
+        .where(
+            TreatmentVersion.organization_id == organization_id,
+            TreatmentVersion.treatment_id == treatment_id,
+        )
+    )
+    if registered:
+        raise _conflict(
+            "La actividad tiene versiones registradas y no se puede eliminar; archívala"
+        )
     await db.delete(treatment)
     await db.flush()
 

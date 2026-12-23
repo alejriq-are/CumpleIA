@@ -75,15 +75,15 @@ def _plain(value: Any) -> Any:
     return value
 
 
-def _row(row: Any) -> dict[str, Any]:
+def plain_row(item: Any) -> dict[str, Any]:
     return {
-        column.key: _plain(getattr(row, column.key))
-        for column in row.__mapper__.column_attrs
+        column.key: _plain(getattr(item, column.key))
+        for column in item.__mapper__.column_attrs
         if column.key not in _ROW_EXCLUDED
     }
 
 
-def _order(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def ordered(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(rows, key=lambda item: repr(sorted(item.items())))
 
 
@@ -124,7 +124,7 @@ async def capture(
             .scalars()
             .all()
         )
-        items = [_row(row) for row in rows]
+        items = [plain_row(item) for item in rows]
         if key == "proveedores":
             names = dict(
                 (
@@ -137,7 +137,7 @@ async def capture(
             )
             for item in items:
                 item["nombre"] = names.get(uuid.UUID(item["vendor_id"]))
-        snapshot["secciones"][key] = _order(items)
+        snapshot["secciones"][key] = ordered(items)
     systems = (
         await db.execute(
             select(System.id, System.name)
@@ -149,7 +149,7 @@ async def capture(
             )
         )
     ).all()
-    snapshot["secciones"]["sistemas"] = _order(
+    snapshot["secciones"]["sistemas"] = ordered(
         [{"system_id": str(item.id), "nombre": item.name} for item in systems]
     )
     return snapshot

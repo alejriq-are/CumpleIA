@@ -307,6 +307,31 @@ export type DiagnosticoActualOut = {
 // Módulo 2 — Inventario / RAT.
 export type TreatmentStatus = "borrador" | "activo" | "archivado";
 
+export interface TreatmentVersionBundle {
+  actividad: Record<string, unknown>;
+  estado: string;
+  secciones: Record<string, Record<string, unknown>[]>;
+  version: number;
+  reason: string;
+  registered_by: string;
+}
+export interface TreatmentVersionSummary {
+  id: string;
+  version: number;
+  created_by: string;
+  created_at: string;
+  reason: string;
+  bundle_hash: string;
+}
+export interface TreatmentVersionOut extends TreatmentVersionSummary {
+  bundle: TreatmentVersionBundle;
+}
+export interface TreatmentVersionPreview {
+  material: Omit<TreatmentVersionBundle, "version" | "reason" | "registered_by">;
+  source_hash: string;
+  latest_version: number;
+}
+
 export interface TreatmentEventOut {
   id: string;
   treatment_id: string;
@@ -689,6 +714,55 @@ export const api = {
       apiFetch<TreatmentEventOut[]>(`/rat/treatments/${treatmentId}/events`, {
         token,
         organizationId,
+      }),
+
+    treatmentVersions: (
+      token: string,
+      organizationId: string,
+      treatmentId: string
+    ): Promise<TreatmentVersionSummary[]> =>
+      apiFetch<TreatmentVersionSummary[]>(`/rat/treatments/${treatmentId}/versions`, {
+        token,
+        organizationId,
+      }),
+
+    treatmentVersion: (
+      token: string,
+      organizationId: string,
+      treatmentId: string,
+      versionId: string
+    ): Promise<TreatmentVersionOut> =>
+      apiFetch<TreatmentVersionOut>(`/rat/treatments/${treatmentId}/versions/${versionId}`, {
+        token,
+        organizationId,
+      }),
+
+    previewTreatmentVersion: (
+      token: string,
+      organizationId: string,
+      treatmentId: string
+    ): Promise<TreatmentVersionPreview> =>
+      apiFetch<TreatmentVersionPreview>(`/rat/treatments/${treatmentId}/versions/preview`, {
+        token,
+        organizationId,
+      }),
+
+    registerTreatmentVersion: (
+      token: string,
+      organizationId: string,
+      treatmentId: string,
+      body: {
+        request_id: string;
+        expected_source_hash: string;
+        expected_latest_version: number;
+        reason: string;
+      }
+    ): Promise<TreatmentVersionOut> =>
+      apiFetch<TreatmentVersionOut>(`/rat/treatments/${treatmentId}/versions`, {
+        token,
+        organizationId,
+        method: "POST",
+        body,
       }),
 
     createTreatment: (

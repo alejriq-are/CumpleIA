@@ -43,12 +43,13 @@ from app.schemas.rat import (
     TreatmentUpdate,
     TreatmentVendorOut,
     TreatmentVendorsReplace,
+    TreatmentVersionRegister,
     VendorCreate,
     VendorOut,
     VendorUpdate,
 )
 from app.services import rat as rat_service
-from app.services import rat_history
+from app.services import rat_history, rat_versions
 from app.services.authorization import Permission
 
 router = APIRouter(
@@ -205,6 +206,59 @@ async def listar_eventos_tratamiento(
     await rat_service.obtener_tratamiento(db, x_organization_id, treatment_id)
     events = await rat_history.listar(db, x_organization_id, treatment_id)
     return [TreatmentEventOut.model_validate(item) for item in events]
+
+
+@router.get("/treatments/{treatment_id}/versions/preview")
+async def previsualizar_version(
+    treatment_id: uuid.UUID,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    current_profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    del current_profile
+
+    return await rat_versions.preview(db, x_organization_id, treatment_id)
+
+
+@router.get("/treatments/{treatment_id}/versions")
+async def listar_versiones(
+    treatment_id: uuid.UUID,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    current_profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    del current_profile
+
+    rows = await rat_versions.history(db, x_organization_id, treatment_id)
+    return [rat_versions.output(row, with_bundle=False) for row in rows]
+
+
+@router.post("/treatments/{treatment_id}/versions", status_code=status.HTTP_201_CREATED)
+async def registrar_version(
+    treatment_id: uuid.UUID,
+    payload: TreatmentVersionRegister,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    current_profile: Profile = Depends(
+        require_permission(Permission.register_document)
+    ),
+    db: AsyncSession = Depends(get_db),
+):
+    return await rat_versions.register(
+        db, x_organization_id, treatment_id, current_profile.id, payload
+    )
+
+
+@router.get("/treatments/{treatment_id}/versions/{version_id}")
+async def obtener_version(
+    treatment_id: uuid.UUID,
+    version_id: uuid.UUID,
+    x_organization_id: Annotated[uuid.UUID, Header()],
+    current_profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    del current_profile
+
+    return await rat_versions.detail(db, x_organization_id, treatment_id, version_id)
 
 
 @router.patch(

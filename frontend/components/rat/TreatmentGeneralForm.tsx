@@ -12,6 +12,7 @@ import { TreatmentSystemsSection } from "@/components/rat/TreatmentSystemsSectio
 import { TreatmentVendorsSection } from "@/components/rat/TreatmentVendorsSection";
 import { TreatmentInternationalTransfersSection } from "@/components/rat/TreatmentInternationalTransfersSection";
 import { TreatmentHistorySection } from "@/components/rat/TreatmentHistorySection";
+import { TreatmentVersionsSection } from "@/components/rat/TreatmentVersionsSection";
 import { TreatmentReviewActivationSection } from "@/components/rat/TreatmentReviewActivationSection";
 import {
   ApiError,
@@ -569,6 +570,17 @@ export function TreatmentGeneralForm({
             treatmentId={treatmentId}
             refreshKey={detail?.updated_at ?? ""}
             active={activeSection === "historial"}
+          />
+        </div>
+      )}
+
+      {editing && treatmentId && (
+        <div hidden={activeSection !== "versiones"}>
+          <TreatmentVersionsSection
+            organizationId={orgId}
+            treatmentId={treatmentId}
+            active={activeSection === "versiones"}
+            dirty={pending}
           />
         </div>
       )}

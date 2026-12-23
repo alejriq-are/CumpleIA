@@ -42,6 +42,7 @@ export function parseWork(hash: string): WorkLocation | null {
         "transferencias",
         "revision",
         "historial",
+        "versiones",
       ],
       licitud: [
         "catalogo",
@@ -92,6 +93,7 @@ export const ratSections = [
   ["transferencias", "Transferencias internacionales"],
   ["revision", "Revisión del tratamiento"],
   ["historial", "Historial de cambios"],
+  ["versiones", "Versiones del RAT"],
 ];
 export const eipdSections = eipdStepLabels;
 
