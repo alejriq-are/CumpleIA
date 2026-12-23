@@ -210,6 +210,7 @@ test("formulario y cliente reales registran una negativa en API aislada", async 
     await expect(page.getByRole("status")).toContainText(
       "Versión documental de infancia 1 registrada"
     );
+    await page.getByRole("tab", { name: /^2\. Revisión/ }).click();
     await page
       .getByLabel("Fundamento de la revisión *", { exact: true })
       .fill("PRUEBA: faltan evidencias ficticias");
@@ -220,6 +221,7 @@ test("formulario y cliente reales registran una negativa en API aislada", async 
     await expect(page.getByRole("status")).toContainText("Revisión negativa registrada");
     await page.getByRole("button", { name: "Actualizar historial de infancia" }).click();
     await page.getByRole("button", { name: "Abrir versión documental 1", exact: true }).click();
+    await page.getByRole("tab", { name: /^2\. Revisión/ }).click();
     await expect(page.getByText("PRUEBA-CHROMIUM-INFANCIA-V4", { exact: true })).toBeVisible();
     // El servidor tambien debe rechazar la decision positiva fuera del formulario.
     const successor = await page.evaluate(

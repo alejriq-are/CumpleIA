@@ -51,6 +51,7 @@ async function open(page: Page, state: object = {}) {
     .getByRole("checkbox", { name: "Declaro que este registro usa datos ficticios" })
     .check();
   await page.getByRole("button", { name: "Abrir versión documental 1", exact: true }).click();
+  await page.getByRole("tab", { name: /^2\. Revisión/ }).click();
   await expect(page.getByLabel("Resultado de la revisión documental")).toBeVisible();
 }
 const posts = (page: Page) =>

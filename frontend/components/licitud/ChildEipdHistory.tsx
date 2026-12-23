@@ -129,21 +129,8 @@ export function ChildEipdHistory({
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const reviewHistoryHeading = useRef<HTMLHeadingElement>(null);
   const decisionHeading = useRef<HTMLHeadingElement>(null);
-  const [jump, setJump] = useState<"review" | "history" | "decision" | null>(null);
   const [copyOrigin, setCopyOrigin] = useState<{ version: number; reference: string } | null>(null);
-  useEffect(() => {
-    if (!jump) return;
-    const target =
-      jump === "review"
-        ? reviewHeading.current
-        : jump === "history"
-          ? reviewHistoryHeading.current
-          : decisionHeading.current;
-    focusDocumentSection(target);
-    setJump(null);
-  }, [jump]);
   const editionHelpId = useId();
-  const actuationHelpId = useId();
   const reviewHelpId = useId();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [selected, setSelected] = useState<ChildResolution | null>(null);
@@ -170,7 +157,8 @@ export function ChildEipdHistory({
   useEffect(() => {
     onPending?.(pending);
   }, [pending, onPending]);
-  const [actuation, setActuation] = useState<"revision" | "decision">("revision");
+  // Paso de la versión que se está viendo: Registro, Revisión o Decisión.
+  const [tab, setTab] = useState<"registro" | "revision" | "decision">("registro");
   const [decision, setDecision] = useState<ReviewOutcome | "">(
     view === "all" ? "requiere_cambios" : ""
   );
@@ -255,6 +243,7 @@ export function ChildEipdHistory({
     setError("");
     setFeedbackAt("top");
     setMessage("");
+    setTab("registro");
     if (selected) reviewDrafts.current[selected.id] = { decision, rationale, reference };
     const remembered = reviewDrafts.current[row.id];
     setDecision(remembered?.decision ?? (view === "all" ? "requiere_cambios" : ""));
@@ -868,18 +857,6 @@ export function ChildEipdHistory({
                   {String(selected.document.document_reference ?? "Sin referencia")}. Fecha de
                   registro (hora de Chile): {formatDateTime(selected.created_at)}.
                 </p>
-                <nav
-                  aria-label="Accesos al documento de infancia consultado"
-                  className="flex flex-wrap gap-2"
-                >
-                  <button
-                    type="button"
-                    className={documentNavigationButtonClass}
-                    onClick={() => setJump("history")}
-                  >
-                    Ver revisiones registradas
-                  </button>
-                </nav>
                 <JourneyStrip
                   steps={journeySteps("child", selected.created_at, {
                     reviews: events.map((event) => ({ outcome: event.decision })),
@@ -892,336 +869,347 @@ export function ChildEipdHistory({
                       : [],
                   })}
                   canStep={(key) =>
-                    key === "revision" || (key === "decision" && !!organizationAcceptance)
+                    key === "registro" ||
+                    key === "revision" ||
+                    (key === "decision" && !!organizationAcceptance)
                   }
+                  selected={tab}
+                  panelId={(key) => `child-${key === "registro" ? "registro" : key}-panel`}
                   onStep={(key) => {
-                    if (key === "revision") {
-                      setActuation("revision");
-                      setJump("review");
-                    } else if (key === "decision") {
-                      setActuation("decision");
-                      setJump("decision");
-                    }
+                    if (key === "registro" || key === "revision" || key === "decision") setTab(key);
                   }}
                 />
-                <DocumentCapabilities
-                  object={`Versión documental de infancia ${selected.version} · ${String(selected.document.document_reference ?? "Sin referencia")}`}
-                  actions={[
-                    {
-                      action: "Editar esta versión",
-                      state: "blocked",
-                      reason:
-                        "Es un registro histórico conservado. Preparar una copia no modifica este original.",
-                    },
-                    {
-                      action: "Preparar nueva versión a partir de esta",
-                      state: !editable || busy ? "blocked" : "available",
-                      reason:
-                        registrationReason ||
-                        "Copia su contenido a una preparación temporal; solo el registro explícito crea otra versión.",
-                    },
-                    {
-                      action: "Registrar revisión documental",
-                      state:
-                        !editable ||
-                        busy ||
-                        !fictitious ||
-                        !decision ||
-                        !rationale.trim() ||
-                        !reference.trim()
-                          ? "blocked"
-                          : "available",
-                      reason:
-                        registrationReason ||
-                        (!fictitious
-                          ? "Falta la declaración de datos ficticios."
-                          : !decision || !rationale.trim() || !reference.trim()
-                            ? "Selecciona Requiere cambios o No continuar y completa fundamento y referencia en Revisión del documento."
-                            : "Registra una observación sobre esta versión exacta; no modifica el documento ni decide por la organización."),
-                    },
-                    {
-                      action: "Decisión de la organización",
-                      state: organizationAcceptance ? "pending" : "blocked",
-                      reason: organizationAcceptance
-                        ? "Selecciona Decisión de la organización para consultar la facultad de la persona de esta sesión. Ser administrador no concede esa facultad."
-                        : "Este recorrido no tiene integrada una decisión organizacional.",
-                    },
-                    {
-                      action: "Confirmar o activar EIPD",
-                      state: "soon",
-                      reason:
-                        "Ni una revisión ni Acepta el documento habilitan estas acciones. La consulta histórica no verifica la vigencia del material actual.",
-                    },
-                  ]}
-                />
-                <EipdDocumentView
-                  value={selected.document}
-                  documentKind="de infancia y adolescencia"
-                />
-                {view !== "all" && (
-                  <label className="block font-medium">
-                    Tipo de actuación
-                    <select
-                      aria-label="Tipo de actuación"
-                      aria-describedby={actuationHelpId}
-                      className="block w-full rounded border p-2"
-                      value={actuation}
-                      onChange={(e) => setActuation(e.target.value as "revision" | "decision")}
-                    >
-                      <option value="revision">Revisión del documento</option>
-                      <option value="decision">Decisión de la organización</option>
-                    </select>
-                  </label>
-                )}
-                {view !== "all" && (
-                  <p id={actuationHelpId} aria-live="polite" className="text-sm">
-                    {actuation === "revision"
-                      ? "Revisión del documento: registra observaciones sobre la resolución seleccionada. No expresa una decisión de la organización ni modifica el original."
-                      : "Decisión de organización: requiere una facultad vigente y se refiere a esta resolución exacta. Es distinta de revisar y no confirma ni activa EIPD."}
-                  </p>
-                )}
-                <div hidden={view !== "all" && actuation !== "decision"}>
-                  {organizationAcceptance && (
-                    <h3 ref={decisionHeading} tabIndex={-1} className="scroll-mt-80 font-semibold">
-                      Decisión de la organización · versión de infancia {selected.version}
-                    </h3>
-                  )}
-                  {organizationAcceptance?.(selected, !editable || readOnly)}
-                </div>
-                <button
-                  type="button"
-                  className={documentNavigationButtonClass}
-                  disabled={!editable || busy}
-                  onClick={() => (pending ? setConfirmCopy(true) : copySelected())}
+                <div
+                  id="child-registro-panel"
+                  role="tabpanel"
+                  aria-labelledby="journey-tab-registro"
+                  tabIndex={-1}
+                  hidden={tab !== "registro"}
+                  className="space-y-3"
                 >
-                  {documentLabels.copyChild}
-                </button>
-                {confirmCopy && (
-                  <aside
-                    role="alertdialog"
-                    aria-label="Reemplazar documento en preparación"
-                    className="space-y-3 rounded border border-amber-400 bg-amber-50 p-4"
-                  >
-                    <p>
-                      Copiar esta resolución reemplazará el documento que estás preparando. El
-                      original y las versiones registradas no cambian.
-                    </p>
-                    <button type="button" disabled={busy} onClick={copySelected}>
-                      Reemplazar preparación con una copia de esta versión
-                    </button>
-                    <button type="button" onClick={() => setConfirmCopy(false)}>
-                      Conservar documento en preparación
-                    </button>
-                  </aside>
-                )}
-                <dl>
-                  <dt className="rounded-t border border-blue-200 bg-blue-100 px-3 py-2 font-semibold text-blue-950">
-                    Referencia
-                  </dt>
-                  <dd className="rounded-b border border-t-0 border-blue-200 bg-white px-3 py-3 whitespace-pre-wrap break-words text-slate-950">
-                    {String(selected.document.document_reference ?? "Sin referencia")}
-                  </dd>
-                  <dt className="rounded-t border border-blue-200 bg-blue-100 px-3 py-2 font-semibold text-blue-950">
-                    {documentLabels.edition}
-                  </dt>
-                  <dd className="rounded-b border border-t-0 border-blue-200 bg-white px-3 py-3 whitespace-pre-wrap break-words text-slate-950">
-                    {String(selected.document.document_version ?? "Sin declarar")}
-                  </dd>
-                  <dt className="rounded-t border border-blue-200 bg-blue-100 px-3 py-2 font-semibold text-blue-950">
-                    Notas
-                  </dt>
-                  <dd className="rounded-b border border-t-0 border-blue-200 bg-white px-3 py-3 whitespace-pre-wrap break-words text-slate-950">
-                    {String(selected.document.notes ?? "Sin notas")}
-                  </dd>
-                  <dt className="rounded-t border border-blue-200 bg-blue-100 px-3 py-2 font-semibold text-blue-950">
-                    Fecha de registro (hora de Chile)
-                  </dt>
-                  <dd className="rounded-b border border-t-0 border-blue-200 bg-white px-3 py-3 whitespace-pre-wrap break-words text-slate-950">
-                    {formatRegistered(selected.created_at)}
-                  </dd>
-                </dl>
-                <details>
-                  <summary className={documentDisclosureClass}>
-                    Identificación técnica (para auditoría)
-                  </summary>
-                  <dl className="break-all">
+                  <DocumentCapabilities
+                    object={`Versión documental de infancia ${selected.version} · ${String(selected.document.document_reference ?? "Sin referencia")}`}
+                    actions={[
+                      {
+                        action: "Editar esta versión",
+                        state: "blocked",
+                        reason:
+                          "Es un registro histórico conservado. Preparar una copia no modifica este original.",
+                      },
+                      {
+                        action: "Preparar nueva versión a partir de esta",
+                        state: !editable || busy ? "blocked" : "available",
+                        reason:
+                          registrationReason ||
+                          "Copia su contenido a una preparación temporal; solo el registro explícito crea otra versión.",
+                      },
+                      {
+                        action: "Registrar revisión documental",
+                        state:
+                          !editable ||
+                          busy ||
+                          !fictitious ||
+                          !decision ||
+                          !rationale.trim() ||
+                          !reference.trim()
+                            ? "blocked"
+                            : "available",
+                        reason:
+                          registrationReason ||
+                          (!fictitious
+                            ? "Falta la declaración de datos ficticios."
+                            : !decision || !rationale.trim() || !reference.trim()
+                              ? "Selecciona Requiere cambios o No continuar y completa fundamento y referencia en Revisión del documento."
+                              : "Registra una observación sobre esta versión exacta; no modifica el documento ni decide por la organización."),
+                      },
+                      {
+                        action: "Decisión de la organización",
+                        state: organizationAcceptance ? "pending" : "blocked",
+                        reason: organizationAcceptance
+                          ? "Selecciona Decisión de la organización para consultar la facultad de la persona de esta sesión. Ser administrador no concede esa facultad."
+                          : "Este recorrido no tiene integrada una decisión organizacional.",
+                      },
+                      {
+                        action: "Confirmar o activar EIPD",
+                        state: "soon",
+                        reason:
+                          "Ni una revisión ni Acepta el documento habilitan estas acciones. La consulta histórica no verifica la vigencia del material actual.",
+                      },
+                    ]}
+                  />
+                  <dl>
                     <dt className="rounded-t border border-blue-200 bg-blue-100 px-3 py-2 font-semibold text-blue-950">
-                      Resolución
+                      Referencia
                     </dt>
                     <dd className="rounded-b border border-t-0 border-blue-200 bg-white px-3 py-3 whitespace-pre-wrap break-words text-slate-950">
-                      {selected.id}
+                      {String(selected.document.document_reference ?? "Sin referencia")}
                     </dd>
                     <dt className="rounded-t border border-blue-200 bg-blue-100 px-3 py-2 font-semibold text-blue-950">
-                      Documento
+                      {documentLabels.edition}
                     </dt>
                     <dd className="rounded-b border border-t-0 border-blue-200 bg-white px-3 py-3 whitespace-pre-wrap break-words text-slate-950">
-                      {selected.document_hash}
+                      {String(selected.document.document_version ?? "Sin declarar")}
                     </dd>
                     <dt className="rounded-t border border-blue-200 bg-blue-100 px-3 py-2 font-semibold text-blue-950">
-                      Contexto
+                      Notas
                     </dt>
                     <dd className="rounded-b border border-t-0 border-blue-200 bg-white px-3 py-3 whitespace-pre-wrap break-words text-slate-950">
-                      {selected.context_hash}
+                      {String(selected.document.notes ?? "Sin notas")}
                     </dd>
                     <dt className="rounded-t border border-blue-200 bg-blue-100 px-3 py-2 font-semibold text-blue-950">
-                      Material de infancia
+                      Fecha de registro (hora de Chile)
                     </dt>
                     <dd className="rounded-b border border-t-0 border-blue-200 bg-white px-3 py-3 whitespace-pre-wrap break-words text-slate-950">
-                      {selected.child_material_hash}
+                      {formatRegistered(selected.created_at)}
                     </dd>
                   </dl>
-                </details>
-                <p className="rounded border border-blue-300 bg-blue-50 p-3">
-                  Revisarás la resolución {selected.version}:{" "}
-                  {String(selected.document.document_reference ?? "Sin referencia")}. La observación
-                  no modifica el original ni justifica los cambios de otra versión.
-                </p>
-                <div hidden={view !== "all" && actuation !== "revision"}>
-                  <h3 ref={reviewHeading} tabIndex={-1} className="scroll-mt-80 font-semibold">
-                    Revisión del documento · versión de infancia {selected.version}
-                  </h3>
-                  <form
-                    id="child-review-form"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (!editable || busy || !fictitious || !access.canReview) return;
-                      void write("review");
-                    }}
+                  <details>
+                    <summary className={documentDisclosureClass}>
+                      Ver documento completo de esta versión
+                    </summary>
+                    <EipdDocumentView
+                      value={selected.document}
+                      documentKind="de infancia y adolescencia"
+                    />
+                  </details>
+                  <button
+                    type="button"
+                    className={documentNavigationButtonClass}
+                    disabled={!editable || busy}
+                    onClick={() => (pending ? setConfirmCopy(true) : copySelected())}
                   >
-                    <fieldset
-                      disabled={!editable || busy || !fictitious || !access.canReview}
-                      className="space-y-3"
+                    {documentLabels.copyChild}
+                  </button>
+                  {confirmCopy && (
+                    <aside
+                      role="alertdialog"
+                      aria-label="Reemplazar documento en preparación"
+                      className="space-y-3 rounded border border-amber-400 bg-amber-50 p-4"
                     >
-                      <legend>
-                        {reviewAccess ? "Registrar revisión" : "Registrar revisión negativa"}
-                      </legend>
-                      {!access.canReview && access.reason && (
-                        <p data-testid="review-blocked" className="text-sm">
-                          {access.reason}
+                      <p>
+                        Copiar esta resolución reemplazará el documento que estás preparando. El
+                        original y las versiones registradas no cambian.
+                      </p>
+                      <button type="button" disabled={busy} onClick={copySelected}>
+                        Reemplazar preparación con una copia de esta versión
+                      </button>
+                      <button type="button" onClick={() => setConfirmCopy(false)}>
+                        Conservar documento en preparación
+                      </button>
+                    </aside>
+                  )}
+                  <details>
+                    <summary className={documentDisclosureClass}>
+                      Identificación técnica (para auditoría)
+                    </summary>
+                    <dl className="break-all">
+                      <dt className="rounded-t border border-blue-200 bg-blue-100 px-3 py-2 font-semibold text-blue-950">
+                        Resolución
+                      </dt>
+                      <dd className="rounded-b border border-t-0 border-blue-200 bg-white px-3 py-3 whitespace-pre-wrap break-words text-slate-950">
+                        {selected.id}
+                      </dd>
+                      <dt className="rounded-t border border-blue-200 bg-blue-100 px-3 py-2 font-semibold text-blue-950">
+                        Documento
+                      </dt>
+                      <dd className="rounded-b border border-t-0 border-blue-200 bg-white px-3 py-3 whitespace-pre-wrap break-words text-slate-950">
+                        {selected.document_hash}
+                      </dd>
+                      <dt className="rounded-t border border-blue-200 bg-blue-100 px-3 py-2 font-semibold text-blue-950">
+                        Contexto
+                      </dt>
+                      <dd className="rounded-b border border-t-0 border-blue-200 bg-white px-3 py-3 whitespace-pre-wrap break-words text-slate-950">
+                        {selected.context_hash}
+                      </dd>
+                      <dt className="rounded-t border border-blue-200 bg-blue-100 px-3 py-2 font-semibold text-blue-950">
+                        Material de infancia
+                      </dt>
+                      <dd className="rounded-b border border-t-0 border-blue-200 bg-white px-3 py-3 whitespace-pre-wrap break-words text-slate-950">
+                        {selected.child_material_hash}
+                      </dd>
+                    </dl>
+                  </details>
+                </div>
+                <div
+                  id="child-revision-panel"
+                  role="tabpanel"
+                  aria-labelledby="journey-tab-revision"
+                  tabIndex={-1}
+                  hidden={tab !== "revision"}
+                  className="space-y-3"
+                >
+                  <p className="rounded border border-blue-300 bg-blue-50 p-3">
+                    Revisarás la resolución {selected.version}:{" "}
+                    {String(selected.document.document_reference ?? "Sin referencia")}. La
+                    observación no modifica el original ni justifica los cambios de otra versión.
+                  </p>
+                  <h3
+                    ref={reviewHistoryHeading}
+                    tabIndex={-1}
+                    className="scroll-mt-80 font-semibold"
+                  >
+                    Revisiones de esta versión documental
+                  </h3>
+                  <p>
+                    Antecedentes de la versión de infancia {selected.version} ·{" "}
+                    {String(selected.document.document_reference ?? "Sin referencia")}. Esta lista
+                    no es una auditoría completa del expediente.
+                  </p>
+                  {events.length === 0 && (
+                    <p>No hay revisiones registradas para esta versión documental.</p>
+                  )}
+                  <ul>
+                    {events.map((event) => (
+                      <li key={event.id} className="rounded border p-3">
+                        <p>
+                          Resultado de la revisión documental:{" "}
+                          {event.decision === "favorable"
+                            ? "Favorable"
+                            : event.decision === "requiere_cambios"
+                              ? "Requiere cambios"
+                              : "No continuar"}
+                        </p>
+                        <p>
+                          Versión revisada: infancia {selected.version} ·{" "}
+                          {String(selected.document.document_reference ?? "Sin referencia")}
+                        </p>
+                        <p className="whitespace-pre-wrap">
+                          Fundamento de la revisión: {event.rationale}
+                        </p>
+                        <p>
+                          Referencia de la revisión: <span>{event.review_reference}</span>
+                        </p>
+                        <p>
+                          Fecha de registro (hora de Chile): {formatRegistered(event.created_at)}
+                        </p>
+                        <p>
+                          Registrada por:{" "}
+                          <PersonName
+                            organizationId={selected.organization_id}
+                            id={event.created_by}
+                          />
+                        </p>
+                        <p>
+                          Política registrada:{" "}
+                          {event.policy_reference ?? event.policy_snapshot?.policy_reference}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                  <div>
+                    <h3 ref={reviewHeading} tabIndex={-1} className="scroll-mt-80 font-semibold">
+                      Revisión del documento · versión de infancia {selected.version}
+                    </h3>
+                    <form
+                      id="child-review-form"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (!editable || busy || !fictitious || !access.canReview) return;
+                        void write("review");
+                      }}
+                    >
+                      <fieldset
+                        disabled={!editable || busy || !fictitious || !access.canReview}
+                        className="space-y-3"
+                      >
+                        <legend>
+                          {reviewAccess ? "Registrar revisión" : "Registrar revisión negativa"}
+                        </legend>
+                        {!access.canReview && access.reason && (
+                          <p data-testid="review-blocked" className="text-sm">
+                            {access.reason}
+                          </p>
+                        )}
+                        <label className="block">
+                          {documentLabels.reviewResult}
+                          <select
+                            className="block w-full rounded border p-2"
+                            value={decision}
+                            required
+                            aria-label={documentLabels.reviewResult}
+                            aria-describedby={reviewHelpId}
+                            onChange={(e) => setDecision(e.target.value as ReviewOutcome)}
+                          >
+                            {view !== "all" && <option value="">Selecciona un resultado</option>}
+                            {reviewAccess && (
+                              <option value="favorable" disabled={!access.canFavorable}>
+                                Favorable
+                                {access.canFavorable ? "" : " (requiere el documento completo)"}
+                              </option>
+                            )}
+                            <option value="requiere_cambios">Requiere cambios</option>
+                            <option value="no_continuar">No continuar</option>
+                          </select>
+                        </label>
+                        <p id={reviewHelpId} className="text-sm" aria-live="polite">
+                          {!decision
+                            ? "Selecciona el resultado que describa tu observación y explica los motivos en el fundamento."
+                            : decision === "favorable"
+                              ? "Favorable: la versión documental queda revisada sin observaciones pendientes. No decide, no confirma ni activa la EIPD; la decisión es de la organización. Explica en el fundamento qué revisaste."
+                              : decision === "requiere_cambios"
+                                ? "Requiere cambios: identifica faltantes o correcciones necesarias antes de otra revisión. Explica qué debe cambiar y por qué."
+                                : "No continuar: documenta la recomendación de no seguir con lo planteado en esta resolución. Explica sus motivos; no borra el documento ni activa acciones automáticamente."}
+                        </p>
+                        <label className="block">
+                          Fundamento de la revisión *
+                          <textarea
+                            className="block w-full rounded border p-2"
+                            aria-label="Fundamento de la revisión *"
+                            required
+                            value={rationale}
+                            onChange={(e) => setRationale(e.target.value)}
+                          />
+                        </label>
+                        <label className="block">
+                          Referencia de la revisión *
+                          <input
+                            className="block w-full rounded border p-2"
+                            required
+                            value={reference}
+                            onChange={(e) => setReference(e.target.value)}
+                          />
+                        </label>
+                        <FooterAction
+                          formId="child-review-form"
+                          barClassName={footerButton}
+                          disabled={!editable || busy || !fictitious || !access.canReview}
+                        >
+                          Registrar revisión ficticia
+                        </FooterAction>
+                      </fieldset>
+                      {!fictitious && (
+                        <p data-testid="review-needs-fictitious" className="text-sm">
+                          Para registrar la revisión, marca «Declaro que este registro usa datos
+                          ficticios» al inicio de esta sección.
                         </p>
                       )}
-                      <label className="block">
-                        {documentLabels.reviewResult}
-                        <select
-                          className="block w-full rounded border p-2"
-                          value={decision}
-                          required
-                          aria-label={documentLabels.reviewResult}
-                          aria-describedby={reviewHelpId}
-                          onChange={(e) => setDecision(e.target.value as ReviewOutcome)}
-                        >
-                          {view !== "all" && <option value="">Selecciona un resultado</option>}
-                          {reviewAccess && (
-                            <option value="favorable" disabled={!access.canFavorable}>
-                              Favorable
-                              {access.canFavorable ? "" : " (requiere el documento completo)"}
-                            </option>
-                          )}
-                          <option value="requiere_cambios">Requiere cambios</option>
-                          <option value="no_continuar">No continuar</option>
-                        </select>
-                      </label>
-                      <p id={reviewHelpId} className="text-sm" aria-live="polite">
-                        {!decision
-                          ? "Selecciona el resultado que describa tu observación y explica los motivos en el fundamento."
-                          : decision === "favorable"
-                            ? "Favorable: la versión documental queda revisada sin observaciones pendientes. No decide, no confirma ni activa la EIPD; la decisión es de la organización. Explica en el fundamento qué revisaste."
-                            : decision === "requiere_cambios"
-                              ? "Requiere cambios: identifica faltantes o correcciones necesarias antes de otra revisión. Explica qué debe cambiar y por qué."
-                              : "No continuar: documenta la recomendación de no seguir con lo planteado en esta resolución. Explica sus motivos; no borra el documento ni activa acciones automáticamente."}
-                      </p>
-                      <label className="block">
-                        Fundamento de la revisión *
-                        <textarea
-                          className="block w-full rounded border p-2"
-                          aria-label="Fundamento de la revisión *"
-                          required
-                          value={rationale}
-                          onChange={(e) => setRationale(e.target.value)}
-                        />
-                      </label>
-                      <label className="block">
-                        Referencia de la revisión *
-                        <input
-                          className="block w-full rounded border p-2"
-                          required
-                          value={reference}
-                          onChange={(e) => setReference(e.target.value)}
-                        />
-                      </label>
-                      <FooterAction
-                        formId="child-review-form"
-                        barClassName={footerButton}
-                        disabled={!editable || busy || !fictitious || !access.canReview}
-                      >
-                        Registrar revisión ficticia
-                      </FooterAction>
-                    </fieldset>
-                    {!fictitious && (
-                      <p data-testid="review-needs-fictitious" className="text-sm">
-                        Para registrar la revisión, marca «Declaro que este registro usa datos
-                        ficticios» al inicio de esta sección.
-                      </p>
-                    )}
-                    <div ref={reviewFeedback}>
-                      {feedbackAt === "review" && <Feedback error={error} message={message} />}
-                    </div>
-                  </form>
+                      <div ref={reviewFeedback}>
+                        {feedbackAt === "review" && <Feedback error={error} message={message} />}
+                      </div>
+                    </form>
+                  </div>
                 </div>
-                <h3 ref={reviewHistoryHeading} tabIndex={-1} className="scroll-mt-80 font-semibold">
-                  Revisiones de esta versión documental
-                </h3>
-                <p>
-                  Antecedentes de la versión de infancia {selected.version} ·{" "}
-                  {String(selected.document.document_reference ?? "Sin referencia")}. Esta lista no
-                  es una auditoría completa del expediente.
-                </p>
-                <button
-                  type="button"
-                  className={documentNavigationButtonClass}
-                  onClick={() => focusDocumentSection(selectedHeading.current)}
+                <div
+                  id="child-decision-panel"
+                  role="tabpanel"
+                  aria-labelledby="journey-tab-decision"
+                  tabIndex={-1}
+                  hidden={tab !== "decision"}
+                  className="space-y-3"
                 >
-                  Volver al documento consultado
-                </button>
-                {events.length === 0 && (
-                  <p>No hay revisiones registradas para esta versión documental.</p>
-                )}
-                <ul>
-                  {events.map((event) => (
-                    <li key={event.id} className="rounded border p-3">
-                      <p>
-                        Resultado de la revisión documental:{" "}
-                        {event.decision === "favorable"
-                          ? "Favorable"
-                          : event.decision === "requiere_cambios"
-                            ? "Requiere cambios"
-                            : "No continuar"}
-                      </p>
-                      <p>
-                        Versión revisada: infancia {selected.version} ·{" "}
-                        {String(selected.document.document_reference ?? "Sin referencia")}
-                      </p>
-                      <p className="whitespace-pre-wrap">
-                        Fundamento de la revisión: {event.rationale}
-                      </p>
-                      <p>
-                        Referencia de la revisión: <span>{event.review_reference}</span>
-                      </p>
-                      <p>Fecha de registro (hora de Chile): {formatRegistered(event.created_at)}</p>
-                      <p>
-                        Registrada por:{" "}
-                        <PersonName
-                          organizationId={selected.organization_id}
-                          id={event.created_by}
-                        />
-                      </p>
-                      <p>
-                        Política registrada:{" "}
-                        {event.policy_reference ?? event.policy_snapshot?.policy_reference}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
+                  <div>
+                    {organizationAcceptance && (
+                      <h3
+                        ref={decisionHeading}
+                        tabIndex={-1}
+                        className="scroll-mt-80 font-semibold"
+                      >
+                        Decisión de la organización · versión de infancia {selected.version}
+                      </h3>
+                    )}
+                    {organizationAcceptance?.(selected, !editable || readOnly)}
+                  </div>
+                </div>
               </>
             )}
           </div>
