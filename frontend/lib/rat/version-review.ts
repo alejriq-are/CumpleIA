@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/api/client";
 import type { VersionScope } from "@/lib/api/eipd-versions";
 
 // Revisión y decisión de las versiones registradas del RAT. El circuito es el mismo de Base y
@@ -105,4 +106,51 @@ export function belongsTo(value: Linked | null | undefined, s: VersionScope, ver
     value.organization_id === s.organizationId &&
     value.treatment_id === s.treatmentId
   );
+}
+
+// Estado de revisión y decisión de una versión registrada del RAT, para mostrarlo donde se usa
+// (por ejemplo en la evaluación que se basa en ella). Solo lee: nunca registra nada. Si una
+// lectura falla, ese dato queda en `null` y no se afirma nada.
+export type RatVersionStatus = {
+  review: RatReviewOutcome | "sin" | null;
+  decision: RatDecisionOutcome | "sin" | null;
+};
+type Read = { outcome?: unknown }[] | undefined;
+const lastOutcome = <T extends string>(
+  list: Read,
+  allowed: Record<string, string>
+): T | "sin" | null => {
+  if (!Array.isArray(list)) return null;
+  const last = list.at(-1);
+  if (!last) return "sin";
+  return typeof last.outcome === "string" && Object.hasOwn(allowed, last.outcome)
+    ? (last.outcome as T)
+    : null;
+};
+export async function loadRatVersionStatus(
+  s: { token: string; organizationId: string; treatmentId: string },
+  versionNumber: number
+): Promise<RatVersionStatus> {
+  const options = { token: s.token, organizationId: s.organizationId, cache: "no-store" as const };
+  const root = `/rat/treatments/${encodeURIComponent(s.treatmentId)}`;
+  const versions = await apiFetch<{ id: string; version: number }[]>(`${root}/versions`, options);
+  const found = Array.isArray(versions) ? versions.find((v) => v.version === versionNumber) : null;
+  if (!found) return { review: null, decision: null };
+  const base = `${root}/versions/${encodeURIComponent(found.id)}`;
+  const read = async (path: string, key: "reviews" | "decisions") => {
+    try {
+      const value = await apiFetch<Record<string, unknown>>(`${base}/${path}`, options);
+      return value?.[key] as Read;
+    } catch {
+      return undefined;
+    }
+  };
+  const [reviews, decisions] = await Promise.all([
+    read("review-state", "reviews"),
+    read("decision-state", "decisions"),
+  ]);
+  return {
+    review: lastOutcome<RatReviewOutcome>(reviews, ratReviewOutcomes),
+    decision: lastOutcome<RatDecisionOutcome>(decisions, ratDecisionOutcomes),
+  };
 }

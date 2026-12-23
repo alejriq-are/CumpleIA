@@ -46,6 +46,8 @@ let ratLink: Record<string, unknown> = {
   has_newer_version: false,
   rat_has_unregistered_changes: false,
 };
+let ratReviews: any[] = [];
+let ratDecisions: any[] = [];
 let childAuthorities: any[] | null = null;
 let childReview: any[] | null = [];
 let childEventsById: Record<string, any[]> = {};
@@ -240,6 +242,8 @@ test.beforeEach(async ({ page }) => {
     has_newer_version: false,
     rat_has_unregistered_changes: false,
   };
+  ratReviews = [];
+  ratDecisions = [];
   childAuthorities = null;
   childReview = [];
   childEventsById = {};
@@ -457,14 +461,14 @@ test.beforeEach(async ({ page }) => {
         version_id: ratVersionState[1],
         ...(ratVersionState[2] === "review"
           ? {
-              reviews: [],
+              reviews: ratReviews,
               authority_id: null,
               can_review: false,
               blocked_reason: "Se requiere una función de revisión vigente para esta actividad",
               may_manage: true,
             }
           : {
-              decisions: [],
+              decisions: ratDecisions,
               latest_review_id: null,
               authority_id: null,
               can_decide: false,
@@ -4227,6 +4231,56 @@ test("Versiones registradas: avisa si hay una versión más reciente del RAT o c
   const rat = main(page).getByTestId("rat-used-reference");
   await expect(rat).toContainText("Esta evaluación se basa en RAT versión 1.");
   await expect(rat).toContainText("Hay una versión más reciente del RAT (versión 2).");
+  expect(errors).toEqual([]);
+});
+test("Versiones registradas: muestra si la versión del RAT en que se basa fue aceptada", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  ratReviews = [{ outcome: "favorable" }];
+  ratDecisions = [{ outcome: "acepta" }];
+  await legal(page);
+  await page
+    .locator("header")
+    .getByRole("link", { name: "Versiones registradas", exact: true })
+    .click();
+  const rat = main(page).getByTestId("rat-used-reference");
+  await expect(rat.getByTestId("rat-link-version")).toHaveText(
+    "Esta evaluación se basa en RAT versión 1."
+  );
+  await expect(rat.getByTestId("rat-link-decision")).toHaveText(
+    "Esa versión del RAT está aceptada por la organización. Revisión: Favorable. Es solo un aviso: no certifica cumplimiento legal."
+  );
+  expect(calls.filter((call) => call.method !== "GET")).toEqual([]);
+  expect(errors).toEqual([]);
+});
+test("Versiones registradas: la versión del RAT sin decisión no se presenta como aceptada", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await legal(page);
+  await page
+    .locator("header")
+    .getByRole("link", { name: "Versiones registradas", exact: true })
+    .click();
+  const decision = main(page).getByTestId("rat-link-decision");
+  await expect(decision).toContainText("aún no tiene decisión de la organización");
+  await expect(decision).toContainText("Sin revisión registrada.");
+  await expect(decision).not.toContainText("aceptada");
+  expect(errors).toEqual([]);
+});
+test("Versiones registradas: la versión del RAT rechazada se dice tal cual", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  ratReviews = [{ outcome: "desfavorable" }];
+  ratDecisions = [{ outcome: "rechaza" }];
+  await legal(page);
+  await page
+    .locator("header")
+    .getByRole("link", { name: "Versiones registradas", exact: true })
+    .click();
+  await expect(main(page).getByTestId("rat-link-decision")).toContainText(
+    "Esa versión del RAT está rechazada por la organización. Revisión: Desfavorable."
+  );
   expect(errors).toEqual([]);
 });
 test("Versiones registradas: informa si la evaluación se tomó con un RAT sin registrar", async ({
