@@ -272,310 +272,336 @@ export function TreatmentGeneralForm({
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      onChangeCapture={() => {
-        if (activeSection && activeSection !== "general")
-          setDirtySections((prev) => ({ ...prev, [activeSection]: true }));
-      }}
-      className="space-y-6"
-    >
-      {editing && detail && <TreatmentProgress treatment={detail} />}
-      {organizaciones.length > 1 && !editing && (
-        <label className="block text-sm text-gray-700">
-          Organización
-          <select
-            value={orgId}
-            onChange={(e) => setOrgId(e.target.value)}
-            className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-          >
-            {organizaciones.map((org) => (
-              <option key={org.id} value={org.id}>
-                {org.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-
-      {error && <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
-
-      <section
-        hidden={!!activeSection && activeSection !== "general"}
-        className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm"
+    <>
+      <form
+        onSubmit={handleSubmit}
+        onChangeCapture={() => {
+          if (activeSection && activeSection !== "general")
+            setDirtySections((prev) => ({ ...prev, [activeSection]: true }));
+        }}
+        className="space-y-6"
       >
-        <div className="mb-6">
-          <h2 className="text-lg font-semibold text-gray-900">Información general</h2>
-          <p className="mt-1 text-sm text-gray-500">
-            Describe la actividad de tratamiento. Podrás completar las demás secciones del RAT
-            posteriormente.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          <label className="md:col-span-2">
-            <span className="text-sm font-medium text-gray-700">Nombre de la actividad *</span>
-            <input
-              type="text"
-              required
-              value={form.name}
-              onChange={(e) => update("name", e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-              placeholder="Ej. Gestión de clientes"
-            />
-          </label>
-
-          <label className="md:col-span-2">
-            <span className="text-sm font-medium text-gray-700">Descripción</span>
-            <textarea
-              rows={3}
-              value={form.description}
-              onChange={(e) => update("description", e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-            />
-          </label>
-
-          <label>
-            <span className="text-sm font-medium text-gray-700">Área de negocio</span>
-            <input
-              type="text"
-              value={form.business_area}
-              onChange={(e) => update("business_area", e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-              placeholder="Ej. Comercial"
-            />
-          </label>
-
-          <label>
-            <span className="text-sm font-medium text-gray-700">Rol de la organización *</span>
+        {editing && detail && <TreatmentProgress treatment={detail} />}
+        {organizaciones.length > 1 && !editing && (
+          <label className="block text-sm text-gray-700">
+            Organización
             <select
-              required
-              value={form.organization_role}
-              onChange={(e) => update("organization_role", e.target.value as OrganizationRole | "")}
+              value={orgId}
+              onChange={(e) => setOrgId(e.target.value)}
               className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
             >
-              <option value="">Selecciona</option>
-              <option value="responsable">Responsable</option>
-              <option value="encargado">Encargado</option>
+              {organizaciones.map((org) => (
+                <option key={org.id} value={org.id}>
+                  {org.name}
+                </option>
+              ))}
             </select>
           </label>
+        )}
 
-          <label className="md:col-span-2">
-            <span className="text-sm font-medium text-gray-700">
-              Descripción general del flujo de datos
-            </span>
-            <textarea
-              rows={4}
-              value={form.data_flow_description}
-              onChange={(e) => update("data_flow_description", e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-              placeholder="Describe de forma simple cómo se obtienen, usan y almacenan los datos."
-            />
-          </label>
+        {error && (
+          <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
+        )}
 
-          <label>
-            <span className="text-sm font-medium text-gray-700">Fecha de inicio</span>
-            <input
-              type="date"
-              value={form.start_date}
-              onChange={(e) => update("start_date", e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 shadow-sm"
-            />
-          </label>
-
-          <label>
-            <span className="text-sm font-medium text-gray-700">Próxima revisión</span>
-            <input
-              type="datetime-local"
-              value={form.next_review_at}
-              onChange={(e) => update("next_review_at", e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 shadow-sm"
-            />
-          </label>
-
-          <label className="md:col-span-2">
-            <span className="text-sm font-medium text-gray-700">Regla de conservación</span>
-            <textarea
-              rows={2}
-              value={form.retention_rule}
-              onChange={(e) => update("retention_rule", e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 shadow-sm"
-              placeholder="Ej. Cinco años desde el término de la relación contractual."
-            />
-          </label>
-
-          <label className="md:col-span-2">
-            <span className="text-sm font-medium text-gray-700">Método de eliminación</span>
-            <textarea
-              rows={2}
-              value={form.deletion_method}
-              onChange={(e) => update("deletion_method", e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 shadow-sm"
-              placeholder="Ej. Eliminación segura del sistema y respaldos según política interna."
-            />
-          </label>
-
-          <div className="md:col-span-2">
-            <label className="flex items-center gap-3 text-sm font-medium text-gray-700">
-              <input
-                type="checkbox"
-                checked={form.has_automated_decisions}
-                onChange={(e) => update("has_automated_decisions", e.target.checked)}
-                className="h-4 w-4 rounded border-gray-300"
-              />
-              Existen decisiones automatizadas
-            </label>
+        <section
+          hidden={!!activeSection && activeSection !== "general"}
+          className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm"
+        >
+          <div className="mb-6">
+            <h2 className="text-lg font-semibold text-gray-900">Información general</h2>
+            <p className="mt-1 text-sm text-gray-500">
+              Describe la actividad de tratamiento. Podrás completar las demás secciones del RAT
+              posteriormente.
+            </p>
           </div>
 
-          {form.has_automated_decisions && (
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <label className="md:col-span-2">
-              <span className="text-sm font-medium text-gray-700">
-                Descripción de la decisión automatizada
-              </span>
+              <span className="text-sm font-medium text-gray-700">Nombre de la actividad *</span>
+              <input
+                type="text"
+                required
+                value={form.name}
+                onChange={(e) => update("name", e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                placeholder="Ej. Gestión de clientes"
+              />
+            </label>
+
+            <label className="md:col-span-2">
+              <span className="text-sm font-medium text-gray-700">Descripción</span>
               <textarea
                 rows={3}
-                value={form.automated_decision_description}
-                onChange={(e) => update("automated_decision_description", e.target.value)}
+                value={form.description}
+                onChange={(e) => update("description", e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              />
+            </label>
+
+            <label>
+              <span className="text-sm font-medium text-gray-700">Área de negocio</span>
+              <input
+                type="text"
+                value={form.business_area}
+                onChange={(e) => update("business_area", e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                placeholder="Ej. Comercial"
+              />
+            </label>
+
+            <label>
+              <span className="text-sm font-medium text-gray-700">Rol de la organización *</span>
+              <select
+                required
+                value={form.organization_role}
+                onChange={(e) =>
+                  update("organization_role", e.target.value as OrganizationRole | "")
+                }
+                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              >
+                <option value="">Selecciona</option>
+                <option value="responsable">Responsable</option>
+                <option value="encargado">Encargado</option>
+              </select>
+            </label>
+
+            <label className="md:col-span-2">
+              <span className="text-sm font-medium text-gray-700">
+                Descripción general del flujo de datos
+              </span>
+              <textarea
+                rows={4}
+                value={form.data_flow_description}
+                onChange={(e) => update("data_flow_description", e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                placeholder="Describe de forma simple cómo se obtienen, usan y almacenan los datos."
+              />
+            </label>
+
+            <label>
+              <span className="text-sm font-medium text-gray-700">Fecha de inicio</span>
+              <input
+                type="date"
+                value={form.start_date}
+                onChange={(e) => update("start_date", e.target.value)}
                 className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 shadow-sm"
               />
             </label>
+
+            <label>
+              <span className="text-sm font-medium text-gray-700">Próxima revisión</span>
+              <input
+                type="datetime-local"
+                value={form.next_review_at}
+                onChange={(e) => update("next_review_at", e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 shadow-sm"
+              />
+            </label>
+
+            <label className="md:col-span-2">
+              <span className="text-sm font-medium text-gray-700">Regla de conservación</span>
+              <textarea
+                rows={2}
+                value={form.retention_rule}
+                onChange={(e) => update("retention_rule", e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 shadow-sm"
+                placeholder="Ej. Cinco años desde el término de la relación contractual."
+              />
+            </label>
+
+            <label className="md:col-span-2">
+              <span className="text-sm font-medium text-gray-700">Método de eliminación</span>
+              <textarea
+                rows={2}
+                value={form.deletion_method}
+                onChange={(e) => update("deletion_method", e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 shadow-sm"
+                placeholder="Ej. Eliminación segura del sistema y respaldos según política interna."
+              />
+            </label>
+
+            <div className="md:col-span-2">
+              <label className="flex items-center gap-3 text-sm font-medium text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={form.has_automated_decisions}
+                  onChange={(e) => update("has_automated_decisions", e.target.checked)}
+                  className="h-4 w-4 rounded border-gray-300"
+                />
+                Existen decisiones automatizadas
+              </label>
+            </div>
+
+            {form.has_automated_decisions && (
+              <label className="md:col-span-2">
+                <span className="text-sm font-medium text-gray-700">
+                  Descripción de la decisión automatizada
+                </span>
+                <textarea
+                  rows={3}
+                  value={form.automated_decision_description}
+                  onChange={(e) => update("automated_decision_description", e.target.value)}
+                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 shadow-sm"
+                />
+              </label>
+            )}
+          </div>
+        </section>
+
+        {editing && detail && treatmentId && (
+          <div hidden={!!activeSection && activeSection !== "finalidades"}>
+            {" "}
+            <TreatmentPurposesSection
+              organizationId={orgId}
+              treatmentId={treatmentId}
+              purposes={detail.purposes}
+              onSaved={(purposes) => {
+                cleanSection("finalidades");
+                setDetail((current) => (current ? { ...current, purposes } : current));
+              }}
+            />
+          </div>
+        )}
+        {editing && detail && treatmentId && (
+          <div hidden={!!activeSection && activeSection !== "categorias"}>
+            {" "}
+            <TreatmentDataCategoriesSection
+              organizationId={orgId}
+              treatmentId={treatmentId}
+              categories={detail.data_categories}
+              onSaved={(data_categories) => {
+                cleanSection("categorias");
+                setDetail((current) => (current ? { ...current, data_categories } : current));
+              }}
+            />
+          </div>
+        )}
+
+        {editing && detail && treatmentId && (
+          <div hidden={!!activeSection && activeSection !== "titulares"}>
+            {" "}
+            <TreatmentDataSubjectsSection
+              organizationId={orgId}
+              treatmentId={treatmentId}
+              subjects={detail.data_subjects}
+              onSaved={(data_subjects) => {
+                cleanSection("titulares");
+                setDetail((current) => (current ? { ...current, data_subjects } : current));
+              }}
+            />
+          </div>
+        )}
+
+        {editing && detail && treatmentId && (
+          <div hidden={!!activeSection && activeSection !== "fuentes"}>
+            {" "}
+            <TreatmentDataSourcesSection
+              organizationId={orgId}
+              treatmentId={treatmentId}
+              sources={detail.data_sources}
+              onSaved={(data_sources) => {
+                cleanSection("fuentes");
+                setDetail((current) => (current ? { ...current, data_sources } : current));
+              }}
+            />
+          </div>
+        )}
+
+        {editing && detail && treatmentId && (
+          <div hidden={!!activeSection && activeSection !== "sistemas"}>
+            {" "}
+            <TreatmentSystemsSection
+              organizationId={orgId}
+              treatmentId={treatmentId}
+              treatment={detail}
+              onSaved={(updated) => {
+                cleanSection("sistemas");
+                setDetail(updated);
+              }}
+            />
+          </div>
+        )}
+
+        {editing && detail && treatmentId && (
+          <div hidden={!!activeSection && activeSection !== "proveedores"}>
+            {" "}
+            <TreatmentVendorsSection
+              organizationId={orgId}
+              treatmentId={treatmentId}
+              treatment={detail}
+              onSaved={(updated) => {
+                cleanSection("proveedores");
+                setDetail(updated);
+              }}
+            />
+          </div>
+        )}
+
+        {editing && detail && treatmentId && (
+          <div hidden={!!activeSection && activeSection !== "transferencias"}>
+            {" "}
+            <TreatmentInternationalTransfersSection
+              organizationId={orgId}
+              treatmentId={treatmentId}
+              treatment={detail}
+              onSaved={(updated) => {
+                cleanSection("transferencias");
+                setDetail(updated);
+              }}
+            />
+          </div>
+        )}
+
+        {editing && detail && treatmentId && (
+          <div hidden={!!activeSection && activeSection !== "revision"}>
+            {" "}
+            <TreatmentReviewActivationSection
+              organizationId={orgId}
+              treatmentId={treatmentId}
+              treatment={detail}
+              onSaved={(updated) => {
+                cleanSection("revision");
+                setDetail(updated);
+                setForm(detailToForm(updated));
+              }}
+            />
+          </div>
+        )}
+
+        {editing && treatmentId && (
+          <div hidden={activeSection !== "historial"}>
+            <TreatmentHistorySection
+              organizationId={orgId}
+              treatmentId={treatmentId}
+              refreshKey={detail?.updated_at ?? ""}
+              active={activeSection === "historial"}
+            />
+          </div>
+        )}
+
+        <div hidden={!!activeSection && activeSection !== "general"} className="space-y-3">
+          {saved && (
+            <div role="status" className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">
+              Cambios guardados.
+            </div>
           )}
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {saving ? "Guardando…" : editing ? "Guardar cambios" : "Crear actividad"}
+            </button>
+          </div>
         </div>
-      </section>
+      </form>
 
-      {editing && detail && treatmentId && (
-        <div hidden={!!activeSection && activeSection !== "finalidades"}>
-          {" "}
-          <TreatmentPurposesSection
-            organizationId={orgId}
-            treatmentId={treatmentId}
-            purposes={detail.purposes}
-            onSaved={(purposes) => {
-              cleanSection("finalidades");
-              setDetail((current) => (current ? { ...current, purposes } : current));
-            }}
-          />
-        </div>
-      )}
-      {editing && detail && treatmentId && (
-        <div hidden={!!activeSection && activeSection !== "categorias"}>
-          {" "}
-          <TreatmentDataCategoriesSection
-            organizationId={orgId}
-            treatmentId={treatmentId}
-            categories={detail.data_categories}
-            onSaved={(data_categories) => {
-              cleanSection("categorias");
-              setDetail((current) => (current ? { ...current, data_categories } : current));
-            }}
-          />
-        </div>
-      )}
-
-      {editing && detail && treatmentId && (
-        <div hidden={!!activeSection && activeSection !== "titulares"}>
-          {" "}
-          <TreatmentDataSubjectsSection
-            organizationId={orgId}
-            treatmentId={treatmentId}
-            subjects={detail.data_subjects}
-            onSaved={(data_subjects) => {
-              cleanSection("titulares");
-              setDetail((current) => (current ? { ...current, data_subjects } : current));
-            }}
-          />
-        </div>
-      )}
-
-      {editing && detail && treatmentId && (
-        <div hidden={!!activeSection && activeSection !== "fuentes"}>
-          {" "}
-          <TreatmentDataSourcesSection
-            organizationId={orgId}
-            treatmentId={treatmentId}
-            sources={detail.data_sources}
-            onSaved={(data_sources) => {
-              cleanSection("fuentes");
-              setDetail((current) => (current ? { ...current, data_sources } : current));
-            }}
-          />
-        </div>
-      )}
-
-      {editing && detail && treatmentId && (
-        <div hidden={!!activeSection && activeSection !== "sistemas"}>
-          {" "}
-          <TreatmentSystemsSection
-            organizationId={orgId}
-            treatmentId={treatmentId}
-            treatment={detail}
-            onSaved={(updated) => {
-              cleanSection("sistemas");
-              setDetail(updated);
-            }}
-          />
-        </div>
-      )}
-
-      {editing && detail && treatmentId && (
-        <div hidden={!!activeSection && activeSection !== "proveedores"}>
-          {" "}
-          <TreatmentVendorsSection
-            organizationId={orgId}
-            treatmentId={treatmentId}
-            treatment={detail}
-            onSaved={(updated) => {
-              cleanSection("proveedores");
-              setDetail(updated);
-            }}
-          />
-        </div>
-      )}
-
-      {editing && detail && treatmentId && (
-        <div hidden={!!activeSection && activeSection !== "transferencias"}>
-          {" "}
-          <TreatmentInternationalTransfersSection
-            organizationId={orgId}
-            treatmentId={treatmentId}
-            treatment={detail}
-            onSaved={(updated) => {
-              cleanSection("transferencias");
-              setDetail(updated);
-            }}
-          />
-        </div>
-      )}
-
-      {editing && detail && treatmentId && (
-        <div hidden={!!activeSection && activeSection !== "revision"}>
-          {" "}
-          <TreatmentReviewActivationSection
-            organizationId={orgId}
-            treatmentId={treatmentId}
-            treatment={detail}
-            onSaved={(updated) => {
-              cleanSection("revision");
-              setDetail(updated);
-              setForm(detailToForm(updated));
-            }}
-          />
-        </div>
-      )}
-
+      {/* Fuera del formulario de la actividad: las revisiones y decisiones del RAT llevan sus
+          propios formularios, y HTML no admite formularios anidados (el envío se mezclaba con
+          el guardado de la actividad y el motivo contaba como cambio pendiente). */}
       {editing && treatmentId && (
-        <div hidden={activeSection !== "historial"}>
-          <TreatmentHistorySection
-            organizationId={orgId}
-            treatmentId={treatmentId}
-            refreshKey={detail?.updated_at ?? ""}
-            active={activeSection === "historial"}
-          />
-        </div>
-      )}
-
-      {editing && treatmentId && (
-        <div hidden={activeSection !== "versiones"}>
+        <div hidden={activeSection !== "versiones"} className="mt-6">
           <TreatmentVersionsSection
             organizationId={orgId}
             treatmentId={treatmentId}
@@ -584,23 +610,6 @@ export function TreatmentGeneralForm({
           />
         </div>
       )}
-
-      <div hidden={!!activeSection && activeSection !== "general"} className="space-y-3">
-        {saved && (
-          <div role="status" className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">
-            Cambios guardados.
-          </div>
-        )}
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={saving}
-            className="rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {saving ? "Guardando…" : editing ? "Guardar cambios" : "Crear actividad"}
-          </button>
-        </div>
-      </div>
-    </form>
+    </>
   );
 }

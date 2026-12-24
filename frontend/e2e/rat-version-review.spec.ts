@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { browserBundle } from "./helpers/browser-bundle";
 import path from "node:path";
+import { readFileSync } from "node:fs";
 
 // Revisión y decisión de las versiones registradas del RAT (R4-3). Se dibujan los componentes
 // reales con un `fetch` simulado: el RAT se revisa por actividad, sin evaluación en la ruta.
@@ -225,4 +226,19 @@ test("decisión: un conflicto conserva los campos y avisa", async ({ page }) => 
   await page.getByRole("button", { name: "Registrar decisión sobre el RAT" }).click();
   await expect(page.getByRole("alert")).toContainText("Tus campos se conservan");
   await expect(page.getByLabel("Fundamento de la decisión")).toHaveValue("[FICTICIA] Fundamento");
+});
+
+// Los paneles de revisión y decisión llevan su propio <form>; HTML no admite formularios
+// anidados. Los tests de arriba dibujan los paneles solos, así que este guarda que la sección de
+// versiones quede fuera del formulario de la actividad (donde el envío se mezclaba con el guardado
+// de la actividad y el motivo contaba como cambio pendiente).
+test("la sección de versiones del RAT no queda dentro del formulario de la actividad", () => {
+  const source = readFileSync(path.resolve("components/rat/TreatmentGeneralForm.tsx"), "utf-8");
+  const open = source.indexOf("<form");
+  const close = source.indexOf("</form>");
+  const versions = source.indexOf("<TreatmentVersionsSection");
+  expect(open).toBeGreaterThan(-1);
+  expect(close).toBeGreaterThan(open);
+  expect(versions).toBeGreaterThan(close);
+  expect(source.match(/<form\b/g)).toHaveLength(1);
 });
