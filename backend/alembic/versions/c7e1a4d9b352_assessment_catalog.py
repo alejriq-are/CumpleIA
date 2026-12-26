@@ -22,7 +22,8 @@ TABLES = (
 
 
 def upgrade() -> None:
-    op.execute("""CREATE TABLE assessment_catalog_versions (
+    op.execute(
+        """CREATE TABLE assessment_catalog_versions (
         id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
         version text NOT NULL UNIQUE,
         status text NOT NULL,
@@ -35,22 +36,27 @@ def upgrade() -> None:
         section_count integer NOT NULL CHECK (section_count > 0),
         source_hash text NOT NULL CHECK (source_hash ~ '^[0-9a-f]{64}$'),
         catalog_json jsonb NOT NULL,
-        imported_at timestamptz NOT NULL DEFAULT clock_timestamp())""")
-    op.execute("""CREATE TABLE assessment_catalog_sections (
+        imported_at timestamptz NOT NULL DEFAULT clock_timestamp())"""
+    )
+    op.execute(
+        """CREATE TABLE assessment_catalog_sections (
         version_id uuid NOT NULL REFERENCES assessment_catalog_versions(id) ON DELETE RESTRICT,
         id text NOT NULL,
         position integer NOT NULL CHECK (position > 0),
         title text NOT NULL,
         articles text NOT NULL,
         PRIMARY KEY (version_id, id),
-        UNIQUE (version_id, position))""")
-    op.execute("""CREATE TABLE assessment_catalog_flags (
+        UNIQUE (version_id, position))"""
+    )
+    op.execute(
+        """CREATE TABLE assessment_catalog_flags (
         version_id uuid NOT NULL REFERENCES assessment_catalog_versions(id) ON DELETE RESTRICT,
         code text NOT NULL,
         position integer NOT NULL CHECK (position > 0),
         label text NOT NULL,
         PRIMARY KEY (version_id, code),
-        UNIQUE (version_id, position))""")
+        UNIQUE (version_id, position))"""
+    )
     op.execute(
         """CREATE TABLE assessment_catalog_questions (
         version_id uuid NOT NULL,
