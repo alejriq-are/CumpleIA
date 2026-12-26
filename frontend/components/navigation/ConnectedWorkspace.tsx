@@ -1180,8 +1180,12 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                           actividades de tratamiento.
                         </p>
                       )}
+                      {/* El rol solo consulta no edita el RAT, pero sí puede consultar las versiones
+                          registradas (el servidor lo permite con `view_content`). Un fieldset
+                          deshabilitado apaga también los botones de consulta, por eso esa sección
+                          queda fuera del bloqueo; registrar versiones lo decide cada pantalla. */}
                       <fieldset
-                        disabled={readOnly}
+                        disabled={readOnly && v.section !== "versiones"}
                         aria-describedby={readOnly ? permissionHelpId : undefined}
                       >
                         <div hidden={!["catalogo", "resumen"].includes(v.section)}>

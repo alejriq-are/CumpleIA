@@ -150,11 +150,15 @@ export function TreatmentVersionsSection({
   treatmentId,
   active,
   dirty,
+  canRegister = true,
 }: {
   organizationId: string;
   treatmentId: string;
   active: boolean;
   dirty: boolean;
+  // Registrar una versión exige `register_document` (Editor, Administrador o Propietario). Quien
+  // solo consulta ve las versiones, pero no el botón para registrar.
+  canRegister?: boolean;
 }) {
   const [versions, setVersions] = useState<TreatmentVersionSummary[] | null>(null);
   const [selected, setSelected] = useState<TreatmentVersionOut | null>(null);
@@ -259,7 +263,12 @@ export function TreatmentVersionsSection({
         </p>
       )}
 
-      {!preview ? (
+      {!canRegister ? (
+        <p className="rounded border border-blue-200 bg-blue-50 p-3 text-sm">
+          Registrar una versión requiere el rol Editor, Administrador o Propietario. Con tu rol
+          puedes consultar las versiones registradas y su historial.
+        </p>
+      ) : !preview ? (
         <button
           type="button"
           className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
