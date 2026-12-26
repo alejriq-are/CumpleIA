@@ -95,13 +95,14 @@ async def test_rls_bloquea_update_de_status_por_miembro_no_superadmin(
 
 @pytest.mark.asyncio
 async def test_bootstrap_crea_organizacion_membresia_y_suscripcion_propia(
-    app_role_session, auth_a_id, profile_a_id, _seed_test_data
+    app_role_session, auth_a_id, profile_a_id, _seed_test_data, give_creation_grant
 ):
     """Reproduce POST /organizations (organizations.py) bajo `app_user` con RLS
     activo: Organization, Membership y Subscription en la misma transacción.
     Solo pasa si `subscriptions_insert` reconoce la membresía recién insertada
     vía `auth_org_ids()` (MVCC, misma transacción) sin necesitar una función
     tipo `organization_is_unclaimed()`."""
+    await give_creation_grant(profile_a_id)
     await _set_auth_user(app_role_session, auth_a_id)
     new_org_id = uuid.uuid4()
 

@@ -46,10 +46,18 @@ Lo que no existía y motiva este ADR:
 - `getSubscriptionStatus(organizationId)` → `backend/app/services/subscriptions.py::get_subscription_status`, lee la fila real de `subscriptions` (no un valor fijo hardcodeado): toda organización tiene exactamente una fila desde que se crea (`POST /organizations` y `seed_dev.py` la insertan; la migración `0004` hace backfill de las que ya existían). Por ahora todas nacen `active` — el cálculo real de vigencia según facturación es trabajo futuro, pero la interfaz y el dato ya existen.
 - `is_subscription_active(status)` responde la pregunta de vigencia (`active`/`grace` → vigente) sin acoplarla a cómo se llegó a ese estado.
 
+### Actualización (26-dic-2026, F2b-1): crear una organización exige habilitación
+
+El autoservicio de creación de organizaciones se cierra. Quien se registra solo accede a la Autoevaluación esencial gratuita; **crear una organización exige una habilitación vigente** que otorga un superadmin después de validar el pago (mecanismo manual inicial; la pasarela de pago se conectará más adelante reemplazando esa acción, sin cambiar la regla).
+
+- Tabla `organization_creation_grants` (estados `vigente` / `consumida` / `revocada`; a lo sumo una vigente por persona; referencia del pago obligatoria; sin borrado desde la aplicación) y `organization_creation_grant_events` (registro de solo agregado de cada cambio de estado). Migración `e9c2b7a4d158`.
+- La regla se aplica **en la base de datos**: la política `org_self_service_insert` de `organizations` pasa a exigir `is_superadmin() OR has_organization_creation_grant()`, de modo que también vale por cualquier camino directo a la base. `POST /organizations` verifica antes (403 con mensaje claro) y **consume la habilitación en la misma transacción** de la creación (`consume_organization_creation_grant`, SECURITY DEFINER, solo para el propietario de la organización recién creada).
+- Sin cambios: la suscripción nace `active`/`monthly` al crear la organización; las **invitaciones** siguen entrando a una organización existente sin habilitación propia (cuenta la suscripción de esa organización); las organizaciones ya creadas no se tocan; el superadmin puede crear organizaciones sin habilitación (QA, demo).
+
 ## Fuera de alcance (explícito)
 
 - Integración con pasarela de pago real (Stripe/Mercado Pago).
-- UI de administración de organizaciones o de suscripciones.
+- UI de administración de organizaciones o de suscripciones (la pantalla de habilitaciones del Panel interno llega en F2b-3).
 - Flujo de invitación/delegación de permisos a un segundo usuario de una organización — hoy no existe forma de agregar un segundo miembro a una organización, y este ADR no la agrega. `has_permission`/`require_permission` quedan listos para cuando ese flujo exista.
 - Dunning/reintentos de cobro.
 

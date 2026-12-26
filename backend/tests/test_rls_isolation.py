@@ -136,7 +136,7 @@ async def test_rls_sin_auth_uid_no_ve_ninguna_organizacion(
 
 @pytest.mark.asyncio
 async def test_bootstrap_crea_organizacion_y_primera_membresia_propia(
-    app_role_session, auth_a_id, profile_a_id, _seed_test_data
+    app_role_session, auth_a_id, profile_a_id, _seed_test_data, give_creation_grant
 ):
     """Reproduce exactamente POST /organizations con `app_user` + RLS activo.
 
@@ -144,6 +144,7 @@ async def test_bootstrap_crea_organizacion_y_primera_membresia_propia(
     nueva (auth_org_ids() todavía no la incluye), así que esto solo pasa si
     org_self_service_insert y memberships_self_bootstrap_insert están vigentes.
     """
+    await give_creation_grant(profile_a_id)
     await _set_auth_user(app_role_session, auth_a_id)
     new_org_id = uuid.uuid4()
 
