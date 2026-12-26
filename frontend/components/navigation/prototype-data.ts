@@ -27,7 +27,7 @@ export const modules: {
   },
   {
     id: "diagnostico",
-    title: "Autodiagnóstico",
+    title: "Autoevaluación",
     short: "Diagnóstico",
     description: "Identifica los antecedentes que necesitas revisar.",
   },
@@ -325,7 +325,7 @@ export const fields: Record<string, Field[]> = {
   ],
 };
 for (let i = 2; i <= 10; i++) {
-  labels[`respuesta${i}`] = `Sección ${i} del autodiagnóstico`;
+  labels[`respuesta${i}`] = `Sección ${i} de la autoevaluación`;
   fields[`respuesta${i}`] = [
     {
       key: `diagnostico.seccion${i}`,

@@ -120,7 +120,7 @@ const moduleNames: Record<string, ModuleId> = {
 };
 const visibleNames: Record<ModuleId, string> = {
   panel: "Panel principal",
-  diagnostico: "Autodiagnóstico",
+  diagnostico: "Autoevaluación",
   rat: "Inventario de tratamientos",
   licitud: "Bases de licitud",
   documentos: "Políticas y referencias normativas",
@@ -521,11 +521,11 @@ test("menú principal accesible al bajar por formularios en ventana estrecha", a
     const trigger = page.getByRole("button", { name: "Abrir menú", exact: true });
     await expect(trigger).toBeInViewport();
     await trigger.click();
-    const target = moduleNav(page).getByRole("button", { name: "Autodiagnóstico", exact: true });
+    const target = moduleNav(page).getByRole("button", { name: "Autoevaluación", exact: true });
     await expect(target).toBeInViewport();
     await target.click();
     await expect(page.locator("#prototype-global-menu button[aria-current=page]")).toContainText(
-      "Autodiagnóstico"
+      "Autoevaluación"
     );
     await children(page);
     await step(page, "Infancia y adolescencia");
@@ -1004,7 +1004,7 @@ test("móvil conserva ubicación y acceso a secciones, Escape y cambio solo de a
   const menu = page.getByRole("button", { name: "Abrir menú", exact: true });
   await menu.click();
   await expect(page.getByRole("dialog", { name: "Menú principal", exact: true })).toBeVisible();
-  await moduleNav(page).getByRole("button", { name: "Autodiagnóstico", exact: true }).focus();
+  await moduleNav(page).getByRole("button", { name: "Autoevaluación", exact: true }).focus();
   await page.keyboard.press("Escape");
   await expect(menu).toBeFocused();
 });

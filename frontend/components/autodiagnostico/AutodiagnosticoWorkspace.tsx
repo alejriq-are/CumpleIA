@@ -72,7 +72,7 @@ export function AutodiagnosticoWorkspace({
         setLocalModo(actualData?.status === "completado" ? "resultados" : "cuestionario");
       } catch (e) {
         if (vigente) {
-          setError(e instanceof Error ? e.message : "No se pudo cargar el autodiagnóstico.");
+          setError(e instanceof Error ? e.message : "No se pudo cargar la autoevaluación.");
         }
       } finally {
         if (vigente) setLoading(false);
@@ -95,7 +95,7 @@ export function AutodiagnosticoWorkspace({
   }, [cuestionario, onSections]);
 
   if (loading) {
-    return <p className="text-sm text-gray-500">Cargando autodiagnóstico…</p>;
+    return <p className="text-sm text-gray-500">Cargando autoevaluación…</p>;
   }
 
   if (error) {

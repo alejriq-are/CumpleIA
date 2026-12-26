@@ -986,7 +986,7 @@ export function NavigationPrototype() {
       );
     if (section === "informe")
       return (
-        <Card title="Estructura del informe de autodiagnóstico">
+        <Card title="Estructura del informe de autoevaluación">
           <p>
             Vista ilustrativa del informe: antecedentes de la organización, respuestas por sección,
             resultados y próximas tareas.
