@@ -94,6 +94,10 @@ export function TreatmentGeneralForm({
   const router = useRouter();
 
   const [orgId, setOrgId] = useState(initialOrganizationId);
+  // Registrar versiones del RAT exige `register_document`: Editor, Administrador o Propietario.
+  const canRegisterVersions = ["owner", "admin", "editor"].includes(
+    organizaciones.find((o) => o.id === orgId)?.role ?? ""
+  );
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [detail, setDetail] = useState<TreatmentDetailOut | null>(null);
   const [loading, setLoading] = useState(Boolean(treatmentId));
@@ -607,6 +611,7 @@ export function TreatmentGeneralForm({
             treatmentId={treatmentId}
             active={activeSection === "versiones"}
             dirty={pending}
+            canRegister={canRegisterVersions}
           />
         </div>
       )}
