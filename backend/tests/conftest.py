@@ -947,3 +947,34 @@ def biometric_exception_context(sensitive_exception_context):
         document,
     ).model_dump(mode="json")
     return document, rat, special, sensitive
+
+
+@pytest_asyncio.fixture
+async def give_creation_grant(_session_factory):
+    """Otorga una habilitación vigente para crear organización (como lo haría un superadmin).
+
+    Desde F2b-1 `POST /organizations` y el INSERT directo en `organizations` la exigen. Las filas
+    se borran al terminar (el dueño de la base sí puede; la aplicación no).
+    """
+    given: set[uuid.UUID] = set()
+
+    async def _give(profile_id: uuid.UUID, reference: str = "TRF-PRUEBA-001") -> None:
+        async with _session_factory() as session:
+            await session.execute(
+                text(
+                    "INSERT INTO organization_creation_grants "
+                    "(profile_id, payment_reference, granted_by) VALUES (:p, :r, :p)"
+                ),
+                {"p": profile_id, "r": reference},
+            )
+            await session.commit()
+        given.add(profile_id)
+
+    yield _give
+    async with _session_factory() as session:
+        for profile_id in given:
+            await session.execute(
+                text("DELETE FROM organization_creation_grants WHERE profile_id = :p"),
+                {"p": profile_id},
+            )
+        await session.commit()

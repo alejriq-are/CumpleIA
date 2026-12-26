@@ -2341,5 +2341,6 @@ from app.db import (  # noqa: E402
     assessment_support,  # noqa: E402,F401
     eipd_document_versions,  # noqa: E402,F401
     organization_acceptance,  # noqa: E402,F401
+    organization_creation_grants,  # noqa: E402,F401
     self_assessment,  # noqa: E402,F401
 )

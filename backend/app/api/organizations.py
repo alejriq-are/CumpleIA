@@ -21,7 +21,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import delete, func, insert, select, update
+from sqlalchemy import delete, func, insert, select, text, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -168,6 +168,19 @@ async def create_organization(
     hace después, cuando la membership ya existe dentro de la misma
     transacción y la política de visibilidad la deja pasar.
     """
+    # Desde F2b-1 crear una organización exige una habilitación vigente (otorgada por un
+    # superadmin tras validar el pago) o ser superadmin. La base de datos aplica la misma regla
+    # en la política de INSERT de `organizations`; este chequeo da un mensaje claro antes de
+    # intentar nada. Las invitaciones no pasan por aquí.
+    can_create = current_profile.is_superadmin or bool(
+        await db.scalar(text("SELECT has_organization_creation_grant()"))
+    )
+    if not can_create:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Tu cuenta aún no está habilitada para crear una organización.",
+        )
+
     org_id = uuid.uuid4()
     membership_id = uuid.uuid4()
     subscription_id = uuid.uuid4()
@@ -211,6 +224,12 @@ async def create_organization(
             updated_by=current_profile.id,
         )
     )
+
+    if not current_profile.is_superadmin:
+        # Consume la habilitación en la misma transacción: si algo falla, no se consume.
+        await db.execute(
+            text("SELECT consume_organization_creation_grant(:org)"), {"org": org_id}
+        )
 
     org = (
         await db.execute(select(Organization).where(Organization.id == org_id))

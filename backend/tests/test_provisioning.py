@@ -120,6 +120,15 @@ async def _purge_new_user(session_factory) -> None:
             await session.commit()
 
 
+async def _new_profile_id(session_factory) -> uuid.UUID:
+    async with session_factory() as session:
+        return (
+            await session.execute(
+                select(Profile.id).where(Profile.auth_user_id == _NEW_AUTH_ID)
+            )
+        ).scalar_one()
+
+
 @pytest_asyncio.fixture
 async def clean_new_user(_session_factory):
     await _purge_new_user(_session_factory)
@@ -202,7 +211,12 @@ async def test_jit_idempotente_bajo_doble_llamada(
 
 @pytest.mark.asyncio
 async def test_crear_organizacion_genera_membresia_owner(
-    patch_jwks, signing_key, app_db_only, clean_new_user, _session_factory
+    patch_jwks,
+    signing_key,
+    app_db_only,
+    clean_new_user,
+    _session_factory,
+    give_creation_grant,
 ):
     """POST /organizations → 201, y el creador queda con acceso owner al tenant."""
     token = _sign(signing_key, sub=str(_NEW_AUTH_ID))
@@ -211,6 +225,8 @@ async def test_crear_organizacion_genera_membresia_owner(
     async with AsyncClient(
         transport=ASGITransport(app=app_db_only), base_url="http://test"
     ) as ac:
+        await ac.get("/me", headers=headers)  # el primer acceso crea el perfil
+        await give_creation_grant(await _new_profile_id(_session_factory))
         created = await ac.post(
             "/organizations",
             headers=headers,
@@ -283,7 +299,12 @@ async def test_me_organizations_sin_membresias_devuelve_lista_vacia(
 
 @pytest.mark.asyncio
 async def test_me_organizations_con_dos_devuelve_ambas_con_rol(
-    patch_jwks, signing_key, app_db_only, clean_new_user
+    patch_jwks,
+    signing_key,
+    app_db_only,
+    clean_new_user,
+    _session_factory,
+    give_creation_grant,
 ):
     """Usuario con dos organizaciones → ambas, cada una con su rol."""
     token = _sign(signing_key, sub=str(_NEW_AUTH_ID))
@@ -292,7 +313,10 @@ async def test_me_organizations_con_dos_devuelve_ambas_con_rol(
     async with AsyncClient(
         transport=ASGITransport(app=app_db_only), base_url="http://test"
     ) as ac:
+        await ac.get("/me", headers=headers)  # el primer acceso crea el perfil
+        profile_id = await _new_profile_id(_session_factory)
         for nombre in ("Alfa SpA", "Beta Ltda"):
+            await give_creation_grant(profile_id)  # una habilitación por organización
             created = await ac.post(
                 "/organizations", headers=headers, json={"name": nombre}
             )
@@ -312,7 +336,14 @@ async def test_me_organizations_con_dos_devuelve_ambas_con_rol(
 
 @pytest.mark.asyncio
 async def test_me_organizations_no_incluye_organizaciones_ajenas(
-    patch_jwks, signing_key, app_db_only, clean_new_user, org_a_id, org_b_id
+    patch_jwks,
+    signing_key,
+    app_db_only,
+    clean_new_user,
+    org_a_id,
+    org_b_id,
+    _session_factory,
+    give_creation_grant,
 ):
     """Nunca lista organizaciones donde el usuario no tiene membresía.
 
@@ -325,6 +356,8 @@ async def test_me_organizations_no_incluye_organizaciones_ajenas(
     async with AsyncClient(
         transport=ASGITransport(app=app_db_only), base_url="http://test"
     ) as ac:
+        await ac.get("/me", headers=headers)  # el primer acceso crea el perfil
+        await give_creation_grant(await _new_profile_id(_session_factory))
         created = await ac.post(
             "/organizations", headers=headers, json={"name": "Propia SpA"}
         )
