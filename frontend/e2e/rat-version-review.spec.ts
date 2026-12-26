@@ -144,6 +144,15 @@ test("revisión: sin revisiones previas registra por actividad, sin evaluación 
   expect(urls.some((u) => u.includes("/assessments/"))).toBe(false);
   // Quedan campos limpios y hay que consultar de nuevo antes de otra actuación.
   await expect(page.getByText(/Vuelve a consultar el historial y las funciones/)).toBeVisible();
+  // Un solo aviso de consulta (antes eran dos, casi iguales) y el botón apagado se explica.
+  await expect(page.getByText("Revisión del RAT registrada.", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Vuelve a consultar/)).toHaveCount(1);
+  await expect(page.getByText(/pulsa «Actualizar revisiones y funciones»/)).toBeVisible();
+  const again = page.getByRole("button", { name: "Registrar reconsideración del RAT" });
+  await expect(again).toBeDisabled();
+  await page.getByRole("button", { name: "Actualizar revisiones y funciones" }).click();
+  await expect(again).toBeEnabled();
+  await expect(page.getByText(/Vuelve a consultar/)).toHaveCount(0);
 });
 
 test("revisión: quien no puede revisar ve el motivo y no el formulario", async ({ page }) => {
@@ -184,8 +193,16 @@ test("decisión: acepta sobre la última revisión y registra la decisión", asy
   await page.getByLabel("Resultado de la decisión").selectOption("acepta");
   await fill(page, "decisión");
   await page.getByRole("button", { name: "Registrar decisión sobre el RAT" }).click();
-  await expect(page.getByText("Decisión sobre el RAT registrada.")).toBeVisible();
+  await expect(page.getByText("Decisión sobre el RAT registrada.", { exact: true })).toBeVisible();
   await expect(page.getByText("1. Acepta")).toBeVisible();
+  // Un solo aviso de consulta y el botón apagado se explica; al actualizar se activa.
+  await expect(page.getByText(/Vuelve a consultar/)).toHaveCount(1);
+  await expect(page.getByText(/pulsa «Actualizar decisiones y funciones»/)).toBeVisible();
+  const next = page.getByRole("button", { name: "Registrar nueva decisión sobre el RAT" });
+  await expect(next).toBeDisabled();
+  await page.getByRole("button", { name: "Actualizar decisiones y funciones" }).click();
+  await expect(next).toBeEnabled();
+  await expect(page.getByText(/Vuelve a consultar/)).toHaveCount(0);
   const posts = await page.evaluate(() => (window as any).posts);
   expect(posts).toHaveLength(1);
   expect(new URL(posts[0].url).pathname).toBe(`/rat/treatments/${tid}/versions/${vid}/decisions`);

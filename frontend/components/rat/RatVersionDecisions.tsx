@@ -90,7 +90,7 @@ export function RatVersionDecisions({
       clear();
       setNeedsRefresh(true);
       notifyJourneyChanged(versionId);
-      setNotice("Decisión sobre el RAT registrada. Vuelve a consultar antes de otra actuación.");
+      setNotice("Decisión sobre el RAT registrada.");
     },
     () => setNeedsRefresh(true)
   );
@@ -136,7 +136,10 @@ export function RatVersionDecisions({
       </button>
       <OperationFeedback error={operation.error} notice={operation.notice} />
       {needsRefresh && (
-        <p>Vuelve a consultar el historial y las funciones antes de registrar otra actuación.</p>
+        <p>
+          Vuelve a consultar el historial y las funciones antes de registrar otra actuación: pulsa
+          «Actualizar decisiones y funciones». El botón de registro se activa al actualizar.
+        </p>
       )}
       {state && (
         <>

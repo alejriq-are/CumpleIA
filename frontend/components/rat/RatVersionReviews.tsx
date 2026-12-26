@@ -91,7 +91,7 @@ export function RatVersionReviews({
       clear();
       setNeedsRefresh(true);
       notifyJourneyChanged(versionId);
-      setNotice("Revisión del RAT registrada. Vuelve a consultar antes de otra actuación.");
+      setNotice("Revisión del RAT registrada.");
     },
     () => setNeedsRefresh(true)
   );
@@ -131,7 +131,10 @@ export function RatVersionReviews({
       </button>
       <OperationFeedback error={operation.error} notice={operation.notice} />
       {needsRefresh && (
-        <p>Vuelve a consultar el historial y las funciones antes de registrar otra actuación.</p>
+        <p>
+          Vuelve a consultar el historial y las funciones antes de registrar otra actuación: pulsa
+          «Actualizar revisiones y funciones». El botón de registro se activa al actualizar.
+        </p>
       )}
       {state && (
         <>
