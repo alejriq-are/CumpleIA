@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from app.api.admin_personas import router as admin_personas_router
 from app.api.assessment_support import router as assessment_support_router
 from app.api.autoevaluacion_esencial import router as autoevaluacion_esencial_router
 from app.api.base_fundamento_versions import router as base_fundamento_versions_router
@@ -35,3 +36,4 @@ api_router.include_router(eipd_versions_router)
 api_router.include_router(base_fundamento_versions_router)
 api_router.include_router(datos_comerciales_router)
 api_router.include_router(autoevaluacion_esencial_router)
+api_router.include_router(admin_personas_router)

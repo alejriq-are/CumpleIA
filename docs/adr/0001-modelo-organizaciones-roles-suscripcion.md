@@ -54,6 +54,8 @@ El autoservicio de creación de organizaciones se cierra. Quien se registra solo
 - La regla se aplica **en la base de datos**: la política `org_self_service_insert` de `organizations` pasa a exigir `is_superadmin() OR has_organization_creation_grant()`, de modo que también vale por cualquier camino directo a la base. `POST /organizations` verifica antes (403 con mensaje claro) y **consume la habilitación en la misma transacción** de la creación (`consume_organization_creation_grant`, SECURITY DEFINER, solo para el propietario de la organización recién creada).
 - Sin cambios: la suscripción nace `active`/`monthly` al crear la organización; las **invitaciones** siguen entrando a una organización existente sin habilitación propia (cuenta la suscripción de esa organización); las organizaciones ya creadas no se tocan; el superadmin puede crear organizaciones sin habilitación (QA, demo).
 
+**F2b-2 (Panel interno, backend):** solo superadmin. `GET /admin/personas` lista a las personas registradas con datos comerciales, avance e índice de la autoevaluación y estado de habilitación; `POST /admin/personas/{id}/habilitaciones` otorga (referencia del pago obligatoria; 409 si ya hay una vigente) y `POST /admin/habilitaciones/{id}/revocar` revoca mientras esté vigente. La migración `f3d5a8c1b762` agrega solo lectura de superadmin sobre las tres tablas de la autoevaluación y la función `profile_has_organization()` (responde solo a superadmin y solo sí/no, sin abrir la lectura de membresías ajenas).
+
 ## Fuera de alcance (explícito)
 
 - Integración con pasarela de pago real (Stripe/Mercado Pago).
