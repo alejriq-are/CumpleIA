@@ -1,0 +1,2037 @@
+{
+  "product": "CumpleIA",
+  "instrument": "Autodiagnóstico normativo original",
+  "version": "1.1.0-prototipo-dos-etapas",
+  "status": "borrador_para_revision_juridica",
+  "normative_version": "Ley 19.628 consolidada, versión con vigencia diferida al 15-10-2027 (Ley 21.719 modificada)",
+  "legal_effective_date": "2027-10-15",
+  "transitory_small_business_end_exclusive": "2028-10-15",
+  "sources": [
+    {
+      "name": "Ley 19.628, texto 15-10-2027 BCN",
+      "url": "https://www.bcn.cl/leychile/navegar?idNorma=141599&idVersion=2027-10-15"
+    },
+    {
+      "name": "Ley 21.719 BCN",
+      "url": "https://www.bcn.cl/leychile/navegar?idNorma=1209272&idVersion=2027-10-15"
+    },
+    {
+      "name": "DS 662, Hacienda, publicado 09-09-2026",
+      "note": "Verificar idNorma antes de usar enlace en producción; consultar texto PDF adjunto."
+    }
+  ],
+  "answer_values": [
+    "yes",
+    "partial",
+    "no",
+    "na",
+    "unanswered"
+  ],
+  "answers_semantics": {
+    "yes": "evidencia suficiente declarada, pendiente de comprobación",
+    "partial": "brecha parcial",
+    "no": "brecha",
+    "na": "fuera de ámbito con justificación requerida",
+    "unanswered": "no evaluado"
+  },
+  "risk_levels": [
+    "alto",
+    "medio",
+    "bajo"
+  ],
+  "default_schedule": {
+    "before_effective": {
+      "alto": {
+        "relative_to": "effective_date",
+        "offset_days": -1
+      },
+      "medio": {
+        "relative_to": "effective_date",
+        "offset_days": 30
+      },
+      "bajo": {
+        "relative_to": "effective_date",
+        "offset_days": 60
+      }
+    },
+    "after_effective": {
+      "alto": 30,
+      "medio": 60,
+      "bajo": 90
+    },
+    "days_type": "calendar",
+    "post_anchor": "assessment_date"
+  },
+  "applicability_flags": {
+    "all": "General",
+    "automated": "Decisiones automatizadas o datos automatizados",
+    "data_sharing": "Cesiones o destinatarios externos",
+    "consent": "Usa consentimiento",
+    "legal_obligation_basis": "Invoca obligación legal",
+    "contract_basis": "Invoca base contractual",
+    "legitimate_interest": "Invoca interés legítimo",
+    "legal_defense_basis": "Invoca defensa de derechos",
+    "precontract": "Datos para medidas precontractuales",
+    "special_transparency": "Hay transferencias, consentimiento o automatización",
+    "nonresident": "Responsable sin domicilio en Chile",
+    "incident_sensitive": "Incidente con categoría de aviso especial",
+    "processors": "Encarga tratamiento a tercero",
+    "eipd_triggers": "Tratamientos de alto riesgo o categorías del art. 15 ter",
+    "sensitive": "Datos sensibles",
+    "health": "Datos de salud o perfil biológico",
+    "biometric": "Datos biométricos",
+    "children": "Datos de menores de 18 años",
+    "children_u14": "Datos de menores de 14 años",
+    "sensitive_under16": "Datos sensibles de menores de 16 años",
+    "research": "Estadística, historia, ciencia o investigación",
+    "research_sensitive": "Investigación con datos sensibles",
+    "geolocation": "Geolocalización",
+    "financial": "Datos de obligaciones financieras o comerciales",
+    "international": "Transferencias internacionales",
+    "international_exception": "Transferencias al exterior bajo excepción no habitual",
+    "voluntary_model": "Adoptó modelo voluntario del art. 49",
+    "certified_model": "Solicitó o mantiene certificación del modelo"
+  },
+  "sections": [
+    {
+      "id": "S01",
+      "title": "Ámbito, principios y tratamiento responsable",
+      "articles": "1, 1 bis, 3, 14"
+    },
+    {
+      "id": "S02",
+      "title": "Derechos de los titulares",
+      "articles": "4–11"
+    },
+    {
+      "id": "S03",
+      "title": "Licitud y consentimiento",
+      "articles": "12–13"
+    },
+    {
+      "id": "S04",
+      "title": "Información, confidencialidad y rendición",
+      "articles": "14–14 ter"
+    },
+    {
+      "id": "S05",
+      "title": "Privacidad desde el diseño y seguridad",
+      "articles": "14 quáter–14 septies"
+    },
+    {
+      "id": "S06",
+      "title": "Vulneraciones y respuesta",
+      "articles": "14 sexies, 15 bis"
+    },
+    {
+      "id": "S07",
+      "title": "Cesiones y encargados",
+      "articles": "15–15 bis"
+    },
+    {
+      "id": "S08",
+      "title": "Evaluación de impacto",
+      "articles": "15 ter"
+    },
+    {
+      "id": "S09",
+      "title": "Datos sensibles y categorías especiales",
+      "articles": "16–16 sexies"
+    },
+    {
+      "id": "S10",
+      "title": "Tratamientos financieros",
+      "articles": "17–19"
+    },
+    {
+      "id": "S11",
+      "title": "Transferencias internacionales",
+      "articles": "27–28"
+    },
+    {
+      "id": "S12",
+      "title": "Prevención y modelo voluntario",
+      "articles": "48–53, D.S. 662"
+    }
+  ],
+  "questions": [
+    {
+      "id": "S01-001",
+      "section_id": "S01",
+      "article": "Art. 1 y 1 bis",
+      "base_risk": "medio",
+      "applies_if": "all",
+      "text": "¿Se ha determinado qué operaciones de la organización involucran información vinculada a personas naturales identificadas o identificables y están sujetas al régimen chileno?",
+      "evidence": "Mapa de operaciones, sedes y alcance territorial.",
+      "corrective_action": "Delimitar tratamientos, roles, actividades y alcance territorial.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S01-002",
+      "section_id": "S01",
+      "article": "Art. 3 letras a y e; art. 13",
+      "base_risk": "alto",
+      "applies_if": "all",
+      "text": "¿Puede la organización demostrar, para cada finalidad activa, por qué está jurídicamente autorizado el uso de esos datos?",
+      "evidence": "Ficha de finalidad con fundamento y soportes.",
+      "corrective_action": "Revisar la base de licitud por finalidad y detener tratamientos sin justificación suficiente.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S01-003",
+      "section_id": "S01",
+      "article": "Art. 3 letra b",
+      "base_risk": "alto",
+      "applies_if": "all",
+      "text": "¿Los usos efectivos de los datos permanecen dentro de los objetivos comunicados, o cuentan con una excepción legal documentada cuando cambian?",
+      "evidence": "Finalidades comunicadas y matriz de cambios de uso.",
+      "corrective_action": "Eliminar usos incompatibles o justificar y comunicar el nuevo fundamento.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S01-004",
+      "section_id": "S01",
+      "article": "Art. 3 letra c",
+      "base_risk": "medio",
+      "applies_if": "all",
+      "text": "¿Para cada proceso se restringe la recopilación y utilización a información adecuada, pertinente y estrictamente necesaria para su objetivo?",
+      "evidence": "Definición de campos y necesidad por proceso.",
+      "corrective_action": "Retirar campos y accesos innecesarios.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S01-005",
+      "section_id": "S01",
+      "article": "Art. 3 letra c",
+      "base_risk": "medio",
+      "applies_if": "all",
+      "text": "¿Existe un criterio verificable que determine cuándo eliminar o anonimizar datos al desaparecer la finalidad, salvo excepción legal o autorización aplicable?",
+      "evidence": "Política de conservación, reglas de borrado y excepciones.",
+      "corrective_action": "Definir períodos justificados, automatizar revisiones y eliminación.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S01-006",
+      "section_id": "S01",
+      "article": "Art. 3 letra d",
+      "base_risk": "medio",
+      "applies_if": "all",
+      "text": "¿Se corrigen los registros inexactos, incompletos o desactualizados cuando afectan las finalidades de tratamiento?",
+      "evidence": "Reglas de actualización y bitácoras de corrección.",
+      "corrective_action": "Establecer controles de calidad y corrección.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S01-007",
+      "section_id": "S01",
+      "article": "Art. 3 letras e y f",
+      "base_risk": "medio",
+      "applies_if": "all",
+      "text": "¿Las personas que toman decisiones sobre los tratamientos pueden explicar qué obligaciones les corresponden y qué medidas se aplican para cumplirlas?",
+      "evidence": "Roles funcionales y decisiones registradas.",
+      "corrective_action": "Asignar responsabilidades operativas por actividad.",
+      "obligation_type": "legal",
+      "interpretive_note": "No supone obligación general de nombrar delegado de protección de datos.",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S01-008",
+      "section_id": "S01",
+      "article": "Art. 3 letras g y h",
+      "base_risk": "medio",
+      "applies_if": "all",
+      "text": "¿Los tratamientos permiten a sus titulares conocer sus condiciones y se aplican medidas para mantener reserva sobre su información?",
+      "evidence": "Avisos y medidas de acceso a información personal.",
+      "corrective_action": "Mejorar información accesible y confidencialidad.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S02-001",
+      "section_id": "S02",
+      "article": "Arts. 4, 5",
+      "base_risk": "alto",
+      "applies_if": "all",
+      "text": "¿Existe un procedimiento para confirmar al solicitante si la organización trata sus datos y proporcionarle la información legalmente exigible?",
+      "evidence": "Procedimiento de acceso y ejemplos anonimizados.",
+      "corrective_action": "Habilitar atención del derecho de acceso.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S02-002",
+      "section_id": "S02",
+      "article": "Arts. 4, 6",
+      "base_risk": "medio",
+      "applies_if": "all",
+      "text": "¿Se dispone de un mecanismo para modificar o completar información personal incorrecta, desactualizada o incompleta cuando corresponda?",
+      "evidence": "Flujo de rectificación y registro de cambios.",
+      "corrective_action": "Definir responsables y ejecución de rectificaciones.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S02-003",
+      "section_id": "S02",
+      "article": "Arts. 4, 7",
+      "base_risk": "alto",
+      "applies_if": "all",
+      "text": "¿Se examinan las causales de supresión invocadas por los titulares y se ejecuta la eliminación cuando legalmente procede?",
+      "evidence": "Solicitudes de supresión, evaluación de causales y resultado.",
+      "corrective_action": "Implementar flujo de supresión con excepciones justificadas.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S02-004",
+      "section_id": "S02",
+      "article": "Arts. 4, 8",
+      "base_risk": "alto",
+      "applies_if": "all",
+      "text": "¿Se puede detener un uso específico de información cuando el titular ejerce válidamente su derecho de oposición?",
+      "evidence": "Casos de oposición y resoluciones.",
+      "corrective_action": "Incorporar evaluación y ejecución de oposiciones.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S02-005",
+      "section_id": "S02",
+      "article": "Art. 8 bis",
+      "base_risk": "alto",
+      "applies_if": "automated",
+      "text": "¿Si existen decisiones individuales automatizadas que producen efectos jurídicos o significativamente similares, se aplican las garantías y excepciones legales previstas para las personas afectadas?",
+      "evidence": "Descripción de decisiones, base y garantías habilitadas.",
+      "corrective_action": "Revisar decisiones automatizadas y sus mecanismos de revisión.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "automated"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S02-006",
+      "section_id": "S02",
+      "article": "Art. 8 ter y art. 11",
+      "base_risk": "alto",
+      "applies_if": "all",
+      "text": "¿Puede restringirse temporalmente el tratamiento de datos cuando se presenta una solicitud de bloqueo en las situaciones reguladas por la ley?",
+      "evidence": "Procedimiento de bloqueo y trazas de activación.",
+      "corrective_action": "Crear mecanismo de bloqueo y escalamiento.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S02-007",
+      "section_id": "S02",
+      "article": "Art. 9",
+      "base_risk": "medio",
+      "applies_if": "automated",
+      "text": "¿Cuando corresponde la portabilidad, puede entregarse al titular su información en un formato electrónico estructurado, genérico y de uso común?",
+      "evidence": "Prueba de exportación y reglas de elegibilidad.",
+      "corrective_action": "Habilitar exportación con verificación de requisitos.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "automated"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S02-008",
+      "section_id": "S02",
+      "article": "Art. 10",
+      "base_risk": "alto",
+      "applies_if": "all",
+      "text": "¿Las vías para ejercer derechos son accesibles, fáciles de utilizar y respetan las reglas de gratuidad previstas en la ley?",
+      "evidence": "Pantalla o canal de solicitudes y reglas de cobros.",
+      "corrective_action": "Simplificar canales y eliminar cobros improcedentes.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S02-009",
+      "section_id": "S02",
+      "article": "Arts. 10–11",
+      "base_risk": "alto",
+      "applies_if": "all",
+      "text": "¿La recepción de solicitudes incluye verificación de identidad apropiada, acuse de recibo y cómputo de los plazos legales de respuesta?",
+      "evidence": "Registro de solicitudes con recepción y fechas.",
+      "corrective_action": "Implementar seguimiento de 30 días corridos y prórroga única cuando proceda.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S02-010",
+      "section_id": "S02",
+      "article": "Art. 11",
+      "base_risk": "alto",
+      "applies_if": "all",
+      "text": "¿Se conserva respaldo íntegro de la respuesta enviada a cada titular, su destinatario y la fecha de remisión?",
+      "evidence": "Copias de respuestas y evidencias de entrega.",
+      "corrective_action": "Mantener expediente de cada solicitud.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S02-011",
+      "section_id": "S02",
+      "article": "Art. 11",
+      "base_risk": "medio",
+      "applies_if": "all",
+      "text": "¿Cuando se rechaza total o parcialmente una solicitud se explican sus fundamentos y se informa sobre la posibilidad de reclamar ante la Agencia?",
+      "evidence": "Modelo de respuesta fundada y casos cerrados.",
+      "corrective_action": "Actualizar plantillas de respuestas negativas.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S02-012",
+      "section_id": "S02",
+      "article": "Art. 11",
+      "base_risk": "alto",
+      "applies_if": "all",
+      "text": "¿Las solicitudes de bloqueo temporal se resuelven dentro del plazo legal específico y se aplica la restricción de tratamiento mientras se tramitan?",
+      "evidence": "Bitácora de solicitudes de bloqueo con fechas.",
+      "corrective_action": "Configurar resolución de dos días hábiles y medidas preventivas.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S02-013",
+      "section_id": "S02",
+      "article": "Art. 11",
+      "base_risk": "medio",
+      "applies_if": "data_sharing",
+      "text": "¿Se informa a los destinatarios anteriores cuando una rectificación, supresión u oposición exige comunicar el cambio realizado?",
+      "evidence": "Historial de destinatarios y avisos remitidos.",
+      "corrective_action": "Implantar mecanismo de propagación de cambios.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "data_sharing"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S03-001",
+      "section_id": "S03",
+      "article": "Arts. 12–13",
+      "base_risk": "alto",
+      "applies_if": "all",
+      "text": "¿Cada actividad tiene un fundamento identificado entre consentimiento y las restantes hipótesis legales, sin presumir que la existencia de un contrato autoriza cualquier uso?",
+      "evidence": "Matriz tratamientos–fundamentos con análisis por finalidad.",
+      "corrective_action": "Reevaluar fundamentos y registrar condiciones particulares.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S03-002",
+      "section_id": "S03",
+      "article": "Art. 12",
+      "base_risk": "alto",
+      "applies_if": "consent",
+      "text": "¿Cuando se solicita consentimiento, se obtiene antes del tratamiento y mediante una manifestación informada, específica, libre e inequívoca?",
+      "evidence": "Pantallas o formularios, versiones e historial de aceptación.",
+      "corrective_action": "Rediseñar obtención de consentimiento.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "consent"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S03-003",
+      "section_id": "S03",
+      "article": "Art. 12",
+      "base_risk": "alto",
+      "applies_if": "consent",
+      "text": "¿Puede acreditarse quién consintió, respecto de qué finalidad, cuándo y por qué medio, incluyendo la facultad expresa del mandatario si interviene?",
+      "evidence": "Pruebas fechadas, finalidad y representación.",
+      "corrective_action": "Guardar prueba verificable del consentimiento.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "consent"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S03-004",
+      "section_id": "S03",
+      "article": "Art. 12",
+      "base_risk": "alto",
+      "applies_if": "consent",
+      "text": "¿La retirada del consentimiento puede realizarse sin costos, de manera expeditiva y mediante un medio similar o equivalente al utilizado para otorgarlo?",
+      "evidence": "Flujo de revocación, pruebas de uso y disponibilidad.",
+      "corrective_action": "Implementar revocación y propagación a sistemas.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "consent"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S03-005",
+      "section_id": "S03",
+      "article": "Art. 12",
+      "base_risk": "alto",
+      "applies_if": "consent",
+      "text": "¿Se evita condicionar contratos o servicios al consentimiento para tratamientos que no son necesarios, salvo la excepción legal aplicable?",
+      "evidence": "Análisis de necesidad y arquitectura de formularios.",
+      "corrective_action": "Separar consentimientos accesorios del servicio principal.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "consent"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S03-006",
+      "section_id": "S03",
+      "article": "Art. 13 letra b",
+      "base_risk": "medio",
+      "applies_if": "legal_obligation_basis",
+      "text": "¿En los tratamientos fundados en obligación legal se identifica la disposición que obliga o autoriza específicamente la operación?",
+      "evidence": "Referencia normativa y vínculo con la finalidad.",
+      "corrective_action": "Asociar norma habilitante y alcance.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "legal_obligation_basis"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S03-007",
+      "section_id": "S03",
+      "article": "Art. 13 letra c",
+      "base_risk": "medio",
+      "applies_if": "contract_basis",
+      "text": "¿Si se invoca ejecución contractual o medidas precontractuales, se comprueba que los datos son necesarios para dicha relación o gestión solicitada?",
+      "evidence": "Contrato, actividad y test de necesidad.",
+      "corrective_action": "Eliminar actividades accesorias de la base contractual.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "contract_basis"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S03-008",
+      "section_id": "S03",
+      "article": "Art. 13 letra d",
+      "base_risk": "alto",
+      "applies_if": "legitimate_interest",
+      "text": "¿Cuando se invoca interés legítimo se ha examinado la necesidad del tratamiento y si los derechos y libertades del titular resultan afectados?",
+      "evidence": "Evaluación documentada de interés legítimo y salvaguardas.",
+      "corrective_action": "Realizar ponderación y revisar proporcionalidad.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "legitimate_interest"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S03-009",
+      "section_id": "S03",
+      "article": "Art. 13 letra e",
+      "base_risk": "medio",
+      "applies_if": "legal_defense_basis",
+      "text": "¿Cuando se tratan datos para formular, ejercer o defender derechos, se justifica su vinculación con un procedimiento ante tribunales u órganos públicos?",
+      "evidence": "Expediente o evaluación de pertinencia de datos.",
+      "corrective_action": "Acotar datos al asunto que justifica su tratamiento.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "legal_defense_basis"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S04-001",
+      "section_id": "S04",
+      "article": "Art. 14 letra a",
+      "base_risk": "alto",
+      "applies_if": "all",
+      "text": "¿Puede presentarse oportunamente al titular información que respalde el carácter lícito del tratamiento que le afecta?",
+      "evidence": "Documento de fundamento y mecanismo de entrega.",
+      "corrective_action": "Preparar respuesta y respaldo por finalidad.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S04-002",
+      "section_id": "S04",
+      "article": "Art. 14 letra b",
+      "base_risk": "medio",
+      "applies_if": "all",
+      "text": "¿Se ha verificado la legitimidad de las fuentes utilizadas al adquirir datos de terceros o de fuentes disponibles públicamente?",
+      "evidence": "Origen de datos, condiciones y validaciones de fuente.",
+      "corrective_action": "Revisar adquisiciones y eliminar fuentes no justificadas.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S04-003",
+      "section_id": "S04",
+      "article": "Art. 14 letra c",
+      "base_risk": "medio",
+      "applies_if": "data_sharing",
+      "text": "¿Antes de comunicar datos se comprueba que la información a entregar es exacta, completa y actual para el propósito de la cesión?",
+      "evidence": "Reglas y controles de exportación.",
+      "corrective_action": "Validar calidad previa a cesión.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "data_sharing"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S04-004",
+      "section_id": "S04",
+      "article": "Art. 14 letra d",
+      "base_risk": "medio",
+      "applies_if": "precontract",
+      "text": "¿Los datos obtenidos exclusivamente para gestiones precontractuales se suprimen o anonimizan cuando corresponde?",
+      "evidence": "Reglas de vencimiento de prospectos y borrado.",
+      "corrective_action": "Depurar datos precontractuales según supuesto legal.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "precontract"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S04-005",
+      "section_id": "S04",
+      "article": "Art. 14 bis",
+      "base_risk": "alto",
+      "applies_if": "all",
+      "text": "¿Se impide la revelación indebida de datos sujetos al deber de secreto, incluso después de terminar la relación con el titular?",
+      "evidence": "Acuerdos, reglas de acceso y permanencia del deber.",
+      "corrective_action": "Formalizar confidencialidad y acceso por necesidad.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S04-006",
+      "section_id": "S04",
+      "article": "Art. 14 bis",
+      "base_risk": "alto",
+      "applies_if": "all",
+      "text": "¿Las personas dependientes y quienes actúan por cuenta de la empresa reciben instrucciones y salvaguardas para respetar la confidencialidad legal?",
+      "evidence": "Contratos, cláusulas e instrucciones.",
+      "corrective_action": "Incorporar deber de reserva a equipos y proveedores.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S04-007",
+      "section_id": "S04",
+      "article": "Art. 14 ter letras a–c",
+      "base_risk": "alto",
+      "applies_if": "all",
+      "text": "¿Se encuentra disponible al público una política de tratamiento versionada y datos suficientes para identificar al responsable y dirigir solicitudes?",
+      "evidence": "URL o documento público, versión y contacto.",
+      "corrective_action": "Publicar la política y canales efectivos de contacto.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S04-008",
+      "section_id": "S04",
+      "article": "Art. 14 ter letras d, i, j",
+      "base_risk": "alto",
+      "applies_if": "all",
+      "text": "¿La información pública explica qué clases de datos se usan, respecto de quiénes, sus fines, fundamento, destinatarios, origen y conservación?",
+      "evidence": "Política pública comparada con tratamientos.",
+      "corrective_action": "Completar inventario divulgable de condiciones de tratamiento.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S04-009",
+      "section_id": "S04",
+      "article": "Art. 14 ter letras e–g",
+      "base_risk": "medio",
+      "applies_if": "all",
+      "text": "¿La información pública describe las políticas de seguridad y los derechos ejercitables, incluida la posibilidad de acudir a la Agencia?",
+      "evidence": "Aviso público de seguridad y derechos.",
+      "corrective_action": "Actualizar secciones de seguridad y mecanismos de reclamo.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S04-010",
+      "section_id": "S04",
+      "article": "Art. 14 ter letras h, k, l",
+      "base_risk": "medio",
+      "applies_if": "special_transparency",
+      "text": "¿Se explican al público las transferencias al exterior, la retirada del consentimiento y las decisiones automatizadas cuando estas situaciones existen?",
+      "evidence": "Avisos específicos según tratamientos declarados.",
+      "corrective_action": "Añadir transparencia condicional correspondiente.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "special_transparency"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S04-011",
+      "section_id": "S04",
+      "article": "Art. 14, inciso final",
+      "base_risk": "medio",
+      "applies_if": "nonresident",
+      "text": "¿Si el responsable carece de domicilio en Chile pero trata datos de residentes, mantiene operativo un medio de contacto idóneo para titulares y Agencia?",
+      "evidence": "Contacto operativo publicado y pruebas.",
+      "corrective_action": "Designar y verificar canal disponible.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "nonresident"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S05-001",
+      "section_id": "S05",
+      "article": "Art. 14 quáter, inciso 1",
+      "base_risk": "medio",
+      "applies_if": "all",
+      "text": "¿Los cambios y nuevos procesos que usen datos personales incorporan medidas de protección durante su diseño y funcionamiento, según el riesgo?",
+      "evidence": "Requisitos de proyectos y revisiones de diseño.",
+      "corrective_action": "Añadir controles de privacidad al ciclo de cambios.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S05-002",
+      "section_id": "S05",
+      "article": "Art. 14 quáter, inciso 2",
+      "base_risk": "medio",
+      "applies_if": "all",
+      "text": "¿La configuración inicial de sistemas limita por defecto los datos recolectados, el acceso, la duración y la extensión del uso a lo necesario?",
+      "evidence": "Configuraciones por defecto y matriz de permisos.",
+      "corrective_action": "Aplicar minimización y accesos predeterminados.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S05-003",
+      "section_id": "S05",
+      "article": "Art. 14 quinquies",
+      "base_risk": "alto",
+      "applies_if": "all",
+      "text": "¿Las medidas de protección preservan confidencialidad, integridad, disponibilidad y resiliencia, considerando la exposición real de los tratamientos?",
+      "evidence": "Evaluación de seguridad y controles implantados.",
+      "corrective_action": "Priorizar controles frente a amenazas y vulnerabilidades.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S05-004",
+      "section_id": "S05",
+      "article": "Art. 14 quinquies letras a–c",
+      "base_risk": "medio",
+      "applies_if": "all",
+      "text": "¿Se ha evaluado qué técnicas de cifrado, seudonimización, continuidad y restauración son apropiadas para los datos y riesgos existentes?",
+      "evidence": "Justificación de medidas técnicas y pruebas de recuperación.",
+      "corrective_action": "Aplicar medidas proporcionadas; justificar las no pertinentes.",
+      "obligation_type": "legal",
+      "interpretive_note": "El cifrado no es una exigencia universal aislada: la ley lo ejemplifica entre medidas según riesgo.",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S05-005",
+      "section_id": "S05",
+      "article": "Art. 14 quinquies letra d",
+      "base_risk": "medio",
+      "applies_if": "all",
+      "text": "¿Se comprueba de forma periódica si las medidas organizativas y técnicas realmente funcionan?",
+      "evidence": "Resultados de verificaciones, pruebas o revisiones.",
+      "corrective_action": "Programar verificación basada en riesgo.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S05-006",
+      "section_id": "S05",
+      "article": "Art. 14 quinquies",
+      "base_risk": "alto",
+      "applies_if": "all",
+      "text": "¿Se conservan antecedentes suficientes para acreditar medidas de seguridad existentes y operativas ante un incidente controvertido?",
+      "evidence": "Configuraciones, evidencias de funcionamiento e historial.",
+      "corrective_action": "Preservar evidencia verificable de controles.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S05-007",
+      "section_id": "S05",
+      "article": "Art. 14 septies",
+      "base_risk": "medio",
+      "applies_if": "all",
+      "text": "¿Al escoger el nivel de medidas se consideran el tamaño empresarial, la actividad, los tipos y volúmenes de datos y las instrucciones de la Agencia que resulten aplicables?",
+      "evidence": "Evaluación contextual de proporcionalidad.",
+      "corrective_action": "Ajustar medidas y atender estándares diferenciados.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S06-001",
+      "section_id": "S06",
+      "article": "Art. 14 sexies",
+      "base_risk": "alto",
+      "applies_if": "all",
+      "text": "¿La empresa puede detectar y evaluar rápidamente incidentes para decidir si existe riesgo razonable para los derechos y libertades de los titulares?",
+      "evidence": "Protocolo de clasificación y registro de incidentes.",
+      "corrective_action": "Establecer detección, evaluación y escalamiento.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S06-002",
+      "section_id": "S06",
+      "article": "Art. 14 sexies",
+      "base_risk": "alto",
+      "applies_if": "all",
+      "text": "¿Se dispone de un proceso para informar sin dilación indebida a la Agencia cuando una vulneración alcanza el umbral legal?",
+      "evidence": "Procedimiento de reporte y canal de notificación.",
+      "corrective_action": "Definir responsables y activación de reporte.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S06-003",
+      "section_id": "S06",
+      "article": "Art. 14 sexies",
+      "base_risk": "alto",
+      "applies_if": "all",
+      "text": "¿Los reportes de vulneraciones registran su naturaleza, consecuencias, categorías de información, afectados aproximados y medidas adoptadas?",
+      "evidence": "Plantilla y registro de incidentes.",
+      "corrective_action": "Diseñar expediente de reporte con contenidos exigidos.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S06-004",
+      "section_id": "S06",
+      "article": "Art. 14 sexies",
+      "base_risk": "alto",
+      "applies_if": "incident_sensitive",
+      "text": "¿Si una vulneración afecta datos sensibles, datos de menores de catorce años o datos financieros indicados por la ley, se comunica también a los titulares cuando corresponde?",
+      "evidence": "Procedimiento y muestras de comunicaciones específicas.",
+      "corrective_action": "Establecer flujo de notificación individual o publicación subsidiaria.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "incident_sensitive"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S06-005",
+      "section_id": "S06",
+      "article": "Art. 15 bis",
+      "base_risk": "alto",
+      "applies_if": "processors",
+      "text": "¿Los encargados que detectan vulneraciones informan al responsable conforme a los acuerdos y reglas aplicables?",
+      "evidence": "Cláusulas y rutas de notificación de proveedores.",
+      "corrective_action": "Pactar y probar avisos de incidentes desde encargados.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "processors"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S07-001",
+      "section_id": "S07",
+      "article": "Art. 15",
+      "base_risk": "alto",
+      "applies_if": "data_sharing",
+      "text": "¿Antes de ceder datos se identifica una habilitación legal para la cesión y su compatibilidad con los fines del tratamiento?",
+      "evidence": "Evaluación de cesión y autorización pertinente.",
+      "corrective_action": "Suspender cesiones sin fundamento y documentar los supuestos.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "data_sharing"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S07-002",
+      "section_id": "S07",
+      "article": "Art. 15",
+      "base_risk": "alto",
+      "applies_if": "data_sharing",
+      "text": "¿Cada cesión se formaliza por escrito o medio electrónico idóneo con partes, datos involucrados y fines previstos?",
+      "evidence": "Acuerdos o registros electrónicos de cesión.",
+      "corrective_action": "Formalizar las comunicaciones calificadas como cesión.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "data_sharing"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S07-003",
+      "section_id": "S07",
+      "article": "Art. 15",
+      "base_risk": "medio",
+      "applies_if": "data_sharing",
+      "text": "¿La empresa ha verificado si requiere un nuevo consentimiento por no estar comprendida la cesión en la autorización original?",
+      "evidence": "Análisis de consentimiento original frente a cesión.",
+      "corrective_action": "Recabar consentimiento previo cuando legalmente corresponda.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "data_sharing"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S07-004",
+      "section_id": "S07",
+      "article": "Art. 15 bis",
+      "base_risk": "alto",
+      "applies_if": "processors",
+      "text": "¿Cada tercero encargado opera bajo un contrato que delimita objeto, duración, finalidad, datos, titulares y obligaciones de las partes?",
+      "evidence": "Contratos de encargo y anexos de tratamiento.",
+      "corrective_action": "Actualizar contratos de tratamiento por cuenta ajena.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "processors"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S07-005",
+      "section_id": "S07",
+      "article": "Art. 15 bis",
+      "base_risk": "alto",
+      "applies_if": "processors",
+      "text": "¿Los encargados reciben instrucciones que les impiden reutilizar o entregar datos para fines no autorizados?",
+      "evidence": "Instrucciones vigentes y controles de proveedores.",
+      "corrective_action": "Incorporar restricciones y mecanismos de verificación.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "processors"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S07-006",
+      "section_id": "S07",
+      "article": "Art. 15 bis",
+      "base_risk": "medio",
+      "applies_if": "processors",
+      "text": "¿La delegación del encargo a subencargados exige autorización específica y escrita del responsable?",
+      "evidence": "Cláusulas y autorizaciones de subencargos.",
+      "corrective_action": "Gestionar aprobaciones previas de subencargados.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "processors"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S07-007",
+      "section_id": "S07",
+      "article": "Art. 15 bis",
+      "base_risk": "medio",
+      "applies_if": "processors",
+      "text": "¿Al terminar el servicio el encargado elimina o devuelve la información según corresponda y conserva prueba de ello?",
+      "evidence": "Actas de devolución o eliminación.",
+      "corrective_action": "Exigir evidencia de término del encargo.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "processors"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S08-001",
+      "section_id": "S08",
+      "article": "Art. 15 ter, inciso 1",
+      "base_risk": "alto",
+      "applies_if": "all",
+      "text": "¿Antes de iniciar un tratamiento se determina si su naturaleza, alcance, contexto, tecnología o propósito hacen probable un alto riesgo para los titulares?",
+      "evidence": "Registro de screening o evaluación preliminar.",
+      "corrective_action": "Incorporar filtro de alto riesgo en altas de tratamientos.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S08-002",
+      "section_id": "S08",
+      "article": "Art. 15 ter letras a–d",
+      "base_risk": "alto",
+      "applies_if": "eipd_triggers",
+      "text": "¿Si un tratamiento cae en alguna hipótesis de evaluación de impacto obligatoria, se realiza la evaluación antes de iniciarlo?",
+      "evidence": "EIPD fechada y evidencia de inicio de operación.",
+      "corrective_action": "Completar EIPD previa para actividades alcanzadas.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "eipd_triggers"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S08-003",
+      "section_id": "S08",
+      "article": "Art. 15 ter",
+      "base_risk": "alto",
+      "applies_if": "eipd_triggers",
+      "text": "¿La EIPD describe operaciones y finalidad y analiza necesidad, proporcionalidad, riesgos para las personas y mitigaciones?",
+      "evidence": "Informe de impacto y plan de tratamiento de riesgos.",
+      "corrective_action": "Completar contenidos exigibles y seguir orientaciones de Agencia.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "eipd_triggers"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S08-004",
+      "section_id": "S08",
+      "article": "Art. 15 ter",
+      "base_risk": "medio",
+      "applies_if": "eipd_triggers",
+      "text": "¿Cuando el resultado de la evaluación sigue mostrando riesgos elevados, se considera documentadamente la alternativa de consultar a la Agencia?",
+      "evidence": "Evaluación residual y decisión de consulta.",
+      "corrective_action": "Evaluar consulta y medidas adicionales.",
+      "obligation_type": "recommended",
+      "interpretive_note": "La consulta se formula como posibilidad legal, no requisito universal.",
+      "default_answer": "unanswered",
+      "nature": "buena_practica",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "eipd_triggers"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S09-001",
+      "section_id": "S09",
+      "article": "Art. 16",
+      "base_risk": "alto",
+      "applies_if": "sensitive",
+      "text": "¿Todo tratamiento de información sensible cuenta con consentimiento expreso o una condición legal especial que autoriza prescindir de él?",
+      "evidence": "Fundamento por categoría sensible y autorización.",
+      "corrective_action": "Revisar excepciones y suspender usos sin sustento.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "sensitive"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S09-002",
+      "section_id": "S09",
+      "article": "Art. 16",
+      "base_risk": "alto",
+      "applies_if": "sensitive",
+      "text": "¿Se verifica que cada excepción para tratar datos sensibles sin consentimiento cumpla las condiciones específicas que la ley establece?",
+      "evidence": "Análisis por excepción y evidencias.",
+      "corrective_action": "Documentar criterios y restricciones de excepción.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "sensitive"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S09-003",
+      "section_id": "S09",
+      "article": "Art. 16 bis",
+      "base_risk": "alto",
+      "applies_if": "health",
+      "text": "¿Si se gestionan datos de salud o perfil biológico, se ha comprobado que su propósito encaja en los fines y excepciones admitidos por el régimen sanitario?",
+      "evidence": "Ficha de datos de salud y fundamento aplicable.",
+      "corrective_action": "Revisar la habilitación y el acceso a información sanitaria.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "health"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S09-004",
+      "section_id": "S09",
+      "article": "Art. 16 ter",
+      "base_risk": "alto",
+      "applies_if": "biometric",
+      "text": "¿Los datos biométricos se utilizan solo con una habilitación válida y se informa apropiadamente su finalidad y sistema de tratamiento?",
+      "evidence": "Inventario de biometría, fundamentos y avisos.",
+      "corrective_action": "Revisar capturas biométricas, consentimiento y transparencia.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "biometric"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S09-005",
+      "section_id": "S09",
+      "article": "Art. 16 quáter",
+      "base_risk": "alto",
+      "applies_if": "children",
+      "text": "¿Los usos de datos de menores toman en cuenta su interés superior y el grado de autonomía que les corresponde por edad y madurez?",
+      "evidence": "Análisis del tratamiento de menores.",
+      "corrective_action": "Adoptar salvaguardas y evaluación diferenciada por edad.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "children"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S09-006",
+      "section_id": "S09",
+      "article": "Art. 16 quáter",
+      "base_risk": "alto",
+      "applies_if": "children_u14",
+      "text": "¿Para los datos de niños y niñas menores de catorce años se cuenta con consentimiento del representante habilitado, salvo autorización o mandato legal expreso?",
+      "evidence": "Autorizaciones de representantes y excepciones.",
+      "corrective_action": "Regularizar representación y consentimiento pertinente.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "children_u14"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S09-007",
+      "section_id": "S09",
+      "article": "Art. 16 quáter",
+      "base_risk": "alto",
+      "applies_if": "sensitive_under16",
+      "text": "¿Si se tratan datos sensibles de adolescentes menores de dieciséis años se verifica autorización del representante habilitado, salvo excepción legal expresa?",
+      "evidence": "Identificación de edad, sensibilidad y autorización.",
+      "corrective_action": "Implantar validación reforzada de casos cubiertos.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "sensitive_under16"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S09-008",
+      "section_id": "S09",
+      "article": "Art. 16 quinquies",
+      "base_risk": "medio",
+      "applies_if": "research",
+      "text": "¿Los tratamientos orientados exclusivamente a investigación, estadísticas o historia con interés público incorporan medidas demostrables de calidad y seguridad?",
+      "evidence": "Protocolo de investigación y medidas acreditables.",
+      "corrective_action": "Documentar fines y medidas especiales.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "research"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S09-009",
+      "section_id": "S09",
+      "article": "Art. 16 quinquies",
+      "base_risk": "alto",
+      "applies_if": "research_sensitive",
+      "text": "¿Si la investigación utiliza datos sensibles se identificaron riesgos particulares y se aplicaron mitigaciones antes de su explotación?",
+      "evidence": "Análisis de riesgos de investigación sensible.",
+      "corrective_action": "Proteger información sensible con medidas específicas.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "research_sensitive"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S09-010",
+      "section_id": "S09",
+      "article": "Art. 16 quinquies",
+      "base_risk": "medio",
+      "applies_if": "research",
+      "text": "¿Los resultados publicados se anonimizan previamente para evitar identificar a los titulares?",
+      "evidence": "Proceso de anonimización y muestras de salida.",
+      "corrective_action": "Establecer revisión de publicaciones.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "research"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S09-011",
+      "section_id": "S09",
+      "article": "Art. 16 sexies",
+      "base_risk": "medio",
+      "applies_if": "geolocation",
+      "text": "¿Las personas reciben información comprensible sobre las clases de datos de ubicación utilizadas, su finalidad, duración y comunicación a terceros para servicios de valor añadido?",
+      "evidence": "Avisos de geolocalización y mapa de terceros.",
+      "corrective_action": "Actualizar avisos y validación de fundamento.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "geolocation"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S10-001",
+      "section_id": "S10",
+      "article": "Arts. 17–19",
+      "base_risk": "alto",
+      "applies_if": "financial",
+      "text": "¿Los registros de obligaciones financieras, bancarias o comerciales se utilizan y comunican respetando los límites particulares de ese régimen?",
+      "evidence": "Inventario de datos financieros, reglas de comunicación.",
+      "corrective_action": "Revisar alcances, vigencia y excepciones sectoriales.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "financial"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S10-002",
+      "section_id": "S10",
+      "article": "Art. 17",
+      "base_risk": "alto",
+      "applies_if": "financial",
+      "text": "¿Se eliminan de oficio los antecedentes personales relativos a obligaciones prescritas cuando corresponde, sin esperar una solicitud del titular?",
+      "evidence": "Política de prescripción, depuración y registros.",
+      "corrective_action": "Implementar eliminación automática de datos prescritos.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "financial"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S10-003",
+      "section_id": "S10",
+      "article": "Arts. 18–19",
+      "base_risk": "medio",
+      "applies_if": "financial",
+      "text": "¿Las reglas de conservación y divulgación consideran las restricciones vinculadas a vigencia, cumplimiento o extinción de obligaciones financieras?",
+      "evidence": "Reglas de retención y bloqueos sectoriales.",
+      "corrective_action": "Adecuar gestión del ciclo de vida de deudas.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "financial"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S11-001",
+      "section_id": "S11",
+      "article": "Art. 27",
+      "base_risk": "alto",
+      "applies_if": "international",
+      "text": "¿Cada flujo de datos hacia destinatarios en otro país cuenta con una vía de transferencia permitida por la ley, adicional al fundamento del tratamiento?",
+      "evidence": "Mapa internacional y evaluación de transferencia.",
+      "corrective_action": "Seleccionar mecanismo de adecuación, garantías o excepción.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "international"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S11-002",
+      "section_id": "S11",
+      "article": "Arts. 27–28",
+      "base_risk": "alto",
+      "applies_if": "international",
+      "text": "¿Se comprueba el nivel de protección del destino o las garantías contractuales/corporativas antes de efectuar una transferencia habitual?",
+      "evidence": "Evaluación de destino y cláusulas aplicables.",
+      "corrective_action": "Formalizar garantías y revisar criterios de Agencia.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "international"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S11-003",
+      "section_id": "S11",
+      "article": "Art. 27",
+      "base_risk": "alto",
+      "applies_if": "international_exception",
+      "text": "¿Si se recurre a una excepción sin adecuación ni garantías, se ha acreditado que la transferencia es específica, no habitual y encaja en una hipótesis legal?",
+      "evidence": "Justificación del caso y carácter excepcional.",
+      "corrective_action": "Revisar excepcionalidad y alternativas de garantía.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "international_exception"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S11-004",
+      "section_id": "S11",
+      "article": "Art. 28",
+      "base_risk": "medio",
+      "applies_if": "international",
+      "text": "¿Se pueden exhibir los antecedentes que acreditan que las transferencias cumplen el régimen aplicable?",
+      "evidence": "Acuerdos, autorizaciones y expedientes de transferencias.",
+      "corrective_action": "Centralizar comprobantes de transferencias.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_condicionada",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "international"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S12-001",
+      "section_id": "S12",
+      "article": "Art. 48",
+      "base_risk": "medio",
+      "applies_if": "all",
+      "text": "¿La empresa ha adoptado actuaciones concretas para prevenir infracciones relacionadas con sus tratamientos y derechos de titulares?",
+      "evidence": "Medidas operativas, decisiones y seguimiento.",
+      "corrective_action": "Definir acciones de prevención proporcionadas.",
+      "obligation_type": "legal",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "obligacion_legal",
+      "applicability_rule": {
+        "source": "general",
+        "flag": "all"
+      },
+      "default_applicability": "aplicable"
+    },
+    {
+      "id": "S12-002",
+      "section_id": "S12",
+      "article": "Arts. 49–51; D.S. 662",
+      "base_risk": "medio",
+      "applies_if": "voluntary_model",
+      "text": "¿Si se optó por el modelo voluntario de prevención, el programa incluye los elementos organizativos y de funcionamiento exigidos por la ley y su reglamento?",
+      "evidence": "Programa documentado, catálogo de riesgos y procedimientos.",
+      "corrective_action": "Completar el modelo elegido conforme a requisitos aplicables.",
+      "obligation_type": "conditional_voluntary",
+      "interpretive_note": "La adopción del modelo certificado no es obligatoria para todas las empresas.",
+      "default_answer": "unanswered",
+      "nature": "compromiso_voluntario",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "voluntary_model"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S12-003",
+      "section_id": "S12",
+      "article": "Arts. 49–50; D.S. 662",
+      "base_risk": "medio",
+      "applies_if": "voluntary_model",
+      "text": "¿En el modelo voluntario se designó un delegado con atribuciones, medios y posición organizativa previstos legalmente?",
+      "evidence": "Nombramiento y descripción de funciones.",
+      "corrective_action": "Regularizar la función del delegado en el modelo.",
+      "obligation_type": "conditional_voluntary",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "compromiso_voluntario",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "voluntary_model"
+      },
+      "default_applicability": "pendiente"
+    },
+    {
+      "id": "S12-004",
+      "section_id": "S12",
+      "article": "Arts. 49, 51–53; D.S. 662",
+      "base_risk": "medio",
+      "applies_if": "certified_model",
+      "text": "¿Si se pretende usar la certificación del modelo, se gestionan sus requisitos, vigencia, registro y supervisión conforme al reglamento?",
+      "evidence": "Certificación, expediente y controles de vigencia.",
+      "corrective_action": "Preparar verificación y supervisión de certificación.",
+      "obligation_type": "conditional_voluntary",
+      "interpretive_note": "",
+      "default_answer": "unanswered",
+      "nature": "compromiso_voluntario",
+      "applicability_rule": {
+        "source": "perfil_tratamientos",
+        "flag": "certified_model"
+      },
+      "default_applicability": "pendiente"
+    }
+  ],
+  "legal_caveat": "Cuestionario orientativo; no equivale a certificación jurídica. Una fecha interna posterior al inicio de vigencia no suspende exigibilidad. Artículo sexto transitorio faculta, no obliga, amonestación escrita para empresas de menor tamaño durante 12 meses.",
+  "response_fields": {
+    "answer": {
+      "type": "enum",
+      "values": [
+        "yes",
+        "partial",
+        "no",
+        "na",
+        "unanswered"
+      ],
+      "required": false,
+      "default": "unanswered"
+    },
+    "notes": {
+      "type": "string",
+      "required": false,
+      "default": "",
+      "label": "Notas u observaciones",
+      "scope": "per_question",
+      "max_length_recommended": 4000,
+      "availability": "always, regardless of answer",
+      "persisted_in": "records[question_id].notes"
+    },
+    "record": {
+      "type": "object",
+      "description": "Datos de brecha, responsable, riesgo ajustado, fecha y justificación N/A según corresponda."
+    }
+  },
+  "nature_types": {
+    "obligacion_legal": "Exigencia legal general (sujeta a los presupuestos normativos)",
+    "obligacion_condicionada": "Exigencia legal activada por un tratamiento o supuesto específico",
+    "buena_practica": "Recomendación de mejora, sin infracción automática",
+    "compromiso_voluntario": "Exigencia vinculada con la adopción voluntaria de un modelo"
+  },
+  "scope_statuses": {
+    "aplicable": "Aplicable",
+    "no_aplicable": "No aplicable",
+    "pendiente": "Pendiente de determinar"
+  },
+  "scope_policy": "El no registro de una actividad en RAT no demuestra que esté ausente. Los supuestos inicialmente quedan pendientes; confirmar presencia/ausencia y documentar el fundamento.",
+  "risk_policy": "Brechas legales solo para obligaciones generales o condicionadas efectivamente aplicables. Buenas prácticas y compromisos voluntarios se reportan separadamente.",
+  "compatible_html": "CumpleIA_autodiagnostico_dos_etapas.html",
+  "html_embedded_catalog_version": "1.0.0-prototipo-clasificacion",
+  "catalog_integrity": {
+    "question_count": 86,
+    "sections_count": 12,
+    "nature_counts": {
+      "obligacion_legal": 38,
+      "obligacion_condicionada": 44,
+      "buena_practica": 1,
+      "compromiso_voluntario": 3
+    },
+    "source": "Catálogo extraído del bloque script#dataset del HTML aprobado; preguntas sin modificación."
+  },
+  "workflow": {
+    "version": "1.1",
+    "display_order": [
+      "general",
+      "scope",
+      "conditional",
+      "extra",
+      "results"
+    ],
+    "stages": [
+      {
+        "id": "general",
+        "label": "Etapa 1 · Obligaciones generales",
+        "question_filter": {
+          "nature": [
+            "obligacion_legal"
+          ]
+        },
+        "requires_flags_resolved": false,
+        "question_count_before_company_scope": 38
+      },
+      {
+        "id": "scope",
+        "label": "Etapa 2 · Definición de supuestos",
+        "input_source": "profile.flags",
+        "states": [
+          "aplicable",
+          "no_aplicable",
+          "pendiente"
+        ],
+        "default": "pendiente",
+        "flags_exclude": [
+          "all"
+        ],
+        "requires_reason_for_exclusion": true,
+        "allow_rat_suggestion": true,
+        "rat_absence_is_not_proof_of_absence": true
+      },
+      {
+        "id": "conditional",
+        "label": "Etapa 3 · Obligaciones condicionadas",
+        "question_filter": {
+          "nature": [
+            "obligacion_condicionada"
+          ],
+          "scope_state": [
+            "aplicable"
+          ]
+        },
+        "conditional_catalog_total": 44,
+        "pending_questions_separately_reported": true
+      },
+      {
+        "id": "extra",
+        "label": "Complementarias · Buenas prácticas y compromisos voluntarios",
+        "question_filter": {
+          "nature": [
+            "buena_practica",
+            "compromiso_voluntario"
+          ]
+        },
+        "legal_gap_scoring": false
+      },
+      {
+        "id": "results",
+        "label": "Resultados y plan",
+        "calculations": [
+          "general_progress",
+          "conditional_progress",
+          "scope_pending",
+          "confirmed_legal_gaps",
+          "improvement_opportunities",
+          "remediation_plan"
+        ]
+      }
+    ],
+    "routing_rules": {
+      "general": "nature == obligacion_legal",
+      "conditional": "nature == obligacion_condicionada AND resolve_scope(question)==aplicable",
+      "extra": "nature in [buena_practica,compromiso_voluntario]",
+      "resolve_scope": "explicit question-level override if present and not auto; else if applies_if==all then aplicable; else profile.flags[applies_if] or pendiente",
+      "pending": "do not show as applicable, do not count as compliant, show separately for verification",
+      "no_aplicable": "not scored; require documented rationale and source",
+      "answer_independence": "answer value and applicability are independent; changing scope never deletes answers/notes",
+      "risk_scope": "legal questions only, applicable, answered no or partial",
+      "critical_limit": "The approved HTML uses a single flag per question. Implement compound/AND/OR and treatment-level applicability only after legal/functional validation."
+    },
+    "profile_flag_values": {
+      "yes": "aplicable",
+      "no": "no_aplicable",
+      "unknown": "pendiente"
+    },
+    "answer_values": [
+      "yes",
+      "partial",
+      "no",
+      "na",
+      "unanswered"
+    ],
+    "notes_field": "records[question_id].notes",
+    "local_storage_demo_key": "cumpleia-auto-v11",
+    "safety_rules": [
+      "No asumir inexistencia de tratamientos por RAT incompleto.",
+      "No equiparar fecha interna de corrección con extensión de exigibilidad legal.",
+      "No confundir riesgo operativo alto/medio/bajo con infracción legal leve/grave/gravísima.",
+      "No declarar cumplimiento definitivo mediante la autoevaluación."
+    ]
+  },
+  "implementation_contract": {
+    "assessment_fields": [
+      "id",
+      "organization_id",
+      "catalog_version",
+      "legal_effective_date",
+      "assessment_date",
+      "company_size",
+      "status",
+      "profile_snapshot",
+      "scope_snapshot",
+      "deadline_policy_snapshot",
+      "created_by",
+      "confirmed_at"
+    ],
+    "scope_decision_fields": [
+      "assessment_id",
+      "flag_code",
+      "status",
+      "rationale",
+      "source",
+      "confirmed_by",
+      "confirmed_at"
+    ],
+    "question_scope_fields": [
+      "assessment_id",
+      "question_id",
+      "status",
+      "override_reason",
+      "source",
+      "updated_by",
+      "updated_at"
+    ],
+    "answer_fields": [
+      "assessment_id",
+      "question_id",
+      "answer",
+      "notes",
+      "evidence_refs",
+      "answered_by",
+      "answered_at"
+    ],
+    "remediation_fields": [
+      "assessment_id",
+      "question_id",
+      "risk_base",
+      "risk_adjusted",
+      "risk_override_reason",
+      "recommended_due",
+      "agreed_due",
+      "agreed_due_reason",
+      "owner",
+      "status",
+      "evidence_refs"
+    ],
+    "tenant_isolation": true,
+    "versioned_and_audited": true,
+    "risk_deadlines": {
+      "before_effective": {
+        "alto": {
+          "relative_to": "effective_date",
+          "offset_days": -1
+        },
+        "medio": {
+          "relative_to": "effective_date",
+          "offset_days": 30
+        },
+        "bajo": {
+          "relative_to": "effective_date",
+          "offset_days": 60
+        }
+      },
+      "after_effective": {
+        "alto": 30,
+        "medio": 60,
+        "bajo": 90
+      },
+      "days_type": "calendar",
+      "post_anchor": "assessment_date"
+    }
+  }
+}
