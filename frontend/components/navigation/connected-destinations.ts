@@ -11,8 +11,8 @@ export const connectedDestinations = {
   },
   diagnostico: {
     cuestionario: "Cuestionario",
-    resultados: "Resultado del autodiagnóstico",
-    informe: "Resultado del autodiagnóstico",
+    resultados: "Resultado de la autoevaluación",
+    informe: "Resultado de la autoevaluación",
   },
   licitud: {
     catalogo: "Actividad y evaluaciones",

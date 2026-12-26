@@ -78,7 +78,7 @@ export function moduleNavigation(
       summary,
       group(
         "secciones",
-        "Secciones del autodiagnóstico",
+        "Secciones de la autoevaluación",
         "completar",
         steps(module, "completar", scenario)
       ),

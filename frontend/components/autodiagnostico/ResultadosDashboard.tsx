@@ -70,7 +70,7 @@ export function ResultadosDashboard({
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `informe-autodiagnostico-${actual.id}.html`;
+      a.download = `informe-autoevaluacion-${actual.id}.html`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (e) {
@@ -84,9 +84,9 @@ export function ResultadosDashboard({
     <div className="space-y-6">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Resultado del autodiagnóstico</h1>
+          <h1 className="text-2xl font-bold text-gray-900">Resultado de la autoevaluación</h1>
           <p className="mt-1 text-sm text-gray-500">
-            Puntaje de cumplimiento de la Ley N.° 21.719 según el catálogo CCS.
+            Puntaje de cumplimiento de la Ley N.° 21.719 según las respuestas registradas.
           </p>
         </div>
         <button

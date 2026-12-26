@@ -953,7 +953,7 @@ async function enable(page: Page) {
 
 test("catálogo de 50 preguntas, borrador entre módulos y contexto cancelado", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await mod(page, "Autodiagnóstico");
+  await mod(page, "Autoevaluación");
   await expect(main(page).getByText("0 / 50 preguntas respondidas", { exact: true })).toBeVisible();
   await main(page)
     .getByPlaceholder("Notas u observaciones (opcional)")
@@ -963,7 +963,7 @@ test("catálogo de 50 preguntas, borrador entre módulos y contexto cancelado", 
   await expect(main(page).getByText("[FICTICIA] Pregunta 50", { exact: true })).toBeVisible();
   await section(page, "I. Sección inicial");
   await mod(page, "Panel principal");
-  await mod(page, "Autodiagnóstico");
+  await mod(page, "Autoevaluación");
   await expect(main(page).getByPlaceholder("Notas u observaciones (opcional)").first()).toHaveValue(
     "[FICTICIA] Nota conservada"
   );
@@ -3170,7 +3170,7 @@ test("Atrás y Adelante restauran evaluación sin mezclar borradores", async ({ 
 });
 
 test("cancelar cierre de sesión conserva el borrador del cuestionario", async ({ page }) => {
-  await mod(page, "Autodiagnóstico");
+  await mod(page, "Autoevaluación");
   const note = main(page).getByPlaceholder("Notas u observaciones (opcional)").first();
   await note.fill("[FICTICIA] No descartar al cancelar salida");
   await page.getByRole("button", { name: "Cerrar sesión", exact: true }).click();
@@ -3365,7 +3365,7 @@ for (const width of [1280, 390]) {
       detailPanel.getByText("Evaluación n.º 1 · borrador", { exact: true })
     ).toBeVisible();
     await page.keyboard.press("Escape");
-    for (const moduleName of ["Autodiagnóstico", "Mi organización", "Panel principal"]) {
+    for (const moduleName of ["Autoevaluación", "Mi organización", "Panel principal"]) {
       await mod(page, moduleName);
       await expect(context).toHaveText("Organización: [FICTICIA] Organización conectada");
     }
@@ -3424,11 +3424,11 @@ test("Continuar identifica evaluación y versión recordadas sin cambiar el dest
   expect(errors).toEqual([]);
 });
 
-test("Continuar al Autodiagnóstico identifica organización y conserva su ámbito", async ({
+test("Continuar al Autoevaluación identifica organización y conserva su ámbito", async ({
   page,
 }) => {
   await legal(page);
-  await mod(page, "Autodiagnóstico");
+  await mod(page, "Autoevaluación");
   await main(page)
     .getByPlaceholder("Notas u observaciones (opcional)")
     .first()
@@ -5848,7 +5848,7 @@ test("9A RAT y autodiagnóstico mantienen unidades y ámbito al cambiar de módu
     .getByRole("textbox", { name: "Nombre de la actividad *", exact: true })
     .fill("[FICTICIA] RAT pendiente");
   await expect(pendingButton(page, 1)).toBeVisible();
-  await mod(page, "Autodiagnóstico");
+  await mod(page, "Autoevaluación");
   await main(page)
     .getByPlaceholder("Notas u observaciones (opcional)")
     .first()
@@ -5862,7 +5862,7 @@ test("9A RAT y autodiagnóstico mantienen unidades y ámbito al cambiar de módu
   const diagnostic = pendingDialog(page)
     .locator("li")
     .filter({
-      has: page.getByRole("heading", { name: "Cuestionario de autodiagnóstico", exact: true }),
+      has: page.getByRole("heading", { name: "Cuestionario de autoevaluación", exact: true }),
     });
   await expect(rat).toContainText("Tratamiento:");
   await expect(diagnostic).toContainText("Organización:");
@@ -6104,14 +6104,14 @@ test("9B error y cancelación de validación lenta no cambian destino ni elimina
 
 test("9B autodiagnóstico pendiente desde resultados vuelve al cuestionario", async ({ page }) => {
   await choose(page);
-  await mod(page, "Autodiagnóstico");
+  await mod(page, "Autoevaluación");
   await main(page)
     .getByPlaceholder("Notas u observaciones (opcional)")
     .first()
     .fill("[FICTICIA] Cuestionario 9B");
-  await section(page, "Resultado del autodiagnóstico");
+  await section(page, "Resultado de la autoevaluación");
   await mod(page, "Panel principal");
-  await pendingLink(page, "Cuestionario de autodiagnóstico");
+  await pendingLink(page, "Cuestionario de autoevaluación");
   await expect(main(page).getByPlaceholder("Notas u observaciones (opcional)").first()).toHaveValue(
     "[FICTICIA] Cuestionario 9B"
   );
@@ -6282,14 +6282,14 @@ for (const width of [320, 1280]) {
 
 test("12A progreso cuenta solo respuestas válidas del catálogo activo", async ({ page }) => {
   mode = "12a-respuestas";
-  await mod(page, "Autodiagnóstico");
+  await mod(page, "Autoevaluación");
   await expect(main(page).getByText("2 / 50 preguntas respondidas", { exact: true })).toBeVisible();
   await main(page).getByRole("button", { name: "Parcial", exact: true }).nth(2).click();
   await expect(main(page).getByText("3 / 50 preguntas respondidas", { exact: true })).toBeVisible();
   await section(page, "II. Sección final");
   await expect(main(page).getByText("3 / 50 preguntas respondidas", { exact: true })).toBeVisible();
   await mod(page, "Panel principal");
-  await mod(page, "Autodiagnóstico");
+  await mod(page, "Autoevaluación");
   await expect(main(page).getByText("3 / 50 preguntas respondidas", { exact: true })).toBeVisible();
   expect(calls.filter((v) => v.method !== "GET")).toEqual([]);
   expect(errors).toEqual([]);
@@ -6299,17 +6299,17 @@ test("el resultado del autodiagnóstico se actualiza al guardar una sección y a
   page,
 }) => {
   mode = "autodiagnostico-recalculo";
-  await mod(page, "Autodiagnóstico");
-  await section(page, "Resultado del autodiagnóstico");
+  await mod(page, "Autoevaluación");
+  await section(page, "Resultado de la autoevaluación");
   const score = main(page).getByText("Puntaje global").locator("xpath=following-sibling::p");
   await expect(score).toContainText("30 / 100");
   await section(page, "I. Sección inicial");
   await main(page).getByRole("button", { name: "Sí", exact: true }).first().click();
-  await section(page, "Resultado del autodiagnóstico");
+  await section(page, "Resultado de la autoevaluación");
   await expect(main(page).getByRole("status")).toContainText("respuestas cambiadas sin guardar");
   await section(page, "I. Sección inicial");
   await main(page).getByRole("button", { name: "Siguiente", exact: true }).click();
-  await section(page, "Resultado del autodiagnóstico");
+  await section(page, "Resultado de la autoevaluación");
   await expect(score).toContainText("61 / 100");
   await expect(main(page).getByText("respuestas cambiadas sin guardar")).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -6487,7 +6487,7 @@ test("12A recorre las diez secciones y las 50 preguntas del catálogo de referen
       }),
     })
   );
-  await mod(page, "Autodiagnóstico");
+  await mod(page, "Autoevaluación");
   const progress = main(page).getByRole("progressbar");
   await expect(progress).toHaveAttribute("aria-valuemax", "50");
   for (const [index, s] of sections.entries()) {
@@ -6500,7 +6500,7 @@ test("12A recorre las diez secciones y las 50 preguntas del catálogo de referen
   await main(page).getByRole("button", { name: "N/A", exact: true }).first().click();
   await expect(progress).toHaveAttribute("aria-valuenow", "1");
   await mod(page, "Panel principal");
-  await mod(page, "Autodiagnóstico");
+  await mod(page, "Autoevaluación");
   await expect(progress).toHaveAttribute("aria-valuenow", "1");
   expect(calls.filter((v) => v.method !== "GET")).toEqual([]);
   expect(errors).toEqual([]);

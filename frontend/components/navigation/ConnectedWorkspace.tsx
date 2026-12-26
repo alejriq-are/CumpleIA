@@ -399,7 +399,7 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
     );
     if (!entry || id.startsWith("rat:")) continue;
     const label = id.startsWith("diagnostico:")
-      ? "Cuestionario de autodiagnóstico"
+      ? "Cuestionario de autoevaluación"
       : id.startsWith("org:")
         ? "Datos de la organización"
         : id.startsWith("rat-new:")
@@ -1044,7 +1044,7 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
           )}
           {location.module === "diagnostico" && (
             <p className="px-4 py-2 text-sm">
-              El Autodiagnóstico se guarda por organización; no pertenece a una evaluación de
+              La Autoevaluación se guarda por organización; no pertenece a una evaluación de
               licitud.
             </p>
           )}
