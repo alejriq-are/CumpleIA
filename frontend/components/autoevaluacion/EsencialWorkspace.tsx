@@ -430,6 +430,31 @@ export function EsencialWorkspace({ api }: { api: EsencialApi }) {
               >
                 <legend className="px-1 text-sm font-medium text-gray-900">{question.text}</legend>
                 <p className="text-xs text-gray-500">{question.article}</p>
+                {question.help && (
+                  <details className="rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700">
+                    <summary className="cursor-pointer font-medium text-blue-800">
+                      ¿Qué significa?
+                    </summary>
+                    <div className="mt-2 space-y-2">
+                      <p>{question.help.meaning}</p>
+                      <div>
+                        <p className="font-medium">Para responder «Sí», por ejemplo, tendrías:</p>
+                        <ul className="list-disc pl-5">
+                          {question.help.examples.map((example) => (
+                            <li key={example}>{example}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      <p>
+                        <span className="font-medium">Parcial: </span>
+                        {question.help.partial}
+                      </p>
+                      {catalog.help_disclaimer && (
+                        <p className="text-xs text-gray-500">{catalog.help_disclaimer}</p>
+                      )}
+                    </div>
+                  </details>
+                )}
                 <div className="flex flex-wrap gap-4" role="radiogroup" aria-label={question.text}>
                   {ANSWERS.map((option) => (
                     <label key={option.value} className="flex items-center gap-1 text-sm">

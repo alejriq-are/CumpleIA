@@ -15,10 +15,17 @@ from app.services import self_assessment as svc
 router = APIRouter(prefix="/autoevaluacion/esencial", tags=["autoevaluacion-esencial"])
 
 
+class HelpOut(BaseModel):
+    meaning: str
+    examples: list[str]
+    partial: str
+
+
 class QuestionOut(BaseModel):
     id: str
     article: str
     text: str
+    help: HelpOut | None = None
 
 
 class SectionOut(BaseModel):
@@ -32,6 +39,7 @@ class CatalogOut(BaseModel):
     catalog_version: str
     catalog_status: str
     legal_caveat: str
+    help_disclaimer: str | None = None
     sections: list[SectionOut]
 
 
@@ -112,11 +120,17 @@ async def get_catalog(
         version = await svc.current_catalog_version(db)
     except svc.EssentialUnavailable as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+    sections = await svc.general_questions(db, version.id)
+    helps = svc.question_help(version.version)
+    for section in sections:
+        for question in section["questions"]:
+            question["help"] = helps.get(question["id"])
     return CatalogOut(
         catalog_version=version.version,
         catalog_status=version.status,
         legal_caveat=version.legal_caveat,
-        sections=await svc.general_questions(db, version.id),
+        help_disclaimer=svc.help_disclaimer(version.version),
+        sections=sections,
     )
 
 

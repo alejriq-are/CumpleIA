@@ -192,7 +192,25 @@ async def test_catalogo_gratuito_solo_generales_y_sin_acciones_ni_riesgo(
     raw = r.text
     for forbidden in ("evidence", "corrective_action", "base_risk", "applies_if"):
         assert forbidden not in raw
-    assert set(body["sections"][0]["questions"][0]) == {"id", "article", "text"}
+    assert set(body["sections"][0]["questions"][0]) == {"id", "article", "text", "help"}
+
+
+async def test_catalogo_incluye_ayuda_orientativa_para_las_38(lone, general_ids):
+    body = (await lone.get(f"{BASE}/catalogo")).json()
+    assert "no es asesoría legal" in body["help_disclaimer"].lower()
+    for section in body["sections"]:
+        for q in section["questions"]:
+            h = q["help"]
+            assert h and h["meaning"] and h["partial"] and len(h["examples"]) >= 1
+    # La ayuda no copia la evidencia ni la acción correctiva del catálogo de pago.
+    assert "Mapa de operaciones, sedes y alcance territorial" not in json.dumps(body)
+
+
+def test_ayuda_solo_aplica_a_la_version_del_catalogo_para_la_que_se_redactó():
+    from app.services.self_assessment import help_disclaimer, question_help
+
+    assert question_help("1.1.0-prototipo-dos-etapas")
+    assert question_help("9.9.9") == {} and help_disclaimer("9.9.9") is None
 
 
 # --- Evaluación por persona (sin organización) -----------------------------------------------

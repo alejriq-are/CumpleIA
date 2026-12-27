@@ -15,8 +15,10 @@ test.beforeAll(async () => {
     const catalog = {
       catalog_version:"1.1.0-prototipo-dos-etapas", catalog_status:"borrador_para_revision_juridica",
       legal_caveat:"Catálogo en borrador para revisión jurídica.",
+      help_disclaimer:"Ayuda orientativa. No es asesoría legal ni compromete la validez jurídica de tu respuesta.",
       sections:[{id:"s1", title:"Principios", articles:"Arts. 3 y 4", questions:[
-        {id:"q1", article:"Art. 3", text:"¿Informas para qué usas los datos?"},
+        {id:"q1", article:"Art. 3", text:"¿Informas para qué usas los datos?",
+          help:{meaning:"Consulta si avisas el fin de uso.", examples:["Un aviso en el formulario web."], partial:"Avisas solo en algunos canales."}},
         {id:"q2", article:"Art. 4", text:"¿Conservas los datos solo el tiempo necesario?"}]}],
     };
     const state = {
@@ -172,4 +174,18 @@ test("si cambió la versión del aviso pide aceptar de nuevo", async ({ page }) 
   await open(page, { ...existing, notice_version: "2026-01-anterior" });
   await expect(page.getByText(/El texto de las condiciones cambió/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Guardar y comenzar" })).toBeVisible();
+});
+
+test("la ayuda de una pregunta es plegable y aclara que no es asesoría legal", async ({ page }) => {
+  await open(page, existing);
+  const box = page.getByTestId("pregunta-q1");
+  await expect(box.getByText("Un aviso en el formulario web.")).toBeHidden();
+  await box.getByText("¿Qué significa?").click();
+  await expect(box.getByText("Un aviso en el formulario web.")).toBeVisible();
+  await expect(box.getByText("Avisas solo en algunos canales.")).toBeVisible();
+  await expect(
+    box.getByText(/No es asesoría legal ni compromete la validez jurídica/)
+  ).toBeVisible();
+  // La pregunta sin ayuda no muestra el desplegable.
+  await expect(page.getByTestId("pregunta-q2").getByText("¿Qué significa?")).toHaveCount(0);
 });

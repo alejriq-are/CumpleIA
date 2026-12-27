@@ -4,8 +4,11 @@ El nivel gratuito solo entrega sección, artículo y texto de las 38 obligacione
 índice orientativo; nunca evidencia esperada, acción correctiva ni riesgo base.
 """
 
+import json
 import uuid
 from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -78,6 +81,33 @@ async def current_catalog_version(db: AsyncSession) -> AssessmentCatalogVersion:
     if version is None:
         raise EssentialUnavailable("Catálogo de autoevaluación no importado")
     return version
+
+
+_HELP_FILE = (
+    Path(__file__).resolve().parent.parent / "data" / "autoevaluacion_ayudas.json"
+)
+
+
+@lru_cache(maxsize=1)
+def _help_data() -> dict:
+    return json.loads(_HELP_FILE.read_text(encoding="utf-8"))
+
+
+def question_help(catalog_version: str) -> dict[str, dict]:
+    """Ayuda orientativa por pregunta (no jurídica). Solo aplica a la versión del catálogo para la
+    que se redactó; con otra versión no se muestra, para no desalinear texto y pregunta.
+    """
+    data = _help_data()
+    return data["help"] if data.get("catalog_version") == catalog_version else {}
+
+
+def help_disclaimer(catalog_version: str) -> str | None:
+    data = _help_data()
+    return (
+        data.get("disclaimer")
+        if data.get("catalog_version") == catalog_version
+        else None
+    )
 
 
 async def general_questions(db: AsyncSession, version_id: uuid.UUID) -> list[dict]:
