@@ -47,6 +47,7 @@ export function PersonasYSuscriptoras(
             loadPeople={props.loadPeople}
             grant={props.grant}
             revoke={props.revoke}
+            loadHistory={props.loadHistory}
           />
         ) : (
           <SuscriptorasOrganizaciones loadOrganizations={props.loadOrganizations} />

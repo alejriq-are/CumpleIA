@@ -31,7 +31,7 @@ test.beforeAll(async () => {
     };
     createRoot(document.getElementById("root")).render(
       React.createElement(PersonasYSuscriptoras,
-        {loadPeople, grant: async () => ({}), revoke: async () => ({}), loadOrganizations}));
+        {loadPeople, grant: async () => ({}), revoke: async () => ({}), loadHistory: async () => ({items:[]}), loadOrganizations}));
   `);
 });
 

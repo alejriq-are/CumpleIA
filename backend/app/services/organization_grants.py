@@ -251,6 +251,52 @@ async def list_organizations(
     return (rows[0]["total_rows"] if rows else 0), items
 
 
+_HISTORY_GRANTS_SQL = """
+SELECT g.id, g.status, g.payment_reference, g.notes, g.granted_at, g.consumed_at,
+       g.revoked_at, g.organization_id, o.name AS organization_name,
+       gb.id AS granted_by_id, gb.full_name AS granted_by_name, gb.email AS granted_by_email,
+       rb.id AS revoked_by_id, rb.full_name AS revoked_by_name, rb.email AS revoked_by_email
+FROM organization_creation_grants g
+JOIN profiles gb ON gb.id = g.granted_by
+LEFT JOIN profiles rb ON rb.id = g.revoked_by
+LEFT JOIN organizations o ON o.id = g.organization_id
+WHERE g.profile_id = :p
+ORDER BY g.granted_at DESC, g.id
+"""
+
+_HISTORY_EVENTS_SQL = """
+SELECT e.grant_id, e.from_status, e.to_status, e.created_at,
+       e.actor_profile_id, a.full_name AS actor_name, a.email AS actor_email
+FROM organization_creation_grant_events e
+JOIN organization_creation_grants g ON g.id = e.grant_id
+LEFT JOIN profiles a ON a.id = e.actor_profile_id
+WHERE g.profile_id = :p
+ORDER BY e.created_at, e.id
+"""
+
+
+async def grant_history(db: AsyncSession, profile_id: uuid.UUID) -> list[dict]:
+    """Habilitaciones de una persona (la más reciente primero), cada una con sus eventos."""
+    if await db.get(Profile, profile_id) is None:
+        raise PersonNotFound
+    grants = (
+        (await db.execute(text(_HISTORY_GRANTS_SQL), {"p": profile_id}))
+        .mappings()
+        .all()
+    )
+    events = (
+        (await db.execute(text(_HISTORY_EVENTS_SQL), {"p": profile_id}))
+        .mappings()
+        .all()
+    )
+    by_grant: dict[uuid.UUID, list[dict]] = {}
+    for e in events:
+        by_grant.setdefault(e["grant_id"], []).append(
+            {k: e[k] for k in e.keys() if k != "grant_id"}
+        )
+    return [{**dict(g), "events": by_grant.get(g["id"], [])} for g in grants]
+
+
 async def grant(
     db: AsyncSession,
     *,

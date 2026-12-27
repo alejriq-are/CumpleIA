@@ -95,6 +95,38 @@ class GrantIn(BaseModel):
         return value or None
 
 
+class GrantEventOut(BaseModel):
+    from_status: str | None
+    to_status: str
+    created_at: datetime
+    actor_profile_id: uuid.UUID | None
+    actor_name: str | None
+    actor_email: str | None
+
+
+class GrantHistoryItem(BaseModel):
+    id: uuid.UUID
+    status: str
+    payment_reference: str
+    notes: str | None
+    granted_at: datetime
+    consumed_at: datetime | None
+    revoked_at: datetime | None
+    organization_id: uuid.UUID | None
+    organization_name: str | None
+    granted_by_id: uuid.UUID
+    granted_by_name: str | None
+    granted_by_email: str
+    revoked_by_id: uuid.UUID | None
+    revoked_by_name: str | None
+    revoked_by_email: str | None
+    events: list[GrantEventOut]
+
+
+class GrantHistoryOut(BaseModel):
+    items: list[GrantHistoryItem]
+
+
 class GrantOut(BaseModel):
     id: uuid.UUID
     profile_id: uuid.UUID
@@ -177,6 +209,20 @@ async def list_organizations(
         until=hasta,
     )
     return OrganizationsOut(total=total, items=[OrganizationRow(**i) for i in items])
+
+
+@router.get("/personas/{profile_id}/habilitaciones", response_model=GrantHistoryOut)
+async def grant_history(
+    profile_id: uuid.UUID,
+    superadmin: SuperadminProfile,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> GrantHistoryOut:
+    """Solo lectura: todas las habilitaciones de la persona con quién hizo cada cambio y cuándo."""
+    try:
+        items = await svc.grant_history(db, profile_id)
+    except svc.PersonNotFound:
+        raise HTTPException(404, "Persona no encontrada.") from None
+    return GrantHistoryOut(items=[GrantHistoryItem(**i) for i in items])
 
 
 @router.post(

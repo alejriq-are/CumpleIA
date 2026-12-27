@@ -27,6 +27,10 @@ export default function PersonasRegistradasPage() {
     async (grantId: string) => adminPersonasApi.revoke(await sessionToken(), grantId),
     []
   );
+  const loadHistory = useCallback(
+    async (profileId: string) => adminPersonasApi.history(await sessionToken(), profileId),
+    []
+  );
   const loadOrganizations = useCallback(
     async (query: Parameters<typeof adminPersonasApi.organizations>[1]) =>
       adminPersonasApi.organizations(await sessionToken(), query),
@@ -37,6 +41,7 @@ export default function PersonasRegistradasPage() {
       loadPeople={loadPeople}
       grant={grant}
       revoke={revoke}
+      loadHistory={loadHistory}
       loadOrganizations={loadOrganizations}
     />
   );

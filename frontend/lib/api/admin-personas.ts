@@ -92,7 +92,41 @@ export type Habilitacion = {
   notes: string | null;
 };
 
+export type HabilitacionEvento = {
+  from_status: string | null;
+  to_status: "vigente" | "consumida" | "revocada" | string;
+  created_at: string;
+  actor_profile_id: string | null;
+  actor_name: string | null;
+  actor_email: string | null;
+};
+
+export type HabilitacionHistorial = {
+  id: string;
+  status: "vigente" | "consumida" | "revocada";
+  payment_reference: string;
+  notes: string | null;
+  granted_at: string;
+  consumed_at: string | null;
+  revoked_at: string | null;
+  organization_id: string | null;
+  organization_name: string | null;
+  granted_by_id: string;
+  granted_by_name: string | null;
+  granted_by_email: string;
+  revoked_by_id: string | null;
+  revoked_by_name: string | null;
+  revoked_by_email: string | null;
+  events: HabilitacionEvento[];
+};
+
 export const adminPersonasApi = {
+  history: (token: string, profileId: string): Promise<{ items: HabilitacionHistorial[] }> =>
+    apiFetch<{ items: HabilitacionHistorial[] }>(`/admin/personas/${profileId}/habilitaciones`, {
+      token,
+      cache: "no-store",
+    }),
+
   list: (token: string, query: PersonasQuery): Promise<PersonasPage> => {
     return apiFetch<PersonasPage>(`/admin/personas?${buildParams({ ...query })}`, {
       token,
