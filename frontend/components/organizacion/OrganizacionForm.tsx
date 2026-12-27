@@ -115,11 +115,13 @@ export function OrganizacionForm({
       router.refresh();
     } catch (e) {
       setError(
-        e instanceof ApiError && e.status === 422
-          ? "Revisa los datos: alguno no tiene el formato esperado (por ejemplo, un correo o los ingresos en UF)."
-          : e instanceof Error
-            ? e.message
-            : "No se pudieron guardar los cambios."
+        e instanceof ApiError && e.status === 403 && !organizacion
+          ? "Tu cuenta aún no está habilitada para crear una organización. Cuando se valide tu pago, te habilitaremos."
+          : e instanceof ApiError && e.status === 422
+            ? "Revisa los datos: alguno no tiene el formato esperado (por ejemplo, un correo o los ingresos en UF)."
+            : e instanceof Error
+              ? e.message
+              : "No se pudieron guardar los cambios."
       );
     } finally {
       setSaving(false);

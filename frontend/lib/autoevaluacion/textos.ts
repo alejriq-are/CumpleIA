@@ -1,0 +1,19 @@
+// Textos legales del formulario gratuito. El contenido definitivo lo redacta o valida el equipo
+// jurídico (ver «Condiciones del servicio gratuito y aviso de privacidad»); no se escribe aquí
+// texto jurídico de memoria. Al cargar el texto definitivo se cambia este archivo y se sube
+// `NOTICE_VERSION` en backend/app/api/datos_comerciales.py.
+export const TEXTO_LEGAL_PENDIENTE = {
+  titulo: "Condiciones del servicio y aviso de privacidad",
+  estado: "Borrador pendiente de validación jurídica",
+  cuerpo:
+    "Aquí se mostrarán las condiciones del servicio gratuito y el aviso de privacidad de CumpleIA, una vez validados. Mientras este texto esté en borrador, usa solo datos de prueba.",
+};
+
+export const ROTULO_LECTURA = "He leído las condiciones del servicio y el aviso de privacidad";
+export const ROTULO_COMERCIAL = "Acepto que CumpleIA me contacte con información comercial";
+
+export const AVISO_INDICE =
+  "Es un resumen de lo que declaraste, no una medida de cumplimiento ni asesoría legal.";
+
+export const INVITACION_SUSCRIPCION =
+  "Para ver brechas, plan y documentos, solicita tu suscripción al equipo de CumpleIA.";
