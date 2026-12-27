@@ -42,6 +42,7 @@ export type ScopeDecision = {
   source: string | null;
   decided_at: string | null;
 };
+export type AnswerIn = { answer: AnswerValue; note: string | null; change_reason?: string };
 export type ScopeIn = { status: ScopeStatus; rationale: string | null; source: string | null };
 
 export type CompleteAnswer = {
@@ -98,7 +99,7 @@ export const completeApi = {
     token: string,
     organizationId: string,
     questionId: string,
-    body: { answer: AnswerValue; note: string | null }
+    body: AnswerIn
   ): Promise<CompleteEvaluation> =>
     apiFetch<CompleteEvaluation>(`${base}/respuestas/${encodeURIComponent(questionId)}`, {
       token,

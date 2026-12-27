@@ -8,6 +8,7 @@ import type {
   CompleteQuestion,
   ImportResult,
   ScopeIn,
+  AnswerIn,
   ScopeStatus,
 } from "@/lib/api/autoevaluacion-completa";
 import { AVISO_INDICE, COMPLETA } from "@/lib/autoevaluacion/textos";
@@ -16,10 +17,7 @@ export type CompletaApi = {
   getCatalog: () => Promise<CompleteCatalog>;
   getEvaluation: () => Promise<CompleteEvaluation>;
   putScope: (flagCode: string, body: ScopeIn) => Promise<CompleteEvaluation>;
-  putAnswer: (
-    questionId: string,
-    body: { answer: AnswerValue; note: string | null }
-  ) => Promise<CompleteEvaluation>;
+  putAnswer: (questionId: string, body: AnswerIn) => Promise<CompleteEvaluation>;
   importEssential: () => Promise<ImportResult>;
 };
 
@@ -69,7 +67,11 @@ function QuestionCard({
   saved,
   error,
   readOnly,
+  pending,
+  reason,
   onAnswer,
+  onReason,
+  onConfirmChange,
   onNoteChange,
   onNoteBlur,
 }: {
@@ -81,7 +83,11 @@ function QuestionCard({
   saved: boolean;
   error: string;
   readOnly: boolean;
+  pending: AnswerValue | null;
+  reason: string;
   onAnswer: (value: AnswerValue) => void;
+  onReason: (value: string) => void;
+  onConfirmChange: () => void;
   onNoteChange: (value: string) => void;
   onNoteBlur: () => void;
 }) {
@@ -137,7 +143,7 @@ function QuestionCard({
               type="radio"
               name={`resp-${question.id}`}
               value={option.value}
-              checked={answer === option.value}
+              checked={(pending ?? answer) === option.value}
               disabled={busy || readOnly}
               onChange={() => onAnswer(option.value)}
             />
@@ -145,19 +151,47 @@ function QuestionCard({
           </label>
         ))}
       </div>
+      {pending && (
+        <div className="space-y-2">
+          <label className="block text-xs font-medium text-gray-600">
+            {COMPLETA.motivoCambio}
+            <textarea
+              value={reason}
+              maxLength={1000}
+              rows={2}
+              disabled={busy || readOnly}
+              onChange={(event) => onReason(event.target.value)}
+              className={`${inputClass} font-normal`}
+            />
+          </label>
+          {!readOnly && (
+            <button
+              type="button"
+              disabled={busy || !reason.trim()}
+              onClick={onConfirmChange}
+              className="rounded-lg bg-blue-700 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-60"
+            >
+              Guardar cambio
+            </button>
+          )}
+          <p role="status" className="text-xs text-amber-800">
+            {COMPLETA.sinGuardarRespuesta}
+          </p>
+        </div>
+      )}
       <label className="block text-xs font-medium text-gray-600">
         Nota (opcional)
         <textarea
           value={note}
           maxLength={1000}
           rows={2}
-          disabled={!answer || busy || readOnly}
+          disabled={!answer || !!pending || busy || readOnly}
           onChange={(event) => onNoteChange(event.target.value)}
           onBlur={onNoteBlur}
           className={`${inputClass} font-normal`}
         />
       </label>
-      {saved && !busy && <p className="text-xs text-green-700">Guardado</p>}
+      {saved && !busy && !pending && <p className="text-xs text-green-700">Guardado</p>}
       {error && (
         <p role="alert" className="text-xs text-red-700">
           {error}
@@ -186,6 +220,9 @@ export function CompletaWorkspace({
   const [drafts, setDrafts] = useState<Record<string, ScopeDraft>>({});
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   const [saved, setSaved] = useState<Record<string, boolean>>({});
+  const [pendingAnswers, setPendingAnswers] = useState<
+    Record<string, { value: AnswerValue; reason: string }>
+  >({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [importing, setImporting] = useState(false);
   const [importMessage, setImportMessage] = useState("");
@@ -221,10 +258,21 @@ export function CompletaWorkspace({
     if (patch.error !== undefined) setErrors((s) => ({ ...s, [key]: patch.error as string }));
   }
 
-  async function saveAnswer(questionId: string, answer: AnswerValue, note: string) {
+  async function saveAnswer(
+    questionId: string,
+    answer: AnswerValue,
+    note: string,
+    changeReason?: string
+  ) {
     mark(questionId, { busy: true, saved: false, error: "" });
     try {
-      setEvaluation(await api.putAnswer(questionId, { answer, note: note.trim() || null }));
+      setEvaluation(
+        await api.putAnswer(questionId, {
+          answer,
+          note: note.trim() || null,
+          ...(changeReason ? { change_reason: changeReason } : {}),
+        })
+      );
       mark(questionId, { saved: true });
     } catch (e) {
       mark(questionId, { error: failureMessage(e) });
@@ -399,9 +447,43 @@ export function CompletaWorkspace({
                       saved={!!saved[question.id]}
                       error={errors[question.id] ?? ""}
                       readOnly={readOnly}
-                      onAnswer={(value) =>
-                        void saveAnswer(question.id, value, notes[question.id] ?? "")
+                      pending={pendingAnswers[question.id]?.value ?? null}
+                      reason={pendingAnswers[question.id]?.reason ?? ""}
+                      onAnswer={(value) => {
+                        if (answer && value !== answer.answer) {
+                          setPendingAnswers((p) => ({
+                            ...p,
+                            [question.id]: { value, reason: p[question.id]?.reason ?? "" },
+                          }));
+                          return;
+                        }
+                        setPendingAnswers((p) => {
+                          const { [question.id]: _drop, ...rest } = p;
+                          return rest;
+                        });
+                        if (!answer) void saveAnswer(question.id, value, notes[question.id] ?? "");
+                      }}
+                      onReason={(value) =>
+                        setPendingAnswers((p) => ({
+                          ...p,
+                          [question.id]: { value: p[question.id].value, reason: value },
+                        }))
                       }
+                      onConfirmChange={() => {
+                        const change = pendingAnswers[question.id];
+                        if (!change) return;
+                        void saveAnswer(
+                          question.id,
+                          change.value,
+                          notes[question.id] ?? "",
+                          change.reason.trim()
+                        ).then(() =>
+                          setPendingAnswers((p) => {
+                            const { [question.id]: _drop, ...rest } = p;
+                            return rest;
+                          })
+                        );
+                      }}
                       onNoteChange={(value) => setNotes((n) => ({ ...n, [question.id]: value }))}
                       onNoteBlur={() => {
                         const text = (notes[question.id] ?? "").trim();
@@ -452,7 +534,11 @@ export function CompletaWorkspace({
             {catalog.flags.map((flag) => {
               const draft = drafts[flag.code] ?? { status: "pendiente", rationale: "", source: "" };
               const saved_ = evaluation.scope.find((s) => s.flag_code === flag.code);
-              const unsaved = draft.status === "no_aplicable" && saved_?.status !== "no_aplicable";
+              const savedStatus: ScopeStatus = saved_?.status ?? "pendiente";
+              const decided = savedStatus !== "pendiente";
+              const changing = decided && draft.status !== savedStatus;
+              const showForm = draft.status === "no_aplicable" || changing;
+              const unsaved = draft.status !== savedStatus && showForm;
               const count = questionsByFlag.get(flag.code) ?? 0;
               const isBusy = !!busy[flag.code];
               return (
@@ -476,11 +562,17 @@ export function CompletaWorkspace({
                             checked={draft.status === option.value}
                             disabled={isBusy || readOnly}
                             onChange={() => {
+                              const backToSaved = option.value === savedStatus;
                               setDrafts((d) => ({
                                 ...d,
-                                [flag.code]: { ...draft, status: option.value },
+                                [flag.code]: {
+                                  status: option.value,
+                                  rationale: backToSaved ? (saved_?.rationale ?? "") : "",
+                                  source: backToSaved ? (saved_?.source ?? "") : "",
+                                },
                               }));
-                              if (option.value !== "no_aplicable")
+                              if (backToSaved) return;
+                              if (option.value !== "no_aplicable" && !decided)
                                 void saveScope(flag.code, {
                                   status: option.value,
                                   rationale: null,
@@ -493,10 +585,10 @@ export function CompletaWorkspace({
                       ))}
                     </div>
                   </fieldset>
-                  {draft.status === "no_aplicable" && (
+                  {showForm && (
                     <div className="space-y-2">
                       <label className="block text-xs font-medium text-gray-600">
-                        Motivo (obligatorio)
+                        {changing ? COMPLETA.motivoCambio : "Motivo (obligatorio)"}
                         <textarea
                           value={draft.rationale}
                           maxLength={1000}
@@ -511,38 +603,19 @@ export function CompletaWorkspace({
                           className={`${inputClass} font-normal`}
                         />
                       </label>
-                      <label className="block text-xs font-medium text-gray-600">
-                        Respaldo (obligatorio): documento, registro o responsable que lo sustenta
-                        <input
-                          type="text"
-                          value={draft.source}
-                          maxLength={500}
-                          disabled={isBusy || readOnly}
-                          onChange={(event) =>
-                            setDrafts((d) => ({
-                              ...d,
-                              [flag.code]: { ...draft, source: event.target.value },
-                            }))
-                          }
-                          className={`${inputClass} font-normal`}
-                        />
-                      </label>
                       {!readOnly && (
                         <button
                           type="button"
                           disabled={
                             isBusy ||
                             !draft.rationale.trim() ||
-                            !draft.source.trim() ||
-                            (!unsaved &&
-                              draft.rationale.trim() === (saved_?.rationale ?? "") &&
-                              draft.source.trim() === (saved_?.source ?? ""))
+                            (!unsaved && draft.rationale.trim() === (saved_?.rationale ?? ""))
                           }
                           onClick={() =>
                             void saveScope(flag.code, {
-                              status: "no_aplicable",
+                              status: draft.status,
                               rationale: draft.rationale.trim(),
-                              source: draft.source.trim(),
+                              source: null,
                             })
                           }
                           className="rounded-lg bg-blue-700 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-60"
@@ -552,12 +625,12 @@ export function CompletaWorkspace({
                       )}
                       {unsaved && (
                         <p role="status" className="text-xs text-amber-800">
-                          Sin guardar: «No aplicable» exige motivo y respaldo.
+                          {changing ? COMPLETA.sinGuardarCambio : COMPLETA.sinGuardarNoAplicable}
                         </p>
                       )}
                     </div>
                   )}
-                  {saved[flag.code] && !isBusy && (
+                  {saved[flag.code] && !isBusy && !unsaved && (
                     <p className="text-xs text-green-700">Guardado</p>
                   )}
                   {errors[flag.code] && (

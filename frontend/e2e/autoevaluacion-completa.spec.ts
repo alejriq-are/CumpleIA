@@ -183,7 +183,37 @@ test("Etapa 2: aplicable y pendiente guardan al instante", async ({ page }) => {
   await expect(
     page.getByText("2 aplicables, 1 pendientes de determinar y 0 no aplicables.", { exact: false })
   ).toBeVisible();
-  await consent.getByLabel("Pendiente de determinar").check();
+  expect(await calls(page)).toEqual([
+    {
+      kind: "scope",
+      flag: "consent",
+      body: { status: "aplicable", rationale: null, source: null },
+    },
+  ]);
+});
+
+test("Etapa 2: cambiar una decisión ya guardada exige motivo, sin largo mínimo", async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByRole("button", { name: COMPLETA_ETAPA2 }).click();
+  const consent = page.getByTestId("supuesto-consent");
+  await consent.getByLabel("Aplicable", { exact: true }).click();
+  await expect(consent.getByText("Guardado")).toBeVisible();
+  await consent.getByLabel("Pendiente de determinar").click();
+  // Cambio sin guardar: no se llama a la API y no se muestra «Guardado».
+  await expect(
+    consent.getByText("Sin guardar: cambiar una decisión ya guardada exige un motivo.")
+  ).toBeVisible();
+  await expect(consent.getByText("Guardado")).toHaveCount(0);
+  await expect(consent.getByLabel("Respaldo (obligatorio)", { exact: false })).toHaveCount(0);
+  const save = consent.getByRole("button", { name: "Guardar decisión" });
+  await expect(save).toBeDisabled();
+  await consent.getByLabel("Motivo del cambio (obligatorio)").fill("Me equivoqué");
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(consent.getByText("Guardado")).toBeVisible();
+  await expect(consent.getByText("Sin guardar")).toHaveCount(0);
   expect(await calls(page)).toEqual([
     {
       kind: "scope",
@@ -193,25 +223,39 @@ test("Etapa 2: aplicable y pendiente guardan al instante", async ({ page }) => {
     {
       kind: "scope",
       flag: "consent",
-      body: { status: "pendiente", rationale: null, source: null },
+      body: { status: "pendiente", rationale: "Me equivoqué", source: null },
     },
   ]);
 });
 
-test("Etapa 2: «No aplicable» exige motivo y respaldo antes de guardar", async ({ page }) => {
+test("Etapa 2: volver a la opción guardada descarta el cambio sin pedir motivo", async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByRole("button", { name: COMPLETA_ETAPA2 }).click();
+  const consent = page.getByTestId("supuesto-consent");
+  await consent.getByLabel("Aplicable", { exact: true }).click();
+  await expect(consent.getByText("Guardado")).toBeVisible();
+  await consent.getByLabel("No aplicable").click();
+  await expect(consent.getByLabel("Motivo del cambio (obligatorio)")).toBeVisible();
+  await consent.getByLabel("Aplicable", { exact: true }).click();
+  await expect(consent.getByLabel("Motivo del cambio (obligatorio)")).toHaveCount(0);
+  expect((await calls(page)).length).toBe(1);
+});
+
+test("Etapa 2: «No aplicable» exige solo el motivo antes de guardar", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: COMPLETA_ETAPA2 }).click();
   const consent = page.getByTestId("supuesto-consent");
   await consent.getByLabel("No aplicable").check();
   await expect(
-    consent.getByText("Sin guardar: «No aplicable» exige motivo y respaldo.")
+    consent.getByText("Sin guardar: «No aplicable» exige indicar el motivo.")
   ).toBeVisible();
+  await expect(consent.getByText("Respaldo", { exact: false })).toHaveCount(0);
   expect(await calls(page)).toEqual([]);
   const save = consent.getByRole("button", { name: "Guardar decisión" });
   await expect(save).toBeDisabled();
   await consent.getByLabel("Motivo (obligatorio)").fill("Solo usamos contrato");
-  await expect(save).toBeDisabled();
-  await consent.getByLabel("Respaldo (obligatorio)", { exact: false }).fill("RAT 2026-12");
   await expect(save).toBeEnabled();
   await save.click();
   await expect(consent.getByText("Guardado")).toBeVisible();
@@ -223,9 +267,48 @@ test("Etapa 2: «No aplicable» exige motivo y respaldo antes de guardar", async
     {
       kind: "scope",
       flag: "consent",
-      body: { status: "no_aplicable", rationale: "Solo usamos contrato", source: "RAT 2026-12" },
+      body: { status: "no_aplicable", rationale: "Solo usamos contrato", source: null },
     },
   ]);
+});
+
+test("Etapa 1: cambiar una respuesta ya guardada exige motivo", async ({ page }) => {
+  await open(page);
+  const card = page.getByTestId("pregunta-g1");
+  await card.getByLabel("Sí").check();
+  await expect(card.getByText("Guardado")).toBeVisible();
+  await card.getByLabel("No", { exact: true }).check();
+  await expect(
+    card.getByText("Sin guardar: cambiar una respuesta ya guardada exige un motivo.")
+  ).toBeVisible();
+  await expect(card.getByText("Guardado")).toHaveCount(0);
+  const save = card.getByRole("button", { name: "Guardar cambio" });
+  await expect(save).toBeDisabled();
+  expect((await calls(page)).length).toBe(1);
+  await card.getByLabel("Motivo del cambio (obligatorio)").fill("Se revisó el contrato");
+  await save.click();
+  await expect(card.getByText("Guardado")).toBeVisible();
+  await expect(card.getByLabel("Motivo del cambio (obligatorio)")).toHaveCount(0);
+  expect(await calls(page)).toEqual([
+    { kind: "answer", qid: "g1", body: { answer: "yes", note: null } },
+    {
+      kind: "answer",
+      qid: "g1",
+      body: { answer: "no", note: null, change_reason: "Se revisó el contrato" },
+    },
+  ]);
+});
+
+test("Etapa 1: volver a la respuesta guardada descarta el cambio", async ({ page }) => {
+  await open(page);
+  const card = page.getByTestId("pregunta-g1");
+  await card.getByLabel("Sí").check();
+  await expect(card.getByText("Guardado")).toBeVisible();
+  await card.getByLabel("Parcial").check();
+  await expect(card.getByLabel("Motivo del cambio (obligatorio)")).toBeVisible();
+  await card.getByLabel("Sí").check();
+  await expect(card.getByLabel("Motivo del cambio (obligatorio)")).toHaveCount(0);
+  expect((await calls(page)).length).toBe(1);
 });
 
 test("el Lector consulta pero no puede modificar ni importar", async ({ page }) => {
