@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "@/lib/api/client";
+import { avancePorcentaje } from "@/lib/autoevaluacion/avance";
 import type {
   AnswerValue,
   CommercialDataIn,
@@ -46,10 +47,6 @@ const ANSWERS: { value: AnswerValue; label: string }[] = [
 
 const inputClass =
   "mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500";
-
-function percent(value: number) {
-  return `${value.toFixed(1).replace(".", ",")} %`;
-}
 
 function failureMessage(error: unknown) {
   return error instanceof Error && error.message
@@ -396,9 +393,7 @@ export function EsencialWorkspace({ api }: { api: EsencialApi }) {
             respondidas
           </p>
           <p className="mt-1 text-lg font-semibold text-gray-900">
-            {index.value === null
-              ? "Aún no hay índice: responde al menos una pregunta con Sí, Parcial o No."
-              : `Índice orientativo: ${percent(index.value)}${index.provisional ? " (provisional)" : ""}`}
+            Avance: {avancePorcentaje(index.answered, index.total)}
           </p>
           <p className="mt-1 text-xs text-gray-500">{AVISO_INDICE}</p>
         </div>
@@ -509,9 +504,7 @@ export function EsencialWorkspace({ api }: { api: EsencialApi }) {
             Completaste las {index.total} obligaciones
           </h2>
           <p className="text-sm text-blue-900">
-            {index.value === null
-              ? "No hay respuestas suficientes para calcular el índice."
-              : `Tu índice orientativo es ${percent(index.value)}.`}
+            Tu avance es {avancePorcentaje(index.answered, index.total)}.
           </p>
           <p className="text-xs text-blue-800">{AVISO_INDICE}</p>
           <p className="text-sm text-blue-900">{INVITACION_SUSCRIPCION}</p>

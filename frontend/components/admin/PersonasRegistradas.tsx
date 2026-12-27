@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { avancePorcentaje } from "@/lib/autoevaluacion/avance";
 import type {
   GrantBody,
   HabilitacionHistorial,
@@ -37,10 +38,6 @@ function dateOnly(iso: string | null) {
   if (!iso) return "—";
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? iso.slice(0, 10) : SANTIAGO_DAY.format(date);
-}
-
-function percent(value: number | null) {
-  return value === null ? "—" : `${value.toFixed(1).replace(".", ",")} %`;
 }
 
 // Al abrir, la lista muestra a quienes aún no tienen organización: son las que hay que atender.
@@ -404,10 +401,9 @@ export function PersonasRegistradas({
                     {p.total_questions === null
                       ? `${p.answered} respondidas`
                       : `${p.answered} de ${p.total_questions}`}
-                    {p.index_value !== null && (
+                    {p.total_questions !== null && (
                       <p className="text-gray-500">
-                        Índice {percent(p.index_value)}
-                        {p.index_provisional ? " (provisional)" : ""}
+                        Avance {avancePorcentaje(p.answered, p.total_questions)}
                       </p>
                     )}
                   </td>

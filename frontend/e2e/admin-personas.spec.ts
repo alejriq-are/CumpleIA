@@ -92,7 +92,7 @@ test("la lista muestra datos comerciales, avance e índice provisional", async (
   await expect(ana).toContainText("+56912345678");
   await expect(ana).toContainText("2026-12-20");
   await expect(ana).toContainText("12 de 38");
-  await expect(ana).toContainText("Índice 62,5 % (provisional)");
+  await expect(ana).toContainText("Avance 32 %");
   await expect(ana).toContainText("Sin habilitar");
   await expect(row(page, "beto@sinregistro.test")).toContainText("Sin datos");
   await expect(page.getByText("Mostrando 1–3 de 3")).toBeVisible();

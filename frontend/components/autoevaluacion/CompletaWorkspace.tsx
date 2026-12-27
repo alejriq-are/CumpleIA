@@ -11,6 +11,7 @@ import type {
   AnswerIn,
   ScopeStatus,
 } from "@/lib/api/autoevaluacion-completa";
+import { avancePorcentaje } from "@/lib/autoevaluacion/avance";
 import { AVISO_INDICE, COMPLETA } from "@/lib/autoevaluacion/textos";
 
 export type CompletaApi = {
@@ -36,10 +37,6 @@ const SCOPES: { value: ScopeStatus; label: string }[] = [
 
 const inputClass =
   "mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100";
-
-function percent(value: number) {
-  return `${value.toFixed(1).replace(".", ",")} %`;
-}
 
 function failureMessage(error: unknown) {
   return error instanceof Error && error.message
@@ -414,11 +411,7 @@ export function CompletaWorkspace({
               obligaciones generales respondidas
             </p>
             <p className="mt-1 text-lg font-semibold text-gray-900">
-              {progress.general.value === null
-                ? "Aún no hay índice: responde al menos una pregunta con Sí, Parcial o No."
-                : `Índice orientativo: ${percent(progress.general.value)}${
-                    progress.general.provisional ? " (provisional)" : ""
-                  }`}
+              Avance: {avancePorcentaje(progress.general.answered, progress.general.total)}
             </p>
             <p className="mt-1 text-xs text-gray-500">{AVISO_INDICE}</p>
           </div>

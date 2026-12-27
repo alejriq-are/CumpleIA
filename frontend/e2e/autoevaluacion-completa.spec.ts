@@ -122,11 +122,12 @@ test("Etapa 1 muestra solo las generales con evidencia esperada y avance", async
   await expect(card.getByText("compromete la validez jurídica", { exact: false })).toBeVisible();
 });
 
-test("responder guarda al instante y actualiza el índice provisional", async ({ page }) => {
+test("responder guarda al instante y actualiza el porcentaje de avance", async ({ page }) => {
   await open(page);
   await page.getByTestId("pregunta-g1").getByLabel("Sí").check();
   await expect(page.getByText("1 de 2")).toBeVisible();
-  await expect(page.getByText("Índice orientativo: 100,0 % (provisional)")).toBeVisible();
+  await expect(page.getByText("Avance: 50 %")).toBeVisible();
+  await expect(page.getByText("100,0 %", { exact: false })).toHaveCount(0);
   await expect(page.getByText("no una medida de cumplimiento", { exact: false })).toBeVisible();
   expect(await calls(page)).toEqual([
     { kind: "answer", qid: "g1", body: { answer: "yes", note: null } },
