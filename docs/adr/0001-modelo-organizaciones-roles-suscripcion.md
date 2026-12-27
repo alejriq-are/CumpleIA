@@ -56,6 +56,8 @@ El autoservicio de creación de organizaciones se cierra. Quien se registra solo
 
 **F2b-2 (Panel interno, backend):** solo superadmin. `GET /admin/personas` lista a las personas registradas con datos comerciales, avance e índice de la autoevaluación y estado de habilitación; `POST /admin/personas/{id}/habilitaciones` otorga (referencia del pago obligatoria; 409 si ya hay una vigente) y `POST /admin/habilitaciones/{id}/revocar` revoca mientras esté vigente. La migración `f3d5a8c1b762` agrega solo lectura de superadmin sobre las tres tablas de la autoevaluación y la función `profile_has_organization()` (responde solo a superadmin y solo sí/no, sin abrir la lectura de membresías ajenas).
 
+**Panel interno 2 (backend):** `GET /admin/personas` suma filtros (habilitación, con/sin organización, tamaño, rubro, avance de la autoevaluación, contacto comercial, fechas en hora de Santiago, orden) y `GET /admin/organizaciones` lista todas las organizaciones, incluidas las de prueba, con suscripción, propietaria, cantidad de personas y referencia del pago. Es solo lectura. La migración `a8e3d6b1c409` agrega lectura de superadmin sobre `subscriptions` y `memberships`; las políticas de escritura no cambian.
+
 ## Fuera de alcance (explícito)
 
 - Integración con pasarela de pago real (Stripe/Mercado Pago).

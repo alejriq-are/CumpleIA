@@ -1,6 +1,7 @@
 """Panel interno (F2b-2): personas registradas y habilitaciones para crear organización."""
 
 import uuid
+from datetime import date
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,43 +24,96 @@ class GrantConflict(RuntimeError):
 
 
 _LIST_SQL = """
-SELECT p.id, p.full_name, p.email, p.created_at,
-       c.phone, c.company_name, c.rut, c.industry, c.size,
-       c.commercial_opt_in, c.notice_accepted_at,
-       COALESCE(a.counts, '{}'::jsonb) AS counts,
-       g.id AS grant_id, g.status AS grant_status, g.payment_reference,
-       g.granted_at, g.organization_id,
-       profile_has_organization(p.id) AS has_organization,
-       count(*) OVER () AS total_rows
-FROM profiles p
-LEFT JOIN profile_commercial_data c ON c.profile_id = p.id
-LEFT JOIN LATERAL (
-    SELECT jsonb_object_agg(x.answer, x.n) AS counts
-    FROM (
-        SELECT sa.answer, count(*) AS n
+WITH base AS (
+    SELECT p.id, p.full_name, p.email, p.created_at,
+           c.phone, c.company_name, c.rut, c.industry, c.size,
+           c.commercial_opt_in, c.notice_accepted_at,
+           COALESCE(a.yes_n, 0) AS yes_n, COALESCE(a.partial_n, 0) AS partial_n,
+           COALESCE(a.no_n, 0) AS no_n, COALESCE(a.na_n, 0) AS na_n,
+           g.id AS grant_id, g.status AS grant_status, g.payment_reference,
+           g.granted_at, g.organization_id,
+           profile_has_organization(p.id) AS has_organization
+    FROM profiles p
+    LEFT JOIN profile_commercial_data c ON c.profile_id = p.id
+    LEFT JOIN LATERAL (
+        SELECT count(*) FILTER (WHERE sa.answer = 'yes') AS yes_n,
+               count(*) FILTER (WHERE sa.answer = 'partial') AS partial_n,
+               count(*) FILTER (WHERE sa.answer = 'no') AS no_n,
+               count(*) FILTER (WHERE sa.answer = 'na') AS na_n
         FROM self_assessments s
         JOIN self_assessment_answers sa ON sa.assessment_id = s.id
         WHERE s.profile_id = p.id
-        GROUP BY sa.answer
-    ) x
-) a ON true
-LEFT JOIN LATERAL (
-    SELECT * FROM organization_creation_grants og
-    WHERE og.profile_id = p.id
-    ORDER BY (og.status = 'vigente') DESC, og.granted_at DESC
-    LIMIT 1
-) g ON true
+    ) a ON true
+    LEFT JOIN LATERAL (
+        SELECT * FROM organization_creation_grants og
+        WHERE og.profile_id = p.id
+        ORDER BY (og.status = 'vigente') DESC, og.granted_at DESC
+        LIMIT 1
+    ) g ON true
+), shaped AS (
+    SELECT *, (yes_n + partial_n + no_n + na_n) AS answered,
+           CASE WHEN yes_n + partial_n + no_n > 0
+                THEN round((yes_n + 0.5 * partial_n)::numeric
+                           / (yes_n + partial_n + no_n) * 100, 1)
+           END AS sort_index
+    FROM base
+)
+SELECT *, count(*) OVER () AS total_rows
+FROM shaped
 WHERE (CAST(:q AS text) IS NULL
-       OR p.email ILIKE '%' || CAST(:q AS text) || '%'
-       OR p.full_name ILIKE '%' || CAST(:q AS text) || '%'
-       OR c.company_name ILIKE '%' || CAST(:q AS text) || '%')
-ORDER BY p.created_at DESC, p.id
+       OR email ILIKE '%' || CAST(:q AS text) || '%'
+       OR full_name ILIKE '%' || CAST(:q AS text) || '%'
+       OR company_name ILIKE '%' || CAST(:q AS text) || '%')
+  AND (CAST(:grant AS text) IS NULL
+       OR (CAST(:grant AS text) = 'sin_habilitar' AND grant_id IS NULL)
+       OR grant_status = CAST(:grant AS text))
+  AND (CAST(:org AS text) IS NULL
+       OR (CAST(:org AS text) = 'con' AND has_organization)
+       OR (CAST(:org AS text) = 'sin' AND NOT has_organization))
+  AND (CAST(:size AS text) IS NULL OR size = CAST(:size AS text))
+  AND (CAST(:industry AS text) IS NULL
+       OR industry ILIKE '%' || CAST(:industry AS text) || '%')
+  AND (CAST(:progress AS text) IS NULL
+       OR (CAST(:progress AS text) = 'sin_empezar' AND answered = 0)
+       OR (CAST(:progress AS text) = 'en_curso'
+           AND answered > 0 AND answered < CAST(:total AS int))
+       OR (CAST(:progress AS text) = 'completa'
+           AND answered > 0 AND answered >= CAST(:total AS int)))
+  AND (CAST(:contact AS text) IS NULL
+       OR (CAST(:contact AS text) = 'si' AND commercial_opt_in IS TRUE)
+       OR (CAST(:contact AS text) = 'no' AND commercial_opt_in IS NOT TRUE))
+  AND (CAST(:since AS date) IS NULL
+       OR (created_at AT TIME ZONE 'America/Santiago')::date >= CAST(:since AS date))
+  AND (CAST(:until AS date) IS NULL
+       OR (created_at AT TIME ZONE 'America/Santiago')::date <= CAST(:until AS date))
+ORDER BY
+  CASE WHEN CAST(:sort AS text) = 'mayor_indice' THEN sort_index END DESC NULLS LAST,
+  created_at DESC, id
 LIMIT :limit OFFSET :offset
 """
 
+GRANT_FILTERS = ("sin_habilitar", "vigente", "consumida", "revocada")
+ORG_FILTERS = ("con", "sin")
+SIZES = ("micro", "pequeña", "mediana", "grande")
+PROGRESS_FILTERS = ("sin_empezar", "en_curso", "completa")
+SORTS = ("recientes", "mayor_indice")
+
 
 async def list_people(
-    db: AsyncSession, q: str | None, limit: int, offset: int
+    db: AsyncSession,
+    q: str | None,
+    limit: int,
+    offset: int,
+    *,
+    grant: str | None = None,
+    organization: str | None = None,
+    size: str | None = None,
+    industry: str | None = None,
+    progress: str | None = None,
+    contact: str | None = None,
+    since: date | None = None,
+    until: date | None = None,
+    sort: str = "recientes",
 ) -> tuple[int, list[dict]]:
     """Personas con datos comerciales, avance de la autoevaluación y estado de habilitación."""
     try:
@@ -72,7 +126,22 @@ async def list_people(
     rows = (
         (
             await db.execute(
-                text(_LIST_SQL), {"q": q or None, "limit": limit, "offset": offset}
+                text(_LIST_SQL),
+                {
+                    "q": q or None,
+                    "grant": grant,
+                    "org": organization,
+                    "size": size,
+                    "industry": industry or None,
+                    "progress": progress,
+                    "total": total_questions or 0,
+                    "contact": contact,
+                    "since": since,
+                    "until": until,
+                    "sort": sort,
+                    "limit": limit,
+                    "offset": offset,
+                },
             )
         )
         .mappings()
@@ -80,12 +149,17 @@ async def list_people(
     )
     people = []
     for row in rows:
-        counts = row["counts"] or {}
-        answers = [a for a, n in counts.items() for _ in range(int(n))]
+        answers = (
+            ["yes"] * row["yes_n"]
+            + ["partial"] * row["partial_n"]
+            + ["no"] * row["no_n"]
+            + ["na"] * row["na_n"]
+        )
         index = svc.compute_index(answers, total_questions or 0)
+        drop = {"yes_n", "partial_n", "no_n", "na_n", "sort_index", "total_rows"}
         people.append(
             {
-                **{k: row[k] for k in row.keys() if k not in ("counts", "total_rows")},
+                **{k: row[k] for k in row.keys() if k not in drop},
                 "answered": index.answered,
                 "total_questions": total_questions,
                 "index_value": index.value,
@@ -95,6 +169,86 @@ async def list_people(
             }
         )
     return (rows[0]["total_rows"] if rows else 0), people
+
+
+_ORGS_SQL = """
+WITH base AS (
+    SELECT o.id, o.name, o.rut, o.industry, o.size, o.created_at,
+           s.status::text AS subscription_status,
+           s.commitment_type::text AS commitment_type,
+           s.grace_until,
+           ow.owner_id, ow.owner_name, ow.owner_email,
+           (SELECT count(*) FROM memberships m WHERE m.organization_id = o.id) AS people_count,
+           pg.payment_reference
+    FROM organizations o
+    LEFT JOIN subscriptions s ON s.organization_id = o.id
+    LEFT JOIN LATERAL (
+        SELECT p.id AS owner_id, p.full_name AS owner_name, p.email AS owner_email
+        FROM memberships m JOIN profiles p ON p.id = m.profile_id
+        WHERE m.organization_id = o.id AND m.role = 'owner'
+        ORDER BY m.created_at LIMIT 1
+    ) ow ON true
+    LEFT JOIN LATERAL (
+        SELECT g.payment_reference FROM organization_creation_grants g
+        WHERE g.organization_id = o.id ORDER BY g.granted_at DESC LIMIT 1
+    ) pg ON true
+)
+SELECT *, count(*) OVER () AS total_rows
+FROM base
+WHERE (CAST(:q AS text) IS NULL
+       OR name ILIKE '%' || CAST(:q AS text) || '%'
+       OR rut ILIKE '%' || CAST(:q AS text) || '%'
+       OR owner_email ILIKE '%' || CAST(:q AS text) || '%'
+       OR owner_name ILIKE '%' || CAST(:q AS text) || '%')
+  AND (CAST(:status AS text) IS NULL OR subscription_status = CAST(:status AS text))
+  AND (CAST(:commitment AS text) IS NULL OR commitment_type = CAST(:commitment AS text))
+  AND (CAST(:size AS text) IS NULL OR size = CAST(:size AS text))
+  AND (CAST(:since AS date) IS NULL
+       OR (created_at AT TIME ZONE 'America/Santiago')::date >= CAST(:since AS date))
+  AND (CAST(:until AS date) IS NULL
+       OR (created_at AT TIME ZONE 'America/Santiago')::date <= CAST(:until AS date))
+ORDER BY created_at DESC, id
+LIMIT :limit OFFSET :offset
+"""
+
+SUBSCRIPTION_STATUSES = ("active", "grace", "suspended", "cancelled")
+COMMITMENTS = ("monthly", "annual_commitment_monthly_billing")
+
+
+async def list_organizations(
+    db: AsyncSession,
+    q: str | None,
+    limit: int,
+    offset: int,
+    *,
+    status: str | None = None,
+    commitment: str | None = None,
+    size: str | None = None,
+    since: date | None = None,
+    until: date | None = None,
+) -> tuple[int, list[dict]]:
+    """Todas las organizaciones (incluidas las de prueba) con suscripción, propietaria y personas."""
+    rows = (
+        (
+            await db.execute(
+                text(_ORGS_SQL),
+                {
+                    "q": q or None,
+                    "status": status,
+                    "commitment": commitment,
+                    "size": size,
+                    "since": since,
+                    "until": until,
+                    "limit": limit,
+                    "offset": offset,
+                },
+            )
+        )
+        .mappings()
+        .all()
+    )
+    items = [{k: r[k] for k in r.keys() if k != "total_rows"} for r in rows]
+    return (rows[0]["total_rows"] if rows else 0), items
 
 
 async def grant(

@@ -5,8 +5,8 @@ la referencia del pago es obligatoria. La regla de crear organización vive en l
 """
 
 import uuid
-from datetime import datetime
-from typing import Annotated
+from datetime import date, datetime
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, field_validator
@@ -46,6 +46,28 @@ class PersonOut(BaseModel):
 class PeopleOut(BaseModel):
     total: int
     items: list[PersonOut]
+
+
+class OrganizationRow(BaseModel):
+    id: uuid.UUID
+    name: str
+    rut: str | None
+    industry: str | None
+    size: str | None
+    created_at: datetime
+    subscription_status: str | None
+    commitment_type: str | None
+    grace_until: datetime | None
+    owner_id: uuid.UUID | None
+    owner_name: str | None
+    owner_email: str | None
+    people_count: int
+    payment_reference: str | None
+
+
+class OrganizationsOut(BaseModel):
+    total: int
+    items: list[OrganizationRow]
 
 
 class GrantIn(BaseModel):
@@ -89,6 +111,9 @@ class GrantOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+Size = Literal["micro", "pequeña", "mediana", "grande"]
+
+
 @router.get("/personas", response_model=PeopleOut)
 async def list_people(
     superadmin: SuperadminProfile,
@@ -96,9 +121,62 @@ async def list_people(
     q: Annotated[str | None, Query(max_length=100)] = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
+    habilitacion: (
+        Literal["sin_habilitar", "vigente", "consumida", "revocada"] | None
+    ) = None,
+    organizacion: Literal["con", "sin"] | None = None,
+    tamano: Size | None = None,
+    rubro: Annotated[str | None, Query(max_length=100)] = None,
+    autoevaluacion: Literal["sin_empezar", "en_curso", "completa"] | None = None,
+    contacto_comercial: Literal["si", "no"] | None = None,
+    desde: date | None = None,
+    hasta: date | None = None,
+    orden: Literal["recientes", "mayor_indice"] = "recientes",
 ) -> PeopleOut:
-    total, items = await svc.list_people(db, q.strip() if q else None, limit, offset)
+    total, items = await svc.list_people(
+        db,
+        q.strip() if q else None,
+        limit,
+        offset,
+        grant=habilitacion,
+        organization=organizacion,
+        size=tamano,
+        industry=rubro.strip() if rubro else None,
+        progress=autoevaluacion,
+        contact=contacto_comercial,
+        since=desde,
+        until=hasta,
+        sort=orden,
+    )
     return PeopleOut(total=total, items=[PersonOut(**i) for i in items])
+
+
+@router.get("/organizaciones", response_model=OrganizationsOut)
+async def list_organizations(
+    superadmin: SuperadminProfile,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    q: Annotated[str | None, Query(max_length=100)] = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    estado: Literal["active", "grace", "suspended", "cancelled"] | None = None,
+    compromiso: Literal["monthly", "annual_commitment_monthly_billing"] | None = None,
+    tamano: Size | None = None,
+    desde: date | None = None,
+    hasta: date | None = None,
+) -> OrganizationsOut:
+    """Solo lectura: todas las organizaciones, incluidas las de prueba y demostración."""
+    total, items = await svc.list_organizations(
+        db,
+        q.strip() if q else None,
+        limit,
+        offset,
+        status=estado,
+        commitment=compromiso,
+        size=tamano,
+        since=desde,
+        until=hasta,
+    )
+    return OrganizationsOut(total=total, items=[OrganizationRow(**i) for i in items])
 
 
 @router.post(
