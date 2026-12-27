@@ -27,6 +27,9 @@ test.beforeAll(async () => {
           q("c1","obligacion_condicionada","consent","¿Puedes probar el consentimiento?"),
           q("c2","obligacion_condicionada","consent","¿Puedes revocar el consentimiento?"),
           q("c3","obligacion_condicionada","processors","¿Hay contrato con el encargado?")]},
+        {id:"s3", title:"Buenas prácticas", articles:"Art. 51", questions:[
+          q("k1","buena_practica","voluntary","¿Tienes un programa de mejora continua?"),
+          q("k2","compromiso_voluntario","voluntary","¿Te comprometes a publicar tu política?")]},
       ],
     };
     const state = {
@@ -58,7 +61,7 @@ test.beforeAll(async () => {
             catalog_total: 3,
             pending_questions: conditional.filter(([, f]) => status(f) === "pendiente").length,
             not_applicable_questions: conditional.filter(([, f]) => status(f) === "no_aplicable").length},
-          complementary: {total:4, answered:0},
+          complementary: {total: 2, answered: ["k1","k2"].filter(ans).length},
           scope_pending_flags: catalog.flags.filter(f => status(f.code) === "pendiente").length,
           scope_total_flags: 3,
         },
@@ -349,3 +352,121 @@ test("las etapas se cambian con los botones de la cabecera", async ({ page }) =>
 
 const COMPLETA_ETAPA1 = "Etapa 1 · Obligaciones generales";
 const COMPLETA_ETAPA2 = "Etapa 2 · Definición de supuestos";
+const COMPLETA_ETAPA3 = "Etapa 3 · Obligaciones condicionadas";
+const COMPLETA_ETAPA4 = "Etapa 4 · Complementarias";
+const COMPLETA_RESULTADOS = "Resultados de avance";
+
+test("Etapa 3: sin supuestos aplicables no hay preguntas y los pendientes se cuentan aparte", async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByRole("button", { name: COMPLETA_ETAPA3 }).click();
+  await expect(
+    page.getByText("Aún no hay preguntas condicionadas aplicables.", { exact: false })
+  ).toBeVisible();
+  await expect(page.getByText("0 de 0")).toBeVisible();
+  await expect(page.getByText("3 pendientes de determinar", { exact: false })).toBeVisible();
+  await expect(page.getByText("¿Puedes revocar el consentimiento?")).toHaveCount(0);
+  await page.getByRole("button", { name: "Definir supuestos pendientes en la Etapa 2" }).click();
+  await expect(page.getByText("supuestos definidos", { exact: false })).toBeVisible();
+});
+
+test("Etapa 3: solo se responden las condicionadas de supuestos aplicables", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: COMPLETA_ETAPA2 }).click();
+  await page.getByTestId("supuesto-consent").getByLabel("Aplicable", { exact: true }).click();
+  await expect(page.getByTestId("supuesto-consent").getByText("Guardado")).toBeVisible();
+  await page
+    .getByRole("button", { name: "Continuar a la Etapa 3: obligaciones condicionadas" })
+    .click();
+  await expect(page.getByText("0 de 2")).toBeVisible();
+  await expect(page.getByText("1 pendientes de determinar", { exact: false })).toBeVisible();
+  const card = page.getByTestId("pregunta-c1");
+  await expect(card.getByText("Usa consentimiento", { exact: false })).toBeVisible();
+  await expect(page.getByTestId("pregunta-c3")).toHaveCount(0);
+  await expect(page.getByTestId("pregunta-g1")).toHaveCount(0);
+  await card.getByLabel("Sí", { exact: true }).check();
+  await expect(card.getByText("Guardado")).toBeVisible();
+  await expect(page.getByText("1 de 2")).toBeVisible();
+  await expect(page.getByText("Avance: 50 %")).toBeVisible();
+  const recorded = await calls(page);
+  expect(recorded.at(-1)).toEqual({
+    kind: "answer",
+    qid: "c1",
+    body: { answer: "yes", note: null },
+  });
+});
+
+test("Etapa 3: un supuesto «No aplicable» oculta sus preguntas y las cuenta como no aplicables", async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByRole("button", { name: COMPLETA_ETAPA2 }).click();
+  const processors = page.getByTestId("supuesto-processors");
+  await processors.getByLabel("No aplicable").click();
+  await processors.getByLabel("Motivo (obligatorio)").fill("No usamos encargados");
+  await processors.getByRole("button", { name: "Guardar decisión" }).click();
+  await expect(processors.getByText("Guardado")).toBeVisible();
+  await page.getByRole("button", { name: COMPLETA_ETAPA3 }).click();
+  await expect(page.getByText("1 no aplicables", { exact: false })).toBeVisible();
+  await expect(page.getByTestId("pregunta-c3")).toHaveCount(0);
+});
+
+test("Etapa 4: las complementarias se muestran siempre y no se consideran brechas", async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByRole("button", { name: COMPLETA_ETAPA4 }).click();
+  await expect(page.getByText("0 de 2")).toBeVisible();
+  await expect(page.getByText("no se consideran brechas", { exact: false })).toBeVisible();
+  await expect(page.getByTestId("pregunta-k1")).toBeVisible();
+  await expect(page.getByTestId("pregunta-k2")).toBeVisible();
+  await page.getByTestId("pregunta-k1").getByLabel("Parcial").check();
+  await expect(page.getByTestId("pregunta-k1").getByText("Guardado")).toBeVisible();
+  await expect(page.getByText("1 de 2")).toBeVisible();
+  await expect(page.getByText("Avance: 50 %")).toBeVisible();
+});
+
+test("Resultados de avance resume las tres etapas y avisa de los supuestos pendientes", async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByTestId("pregunta-g1").getByLabel("Sí").check();
+  await expect(page.getByTestId("pregunta-g1").getByText("Guardado")).toBeVisible();
+  await page.getByRole("button", { name: COMPLETA_ETAPA2 }).click();
+  await page.getByTestId("supuesto-consent").getByLabel("Aplicable", { exact: true }).click();
+  await expect(page.getByTestId("supuesto-consent").getByText("Guardado")).toBeVisible();
+  await page.getByRole("button", { name: COMPLETA_ETAPA3 }).click();
+  await page.getByTestId("pregunta-c1").getByLabel("Sí", { exact: true }).check();
+  await expect(page.getByTestId("pregunta-c1").getByText("Guardado")).toBeVisible();
+  await page.getByRole("button", { name: COMPLETA_ETAPA4 }).click();
+  await page.getByTestId("pregunta-k1").getByLabel("No", { exact: true }).check();
+  await expect(page.getByTestId("pregunta-k1").getByText("Guardado")).toBeVisible();
+  await page.getByRole("button", { name: COMPLETA_RESULTADOS, exact: true }).click();
+  const result = page.getByTestId("resultados-avance");
+  await expect(result.getByText("3 de 6")).toBeVisible();
+  await expect(result.getByText("Avance total: 50 %")).toBeVisible();
+  await expect(
+    result.getByText("Quedan 2 supuestos pendientes de definir", { exact: false })
+  ).toBeVisible();
+  await expect(
+    page.getByTestId("resultado-generales").getByText("1 de 2 respondidas")
+  ).toBeVisible();
+  await expect(
+    page.getByTestId("resultado-condicionadas").getByText("1 de 2 respondidas")
+  ).toBeVisible();
+  await expect(
+    page.getByTestId("resultado-complementarias").getByText("1 de 2 respondidas")
+  ).toBeVisible();
+  await page
+    .getByTestId("resultado-complementarias")
+    .getByRole("button", { name: "Ir a esta etapa" })
+    .click();
+  await expect(page.getByTestId("pregunta-k2")).toBeVisible();
+});
+
+test("el Lector consulta las etapas 3 y 4 sin poder responder", async ({ page }) => {
+  await open(page, { readOnly: true });
+  await page.getByRole("button", { name: COMPLETA_ETAPA4 }).click();
+  await expect(page.getByTestId("pregunta-k1").getByLabel("Sí", { exact: true })).toBeDisabled();
+});
