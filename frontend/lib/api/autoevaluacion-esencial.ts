@@ -31,7 +31,13 @@ export type CommercialDataResponse = {
   current_notice_version: string;
 };
 
-export type EssentialQuestion = { id: string; article: string; text: string };
+export type QuestionHelp = { meaning: string; examples: string[]; partial: string };
+export type EssentialQuestion = {
+  id: string;
+  article: string;
+  text: string;
+  help?: QuestionHelp | null;
+};
 export type EssentialSection = {
   id: string;
   title: string;
@@ -42,6 +48,7 @@ export type EssentialCatalog = {
   catalog_version: string;
   catalog_status: string;
   legal_caveat: string;
+  help_disclaimer?: string | null;
   sections: EssentialSection[];
 };
 
