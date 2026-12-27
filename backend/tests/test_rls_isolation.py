@@ -203,7 +203,7 @@ async def test_rls_superadmin_ve_organizacion_sin_ser_miembro(
     """`require_permission` ya concede el permiso a un superadmin sobre
     cualquier organización sin exigir membresía (ver ADR 0001); esta política
     debe dejarlo pasar también a nivel de RLS, no solo a nivel de aplicación —
-    de lo contrario código como app/services/diagnostico_ia.py::generar_informe
+    de lo contrario código que lee la fila de la organización
     (que sí necesita leer la fila, no solo el permiso) rompe en silencio."""
     await _set_auth_user(app_role_session, superadmin_sin_membresia)
     result = await app_role_session.execute(

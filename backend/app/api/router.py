@@ -4,9 +4,7 @@ from app.api.admin_personas import router as admin_personas_router
 from app.api.assessment_support import router as assessment_support_router
 from app.api.autoevaluacion_esencial import router as autoevaluacion_esencial_router
 from app.api.base_fundamento_versions import router as base_fundamento_versions_router
-from app.api.cuestionario_config import router as cuestionario_config_router
 from app.api.datos_comerciales import router as datos_comerciales_router
-from app.api.diagnostico import router as diagnostico_router
 from app.api.eipd_admin import router as eipd_admin_router
 from app.api.eipd_document_versions import router as eipd_versions_router
 from app.api.health import router as health_router
@@ -23,8 +21,6 @@ api_router.include_router(me_router)
 api_router.include_router(organizations_router)
 api_router.include_router(invitations_router)
 api_router.include_router(rag_router)
-api_router.include_router(cuestionario_config_router)
-api_router.include_router(diagnostico_router)
 api_router.include_router(rat_router)
 
 api_router.include_router(licitud_router)

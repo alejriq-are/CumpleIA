@@ -10,9 +10,7 @@ export const connectedDestinations = {
     nuevo: "Nueva actividad",
   },
   diagnostico: {
-    cuestionario: "Cuestionario",
-    resultados: "Resultado de la autoevaluación",
-    informe: "Resultado de la autoevaluación",
+    cuestionario: "Autoevaluación",
   },
   licitud: {
     catalogo: "Actividad y evaluaciones",
@@ -56,14 +54,7 @@ export const savedDocumentSections = [
 // Cada documento tiene su propia entrada; los otros pasos son consultas de solo lectura.
 export const savedDocumentSteps = { eipd: 0, base: 2, infancia: 4 } as const;
 
-export function connectedDestinationLabel(
-  location: WorkLocation,
-  diagnosticItems: { id: string; label: string }[] = []
-): string {
-  if (location.module === "diagnostico") {
-    const section = diagnosticItems.find((item) => item.id === location.section);
-    if (section) return section.label;
-  }
+export function connectedDestinationLabel(location: WorkLocation): string {
   if (location.module === "rat") {
     const section = ratSections.find(([id]) => id === location.section);
     if (section) return section[1];

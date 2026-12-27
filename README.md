@@ -153,7 +153,7 @@ Aplicación disponible en `http://localhost:3000`.
 
 ### 10. Ingestar base de conocimiento RAG (opcional)
 
-Deposita archivos `.txt` o `.md` en `/docs/fuentes/` con nombres que contengan `ley_21719` o `guia_ccs`, luego ejecuta:
+Deposita archivos `.txt` o `.md` en `/docs/fuentes/` con nombres que contengan `ley_21719`, luego ejecuta:
 
 ```bash
 cd backend
@@ -245,7 +245,7 @@ Postgres 16 + pgvector corre como servicio en el runner de CI.
 /db                          # Extras de esquema
 /infra                       # Dockerfile.backend
 /docs
-  /fuentes                   # Archivos fuente para RAG (Ley 21.719, guía CCS)
+  /fuentes                   # Archivos fuente para RAG (Ley 21.719)
 /docs
 
 .github/workflows/ci.yml     # GitHub Actions CI

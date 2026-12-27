@@ -18,7 +18,7 @@ check() { # nombre, esperado "backend frontend eipd", archivos...
 
 check "solo frontend"            "false true true"  frontend/components/informe/ClientReportView.tsx
 check "solo backend"             "true false true"  backend/app/api/rag.py backend/tests/test_rag.py
-check "semillas del backend"     "true true true"   backend/seed_data/modulo1/cuestionario_autodiagnostico_config.json
+check "semillas del backend"     "true true true"   backend/seed_data/autoevaluacion/autoevaluacion_catalogo_1.1.0-prototipo-dos-etapas.json
 check "solo documentación"       "false false false" docs/project/ai-rag.md README.md
 check "evidencia del piloto"     "true false false" docs/project/pilot-evidence/populated-history-restore-20261016.json
 check "frontend y backend"       "true true true"   frontend/lib/a.ts backend/app/b.py
