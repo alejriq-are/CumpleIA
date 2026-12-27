@@ -1,0 +1,35 @@
+"use client";
+
+import { useMemo } from "react";
+import { sessionToken } from "@/lib/auth/session";
+import { completeApi } from "@/lib/api/autoevaluacion-completa";
+import { CompletaWorkspace, type CompletaApi } from "./CompletaWorkspace";
+
+export function CompletaConnected({
+  organizationId,
+  section,
+  readOnly,
+  onSection,
+}: {
+  organizationId: string;
+  section: string;
+  readOnly: boolean;
+  onSection: (section: string) => void;
+}) {
+  const api = useMemo<CompletaApi>(
+    () => ({
+      getCatalog: async () => completeApi.getCatalog(await sessionToken(), organizationId),
+      getEvaluation: async () => completeApi.getEvaluation(await sessionToken(), organizationId),
+      putScope: async (flagCode, body) =>
+        completeApi.putScope(await sessionToken(), organizationId, flagCode, body),
+      putAnswer: async (questionId, body) =>
+        completeApi.putAnswer(await sessionToken(), organizationId, questionId, body),
+      importEssential: async () =>
+        completeApi.importEssential(await sessionToken(), organizationId),
+    }),
+    [organizationId]
+  );
+  return (
+    <CompletaWorkspace api={api} section={section} readOnly={readOnly} onSection={onSection} />
+  );
+}

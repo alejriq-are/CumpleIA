@@ -22,7 +22,7 @@ export default async function Page({
         treatmentId: "",
         assessmentId: "",
         module: "diagnostico",
-        section: "cuestionario",
+        section: "generales",
         step: 0,
       })
   );

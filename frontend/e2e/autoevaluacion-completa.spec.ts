@@ -1,0 +1,267 @@
+import { test, expect, type Page } from "@playwright/test";
+import path from "node:path";
+import { browserBundle } from "./helpers/browser-bundle";
+
+let script: string;
+
+test.beforeAll(async () => {
+  const component = path.resolve("components/autoevaluacion/CompletaWorkspace.tsx");
+  script = await browserBundle(`
+    import React, {useState} from "react";
+    import {createRoot} from "react-dom/client";
+    import {ApiError} from ${JSON.stringify(path.resolve("lib/api/client.ts"))};
+    import {CompletaWorkspace} from ${JSON.stringify(component)};
+    const q = (id, nature, flag, text) => ({id, article:"Art. 3", text, nature, applies_if:flag,
+      evidence:"Evidencia de " + id, corrective_action:"Acción de " + id, interpretive_note:""});
+    const catalog = {
+      catalog_version:"1.1.0-prototipo-dos-etapas", catalog_status:"borrador_para_revision_juridica",
+      legal_caveat:"Catálogo en borrador para revisión jurídica.",
+      help_disclaimer:"Ayuda orientativa. No es asesoría legal ni compromete la validez jurídica de tu respuesta.",
+      flags:[{code:"consent",label:"Usa consentimiento"},{code:"processors",label:"Encarga tratamiento a tercero"},{code:"health",label:"Datos de salud"}],
+      sections:[
+        {id:"s1", title:"Principios", articles:"Arts. 3 y 4", questions:[
+          {...q("g1","obligacion_legal","all","¿Informas para qué usas los datos?"),
+            help:{meaning:"Consulta si avisas el fin de uso.", examples:["Un aviso en el formulario web."], partial:"Avisas solo en algunos canales."}},
+          q("g2","obligacion_legal","all","¿Conservas los datos solo el tiempo necesario?")]},
+        {id:"s2", title:"Condicionadas", articles:"Art. 12", questions:[
+          q("c1","obligacion_condicionada","consent","¿Puedes probar el consentimiento?"),
+          q("c2","obligacion_condicionada","consent","¿Puedes revocar el consentimiento?"),
+          q("c3","obligacion_condicionada","processors","¿Hay contrato con el encargado?")]},
+      ],
+    };
+    const state = {
+      scope: {}, answers: [], calls: [], free: Number(window.__free ?? 0), fail: null,
+    };
+    window.demo = state;
+    const idx = (list, total) => {
+      const c = (v) => list.filter(x => x === v).length;
+      const yes=c("yes"), partial=c("partial"), no=c("no"), na=c("na"), base=yes+partial+no;
+      return {total, answered:list.length, yes, partial, no, na,
+        value: base ? Math.round(((yes+0.5*partial)/base)*1000)/10 : null, provisional: list.length < total};
+    };
+    const status = (flag) => state.scope[flag]?.status ?? "pendiente";
+    const evaluation = () => {
+      const generalIds = ["g1","g2"];
+      const conditional = [["c1","consent"],["c2","consent"],["c3","processors"]];
+      const applicable = conditional.filter(([, f]) => status(f) === "aplicable");
+      const ans = (id) => state.answers.find(a => a.question_id === id)?.answer;
+      return {
+        id: state.answers.length || Object.keys(state.scope).length ? "e1" : null,
+        catalog_version: catalog.catalog_version,
+        scope: catalog.flags.map(f => ({flag_code:f.code, status: status(f.code),
+          rationale: state.scope[f.code]?.rationale ?? null, source: state.scope[f.code]?.source ?? null,
+          decided_at: state.scope[f.code] ? "2026-12-27T12:00:00Z" : null})),
+        answers: state.answers.slice(),
+        progress: {
+          general: idx(generalIds.map(ans).filter(Boolean), 2),
+          conditional: {...idx(applicable.map(([id]) => ans(id)).filter(Boolean), applicable.length),
+            catalog_total: 3,
+            pending_questions: conditional.filter(([, f]) => status(f) === "pendiente").length,
+            not_applicable_questions: conditional.filter(([, f]) => status(f) === "no_aplicable").length},
+          complementary: {total:4, answered:0},
+          scope_pending_flags: catalog.flags.filter(f => status(f.code) === "pendiente").length,
+          scope_total_flags: 3,
+        },
+        free_answers_available: state.free,
+      };
+    };
+    const maybeFail = () => {
+      if (state.fail === "402") throw new ApiError(402, "La organización requiere una suscripción activa");
+    };
+    const api = {
+      getCatalog: async () => catalog,
+      getEvaluation: async () => evaluation(),
+      putScope: async (flag, body) => {
+        state.calls.push({kind:"scope", flag, body}); maybeFail();
+        state.scope[flag] = body;
+        return evaluation();
+      },
+      putAnswer: async (qid, body) => {
+        state.calls.push({kind:"answer", qid, body}); maybeFail();
+        state.answers = [...state.answers.filter(x => x.question_id !== qid),
+          {question_id:qid, answer:body.answer, note:body.note, answered_at:"2026-12-27T12:00:00Z"}];
+        return evaluation();
+      },
+      importEssential: async () => {
+        state.calls.push({kind:"import"});
+        state.answers = [{question_id:"g1", answer:"yes", note:null, answered_at:"2026-12-27T12:00:00Z"}];
+        const imported = state.free; state.free = 0;
+        return {imported, evaluation: evaluation()};
+      },
+    };
+    function Harness() {
+      const [section, setSection] = useState("generales");
+      return React.createElement(CompletaWorkspace, {api, section, readOnly: !!window.__readOnly, onSection: setSection});
+    }
+    createRoot(document.getElementById("root")).render(React.createElement(Harness));
+  `);
+});
+
+async function open(page: Page, options: { free?: number; readOnly?: boolean } = {}) {
+  await page.setContent('<div id="root"></div>');
+  await page.addScriptTag({
+    content: `window.__free = ${options.free ?? 0}; window.__readOnly = ${!!options.readOnly};`,
+  });
+  await page.addScriptTag({ content: script });
+}
+
+const calls = (page: Page) =>
+  page.evaluate(() => (window as unknown as { demo: { calls: unknown[] } }).demo.calls);
+
+test("Etapa 1 muestra solo las generales con evidencia esperada y avance", async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole("heading", { name: "Autoevaluación", exact: true })).toBeVisible();
+  await expect(page.getByText("0 de 2")).toBeVisible();
+  await expect(page.getByText("¿Informas para qué usas los datos?")).toBeVisible();
+  await expect(page.getByText("¿Puedes probar el consentimiento?")).toHaveCount(0);
+  const card = page.getByTestId("pregunta-g1");
+  await card.getByText("Evidencia esperada y acción sugerida").click();
+  await expect(card.getByText("Evidencia de g1")).toBeVisible();
+  await expect(card.getByText("Acción de g1")).toBeVisible();
+  await card.getByText("¿Qué significa?").click();
+  await expect(card.getByText("compromete la validez jurídica", { exact: false })).toBeVisible();
+});
+
+test("responder guarda al instante y actualiza el índice provisional", async ({ page }) => {
+  await open(page);
+  await page.getByTestId("pregunta-g1").getByLabel("Sí").check();
+  await expect(page.getByText("1 de 2")).toBeVisible();
+  await expect(page.getByText("Índice orientativo: 100,0 % (provisional)")).toBeVisible();
+  await expect(page.getByText("no una medida de cumplimiento", { exact: false })).toBeVisible();
+  expect(await calls(page)).toEqual([
+    { kind: "answer", qid: "g1", body: { answer: "yes", note: null } },
+  ]);
+});
+
+test("la nota se guarda al salir del campo y solo si cambió", async ({ page }) => {
+  await open(page);
+  const card = page.getByTestId("pregunta-g2");
+  await expect(card.getByLabel("Nota (opcional)")).toBeDisabled();
+  await card.getByLabel("Parcial").check();
+  await card.getByLabel("Nota (opcional)").fill("  Falta formalizar  ");
+  await card.getByLabel("Nota (opcional)").blur();
+  await expect(card.getByText("Guardado")).toBeVisible();
+  await card.getByLabel("Nota (opcional)").focus();
+  await card.getByLabel("Nota (opcional)").blur();
+  expect(await calls(page)).toEqual([
+    { kind: "answer", qid: "g2", body: { answer: "partial", note: null } },
+    { kind: "answer", qid: "g2", body: { answer: "partial", note: "Falta formalizar" } },
+  ]);
+});
+
+test("ofrece traer las respuestas de la prueba gratuita una sola vez", async ({ page }) => {
+  await open(page, { free: 3 });
+  await expect(page.getByText("Tienes 3 respuestas guardadas.", { exact: false })).toBeVisible();
+  await expect(
+    page.getByText("Tu autoevaluación gratuita no cambia.", { exact: false })
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Traer mis respuestas" }).click();
+  await expect(
+    page.getByText("Se trajeron 3 respuestas de tu autoevaluación gratuita.")
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Traer mis respuestas" })).toHaveCount(0);
+  await expect(page.getByText("1 de 2")).toBeVisible();
+  expect(await calls(page)).toEqual([{ kind: "import" }]);
+});
+
+test("sin respuestas gratuitas no aparece el botón de traer", async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole("button", { name: "Traer mis respuestas" })).toHaveCount(0);
+});
+
+test("Etapa 2: aplicable y pendiente guardan al instante", async ({ page }) => {
+  await open(page);
+  await page
+    .getByRole("button", { name: "Continuar a la Etapa 2: definición de supuestos" })
+    .click();
+  await expect(page.getByText("0 de 3")).toBeVisible();
+  await expect(page.getByText("supuestos definidos (3 pendientes)")).toBeVisible();
+  const consent = page.getByTestId("supuesto-consent");
+  await expect(consent.getByText("Afecta a 2 preguntas.")).toBeVisible();
+  await consent.getByLabel("Aplicable", { exact: true }).check();
+  await expect(consent.getByText("Guardado")).toBeVisible();
+  await expect(
+    page.getByText("2 aplicables, 1 pendientes de determinar y 0 no aplicables.", { exact: false })
+  ).toBeVisible();
+  await consent.getByLabel("Pendiente de determinar").check();
+  expect(await calls(page)).toEqual([
+    {
+      kind: "scope",
+      flag: "consent",
+      body: { status: "aplicable", rationale: null, source: null },
+    },
+    {
+      kind: "scope",
+      flag: "consent",
+      body: { status: "pendiente", rationale: null, source: null },
+    },
+  ]);
+});
+
+test("Etapa 2: «No aplicable» exige motivo y respaldo antes de guardar", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: COMPLETA_ETAPA2 }).click();
+  const consent = page.getByTestId("supuesto-consent");
+  await consent.getByLabel("No aplicable").check();
+  await expect(
+    consent.getByText("Sin guardar: «No aplicable» exige motivo y respaldo.")
+  ).toBeVisible();
+  expect(await calls(page)).toEqual([]);
+  const save = consent.getByRole("button", { name: "Guardar decisión" });
+  await expect(save).toBeDisabled();
+  await consent.getByLabel("Motivo (obligatorio)").fill("Solo usamos contrato");
+  await expect(save).toBeDisabled();
+  await consent.getByLabel("Respaldo (obligatorio)", { exact: false }).fill("RAT 2026-12");
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(consent.getByText("Guardado")).toBeVisible();
+  await expect(consent.getByText("Sin guardar")).toHaveCount(0);
+  await expect(
+    page.getByText("0 aplicables, 1 pendientes de determinar y 2 no aplicables.", { exact: false })
+  ).toBeVisible();
+  expect(await calls(page)).toEqual([
+    {
+      kind: "scope",
+      flag: "consent",
+      body: { status: "no_aplicable", rationale: "Solo usamos contrato", source: "RAT 2026-12" },
+    },
+  ]);
+});
+
+test("el Lector consulta pero no puede modificar ni importar", async ({ page }) => {
+  await open(page, { free: 3, readOnly: true });
+  await expect(page.getByText("Tienes acceso de solo lectura", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Traer mis respuestas" })).toHaveCount(0);
+  await expect(page.getByTestId("pregunta-g1").getByLabel("Sí")).toBeDisabled();
+  await page.getByRole("button", { name: COMPLETA_ETAPA2 }).click();
+  await expect(
+    page.getByTestId("supuesto-consent").getByLabel("Aplicable", { exact: true })
+  ).toBeDisabled();
+  expect(await calls(page)).toEqual([]);
+});
+
+test("con suscripción suspendida el error aparece junto a la pregunta", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => ((window as unknown as { demo: { fail: string } }).demo.fail = "402"));
+  const card = page.getByTestId("pregunta-g1");
+  await card.getByLabel("No", { exact: true }).click();
+  await expect(card.getByRole("alert")).toHaveText(
+    "La organización requiere una suscripción activa"
+  );
+});
+
+test("las etapas se cambian con los botones de la cabecera", async ({ page }) => {
+  await open(page);
+  const stages = page.getByRole("navigation", { name: "Etapas de la autoevaluación" });
+  await stages.getByRole("button", { name: COMPLETA_ETAPA2 }).click();
+  await expect(stages.getByRole("button", { name: COMPLETA_ETAPA2 })).toHaveAttribute(
+    "aria-current",
+    "step"
+  );
+  await expect(page.getByText("Usa consentimiento")).toBeVisible();
+  await stages.getByRole("button", { name: COMPLETA_ETAPA1 }).click();
+  await expect(page.getByText("¿Informas para qué usas los datos?")).toBeVisible();
+});
+
+const COMPLETA_ETAPA1 = "Etapa 1 · Obligaciones generales";
+const COMPLETA_ETAPA2 = "Etapa 2 · Definición de supuestos";

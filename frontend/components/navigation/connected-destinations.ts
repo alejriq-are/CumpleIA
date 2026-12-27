@@ -10,7 +10,8 @@ export const connectedDestinations = {
     nuevo: "Nueva actividad",
   },
   diagnostico: {
-    cuestionario: "Autoevaluación",
+    generales: "Etapa 1 · Obligaciones generales",
+    supuestos: "Etapa 2 · Definición de supuestos",
   },
   licitud: {
     catalogo: "Actividad y evaluaciones",

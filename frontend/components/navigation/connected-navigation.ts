@@ -120,7 +120,7 @@ export function appliedContextLocation(current: WorkLocation, context: WorkConte
         : current.module === "rat"
           ? "catalogo"
           : current.module === "diagnostico"
-            ? "cuestionario"
+            ? "generales"
             : current.module === "documentos"
               ? "referencias"
               : "resumen",
