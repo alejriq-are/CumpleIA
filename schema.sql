@@ -1,3 +1,6 @@
+-- Nota (F1b, 27-dic-2026): las tablas del Autodiagnóstico CCS (diagnostics, diagnostic_answers,
+-- findings y el catálogo del cuestionario) fueron eliminadas por la migración b4f7c2e9a105; este
+-- archivo es solo referencia histórica de ellas. La fuente de verdad es Alembic.
 -- ============================================================
 -- CumpleIA — Esquema base de datos (Fase 0)
 -- PostgreSQL 16 + pgvector (compatible con Supabase)
@@ -202,7 +205,7 @@ create table evidence_events (
 -- ============================================================
 create table knowledge_chunks (
   id            uuid primary key default gen_random_uuid(),
-  source        text not null,            -- 'ley_21719' | 'guia_ccs' | 'plantilla'
+  source        text not null,            -- 'ley_21719' | 'plantilla'
   reference     text,                     -- articulo / seccion / pagina
   content       text not null,
   embedding     vector(1024),             -- ajustar a la dimension del modelo

@@ -1244,7 +1244,7 @@ Ver `docs/adr/0001-modelo-organizaciones-roles-suscripcion.md`.
 - [ ] UI de administración de organizaciones y de suscripción.
 - [ ] Flujo de invitación de un segundo usuario a una organización existente, con asignación de rol por el admin de organización (`Permission.manage_members`, ya modelado en `app/services/authorization.py`, sin endpoint todavía).
 
-> **Retirado (F1b, 27-dic-2026):** el Autodiagnóstico basado en el cuestionario de la CCS se eliminó porque la CCS no autorizó su uso (ver `handoff/decision_ccs_no_autoriza_cuestionario_2026-12-23.md` en el Project). Lo reemplaza la Autoevaluación (esencial y completa). Las secciones siguientes son historia del módulo retirado.
+> **Retirado (F1b, 27-dic-2026):** el Autodiagnóstico basado en el cuestionario de la CCS se eliminó porque la CCS no autorizó su uso (ver `handoff/decision_ccs_no_autoriza_cuestionario_2026-12-23.md` en el Project). Lo reemplaza la Autoevaluación (esencial y completa). Datos y tablas CCS eliminados por la migración `b4f7c2e9a105` (PR 2 de F1b). Las secciones siguientes son historia del módulo retirado.
 
 ## Autodiagnóstico (Fase 1, Módulo 1)
 

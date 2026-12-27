@@ -44,7 +44,7 @@ El diseño actual separa correctamente tareas deterministas y generativas:
 
 La Ley 19.628 no se usa como fuente narrativa de ese informe, según la decisión documentada en ADR 0002.
 
-Decisión del 7-dic-2026: el informe con IA se apoya solo en la ley. La guía CCS sigue ingerida en la base de conocimiento, pero no se usa como fuente de la narrativa mientras la CCS no autorice su uso en el producto. Para reincorporarla basta agregar `"guia_ccs"` a `FUENTES_ANCLAJE` y ajustar la prueba `test_generar_informe_usa_solo_ley_21719`.
+Decisión del 7-dic-2026: el informe con IA se apoya solo en la ley. (Actualizado 27-dic-2026, F1b: el informe con IA del Autodiagnóstico se retiró, el PDF de la guía CCS salió del repositorio y la migración `b4f7c2e9a105` elimina sus fragmentos de la base de conocimiento.)
 
 ## Riesgo de portabilidad en embeddings
 

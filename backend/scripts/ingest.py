@@ -8,7 +8,7 @@ Uso:
     python -m scripts.ingest --examples --embed    # 3 fragmentos con embeddings reales
 
 Formatos soportados: .txt  .md  .pdf
-Fuentes reconocidas en el nombre del archivo: ley_21719, ley_19628, guia_ccs
+Fuentes reconocidas en el nombre del archivo: ley_21719, ley_19628
 (resto → "otro")
 """
 
@@ -58,9 +58,6 @@ SOURCE_MAP = {
     "ley_19628": "ley_19628",
     "ley19628": "ley_19628",
     "19628": "ley_19628",
-    "guia_ccs": "guia_ccs",
-    "guia": "guia_ccs",
-    "ccs": "guia_ccs",
     "plantilla": "plantilla",
 }
 
@@ -313,7 +310,7 @@ def chunk_source(content: str, filepath: Path, source: str) -> list[str]:
 
     ley_19628/ley_21719: por artículo (ver `chunk_by_articulo`), porque
     partir una ley a mitad de un artículo es peor que tener chunks
-    desparejos en tamaño. El resto (guia_ccs, plantilla, otro): párrafos
+    desparejos en tamaño. El resto (plantilla, otro): párrafos
     reconstruidos (si viene de PDF) + chunker genérico por tamaño.
     """
     if source in FUENTES_CON_ARTICULOS:
@@ -513,7 +510,7 @@ if __name__ == "__main__":
     parser.add_argument("--file", help="Archivo específico a ingestar")
     parser.add_argument(
         "--source",
-        choices=["ley_21719", "ley_19628", "guia_ccs", "plantilla", "otro"],
+        choices=["ley_21719", "ley_19628", "plantilla", "otro"],
         help="Fuente del documento (se detecta automáticamente si se omite)",
     )
     parser.add_argument(

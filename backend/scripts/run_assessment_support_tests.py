@@ -52,6 +52,7 @@ async def prepare(env):
                 "e9c2b7a4d158",
                 "f3d5a8c1b762",
                 "a8e3d6b1c409",
+                "b4f7c2e9a105",
             ):
                 raise ValueError("Destino aislado no admitido")
             for table in (
