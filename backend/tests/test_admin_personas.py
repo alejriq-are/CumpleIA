@@ -367,3 +367,126 @@ async def test_la_persona_sigue_sin_ver_datos_ajenos(
             await db.scalar(text("SELECT count(*) FROM profile_commercial_data")) == 0
         )
         await db.rollback()
+
+
+# --- Panel interno 2: filtros y organizaciones ------------------------------------------------
+
+
+async def _ids(client, person, **params):
+    r = await client.get("/admin/personas", params={"q": person.token, **params})
+    assert r.status_code == 200, r.text
+    return [i["id"] for i in r.json()["items"]]
+
+
+async def test_filtros_de_personas(make_person, act_as):
+    admin = await make_person(superadmin=True)
+    person = await make_person()
+    pid = str(person.profile_id)
+    async with act_as(person) as c:
+        catalog = (await c.get("/autoevaluacion/esencial/catalogo")).json()
+        ids = [q["id"] for s in catalog["sections"] for q in s["questions"]]
+        await c.put("/me/datos-comerciales", json=COMMERCIAL)
+        await c.put(
+            f"/autoevaluacion/esencial/respuestas/{ids[0]}", json={"answer": "yes"}
+        )
+    async with act_as(admin) as c:
+        assert pid in await _ids(c, person, habilitacion="sin_habilitar")
+        assert pid not in await _ids(c, person, habilitacion="vigente")
+        assert pid in await _ids(c, person, organizacion="sin")
+        assert pid not in await _ids(c, person, organizacion="con")
+        assert pid in await _ids(c, person, tamano="pequeña")
+        assert pid not in await _ids(c, person, tamano="grande")
+        assert pid in await _ids(c, person, rubro="educaci")
+        assert pid not in await _ids(c, person, rubro="minería")
+        assert pid in await _ids(c, person, autoevaluacion="en_curso")
+        assert pid not in await _ids(c, person, autoevaluacion="sin_empezar")
+        assert pid not in await _ids(c, person, autoevaluacion="completa")
+        assert pid in await _ids(c, person, contacto_comercial="si")
+        assert pid not in await _ids(c, person, contacto_comercial="no")
+        assert pid in await _ids(c, person, desde="2020-01-01", hasta="2099-01-01")
+        assert pid not in await _ids(c, person, desde="2099-01-01")
+        assert pid not in await _ids(c, person, hasta="2020-01-01")
+        assert (
+            await c.get("/admin/personas", params={"habilitacion": "otra"})
+        ).status_code == 422
+        r = await c.get("/admin/personas", params={"orden": "mayor_indice"})
+        assert r.status_code == 200
+        values = [i["index_value"] for i in r.json()["items"]]
+        known = [v for v in values if v is not None]
+        assert known == sorted(known, reverse=True)
+        assert values[: len(known)] == known  # los sin índice quedan al final
+
+
+async def test_filtro_habilitacion_y_organizacion_tras_crear(make_person, act_as):
+    admin = await make_person(superadmin=True)
+    person = await make_person()
+    pid = str(person.profile_id)
+    async with act_as(admin) as c:
+        await c.post(
+            f"/admin/personas/{person.profile_id}/habilitaciones",
+            json={"payment_reference": "TRF-F1"},
+        )
+        assert pid in await _ids(c, person, habilitacion="vigente")
+    async with act_as(person) as c:
+        assert (
+            await c.post("/organizations", json={"name": f"Org {person.token[:6]}"})
+        ).status_code == 201
+    async with act_as(admin) as c:
+        assert pid in await _ids(c, person, habilitacion="consumida")
+        assert pid in await _ids(c, person, organizacion="con")
+        assert pid not in await _ids(c, person, organizacion="sin")
+
+
+async def test_organizaciones_lista_suscripcion_propietaria_y_pago(make_person, act_as):
+    admin = await make_person(superadmin=True)
+    owner = await make_person()
+    name = f"Org {owner.token[:8]}"
+    async with act_as(admin) as c:
+        await c.post(
+            f"/admin/personas/{owner.profile_id}/habilitaciones",
+            json={"payment_reference": "TRF-ORG-1"},
+        )
+    async with act_as(owner) as c:
+        r = await c.post("/organizations", json={"name": name})
+        assert r.status_code == 201, r.text
+        org_id = r.json()["id"]
+    async with act_as(admin) as c:
+        r = await c.get("/admin/organizaciones", params={"q": name})
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["total"] == 1
+        item = body["items"][0]
+        assert item["id"] == org_id and item["name"] == name
+        assert item["owner_email"] == owner.email
+        assert item["people_count"] == 1
+        assert item["payment_reference"] == "TRF-ORG-1"
+        assert item["subscription_status"] == "active"
+        assert item["commitment_type"] in (
+            "monthly",
+            "annual_commitment_monthly_billing",
+        )
+        by_owner = await c.get("/admin/organizaciones", params={"q": owner.email})
+        assert by_owner.json()["total"] == 1
+        for params in (
+            {"estado": "active"},
+            {"compromiso": item["commitment_type"]},
+            {"desde": "2020-01-01", "hasta": "2099-01-01"},
+        ):
+            r = await c.get("/admin/organizaciones", params={"q": name, **params})
+            assert r.json()["total"] == 1, params
+        for params in (
+            {"estado": "cancelled"},
+            {"desde": "2099-01-01"},
+            {"tamano": "grande"},
+        ):
+            r = await c.get("/admin/organizaciones", params={"q": name, **params})
+            assert r.json()["total"] == 0, params
+        assert (
+            await c.get("/admin/organizaciones", params={"estado": "x"})
+        ).status_code == 422
+
+
+async def test_organizaciones_solo_superadmin(make_person, act_as):
+    person = await make_person()
+    async with act_as(person) as c:
+        assert (await c.get("/admin/organizaciones")).status_code == 403
