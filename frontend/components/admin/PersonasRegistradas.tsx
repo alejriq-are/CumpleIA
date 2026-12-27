@@ -22,8 +22,18 @@ function displayName(p: PersonaRegistrada) {
   return p.full_name?.trim() || p.email;
 }
 
+// Fecha calendario en Chile (no en UTC): una acción de las 21:00 en Santiago es de ese día.
+const SANTIAGO_DAY = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Santiago",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
 function dateOnly(iso: string | null) {
-  return iso ? iso.slice(0, 10) : "—";
+  if (!iso) return "—";
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? iso.slice(0, 10) : SANTIAGO_DAY.format(date);
 }
 
 function percent(value: number | null) {

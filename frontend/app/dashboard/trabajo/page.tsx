@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { api } from "@/lib/api/client";
+import { EsencialConnected } from "@/components/autoevaluacion/EsencialConnected";
 import { ConnectedWorkspace } from "@/components/navigation/ConnectedWorkspace";
 export const metadata = { title: "Espacio de trabajo | CumpleIA" };
 
@@ -14,16 +14,15 @@ export default async function ConnectedPage() {
     api.me.organizations(session.access_token),
     api.me.get(session.access_token),
   ]);
+  // Sin organización: autoevaluación esencial gratuita (crear una organización requiere
+  // habilitación manual tras validar el pago; ver /dashboard/organizacion).
   if (!organizations.length)
     return (
-      <main className="space-y-4" aria-labelledby="connected-empty-title">
-        <h1 id="connected-empty-title" className="text-2xl font-bold">
-          Espacio de trabajo
-        </h1>
-        <p>Necesitas una organización para comenzar.</p>
-        <Link href="/dashboard/organizacion" className="text-blue-800 underline">
-          Crear organización
-        </Link>
+      <main className="space-y-4" aria-label="Autoevaluación esencial">
+        <EsencialConnected />
+        <p className="max-w-3xl text-sm text-gray-600" data-testid="esencial-org-note">
+          Para crear una organización necesitas una suscripción validada.
+        </p>
       </main>
     );
   return (
