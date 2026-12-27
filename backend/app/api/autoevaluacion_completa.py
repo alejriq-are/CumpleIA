@@ -138,14 +138,27 @@ class ScopeIn(BaseModel):
             raise ValueError("El motivo admite hasta 1000 caracteres.")
         if self.source and len(self.source) > 500:
             raise ValueError("El respaldo admite hasta 500 caracteres.")
-        if self.status == "no_aplicable" and not (self.rationale and self.source):
-            raise ValueError("«No aplicable» exige motivo y respaldo.")
+        if self.status == "no_aplicable" and not self.rationale:
+            raise ValueError("«No aplicable» exige indicar el motivo.")
         return self
 
 
 class AnswerIn(BaseModel):
     answer: Literal["yes", "partial", "no", "na"]
     note: str | None = None
+    change_reason: str | None = None
+
+    @field_validator("change_reason", mode="before")
+    @classmethod
+    def _clean_reason(cls, value):
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            raise ValueError("Debe ser texto.")
+        value = value.strip()
+        if len(value) > 1000:
+            raise ValueError("Máximo 1000 caracteres.")
+        return value or None
 
     @field_validator("note", mode="before")
     @classmethod
@@ -232,6 +245,11 @@ async def put_scope(
         )
     except svc.UnknownFlag as exc:
         raise HTTPException(status_code=404, detail="Ese supuesto no existe.") from exc
+    except svc.ChangeReasonRequired as exc:
+        raise HTTPException(
+            status_code=422,
+            detail="Para cambiar una decisión ya guardada indica el motivo del cambio.",
+        ) from exc
     await db.flush()
     return EvaluationOut(
         **await svc.build_evaluation(
@@ -259,10 +277,21 @@ async def put_answer(
     )
     try:
         await svc.save_answer(
-            db, assessment, question_id, body.answer, body.note, profile.id
+            db,
+            assessment,
+            question_id,
+            body.answer,
+            body.note,
+            profile.id,
+            body.change_reason,
         )
     except svc.UnknownQuestion as exc:
         raise HTTPException(status_code=404, detail="Esa pregunta no existe.") from exc
+    except svc.ChangeReasonRequired as exc:
+        raise HTTPException(
+            status_code=422,
+            detail="Para cambiar una respuesta ya guardada indica el motivo del cambio.",
+        ) from exc
     except svc.ScopeNotApplicable as exc:
         raise HTTPException(
             status_code=409,

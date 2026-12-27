@@ -225,26 +225,48 @@ async def test_condicionada_exige_supuesto_aplicable(owner, official):
     assert ok.json()["progress"]["conditional"]["answered"] == 1
 
 
-async def test_no_aplicable_exige_motivo_y_respaldo(owner):
+async def test_no_aplicable_exige_solo_motivo(owner):
     for payload in (
         {"status": "no_aplicable"},
-        {"status": "no_aplicable", "rationale": "No usamos consentimiento"},
+        {"status": "no_aplicable", "source": "Política interna"},
         {"status": "no_aplicable", "source": "Política interna", "rationale": "   "},
     ):
         r = await owner.put(f"{BASE}/supuestos/consent", json=payload)
         assert r.status_code == 422
     ok = await owner.put(
         f"{BASE}/supuestos/consent",
-        json={
-            "status": "no_aplicable",
-            "rationale": "Solo usamos contrato",
-            "source": "RAT 2026-12",
-        },
+        json={"status": "no_aplicable", "rationale": "Solo usamos contrato"},
     )
     assert ok.status_code == 200
     scope = {s["flag_code"]: s for s in ok.json()["scope"]}["consent"]
-    assert scope["status"] == "no_aplicable" and scope["source"] == "RAT 2026-12"
+    assert scope["status"] == "no_aplicable" and scope["source"] is None
     assert ok.json()["progress"]["conditional"]["not_applicable_questions"] == 4
+
+
+async def test_cambiar_una_decision_tomada_exige_motivo(owner):
+    url = f"{BASE}/supuestos/consent"
+    # Sin decisión previa (o «pendiente») no se pide motivo.
+    assert (await owner.put(url, json={"status": "aplicable"})).status_code == 200
+    # Cambiar una decisión ya tomada sin motivo se rechaza y no cambia nada.
+    for payload in (
+        {"status": "pendiente"},
+        {"status": "pendiente", "rationale": "   "},
+        {"status": "no_aplicable", "source": "RAT 2026-12"},
+    ):
+        assert (await owner.put(url, json=payload)).status_code == 422
+    same = await owner.put(url, json={"status": "aplicable"})
+    scope = {s["flag_code"]: s for s in same.json()["scope"]}["consent"]
+    assert scope["status"] == "aplicable"
+    # Con motivo se acepta, sin largo mínimo, y el motivo queda guardado.
+    changed = await owner.put(
+        url, json={"status": "pendiente", "rationale": "Revisaremos con el DPO"}
+    )
+    assert changed.status_code == 200
+    scope = {s["flag_code"]: s for s in changed.json()["scope"]}["consent"]
+    assert scope["status"] == "pendiente"
+    assert scope["rationale"] == "Revisaremos con el DPO"
+    # Desde «pendiente» se decide sin pedir motivo.
+    assert (await owner.put(url, json={"status": "aplicable"})).status_code == 200
 
 
 async def test_cambiar_supuesto_no_borra_respuestas(owner, official):
@@ -256,7 +278,7 @@ async def test_cambiar_supuesto_no_borra_respuestas(owner, official):
     )
     r = await owner.put(
         f"{BASE}/supuestos/processors",
-        json={"status": "no_aplicable", "rationale": "Cambió", "source": "Acta 3"},
+        json={"status": "no_aplicable", "rationale": "Cambió"},
     )
     body = r.json()
     kept = next(a for a in body["answers"] if a["question_id"] == question["id"])
@@ -360,7 +382,12 @@ async def test_bitacora_registra_valor_anterior_y_nuevo(
     url = f"{BASE}/respuestas/{general_ids[0]}"
     await owner.put(url, json={"answer": "no"})
     await owner.put(url, json={"answer": "no"})  # sin cambios: no genera evento
-    await owner.put(url, json={"answer": "yes", "note": "Ya se formalizó"})
+    sin_motivo = await owner.put(url, json={"answer": "yes"})
+    assert sin_motivo.status_code == 422  # cambiar una respuesta guardada exige motivo
+    await owner.put(
+        url,
+        json={"answer": "yes", "note": "Ya se formalizó", "change_reason": "Se aprobó"},
+    )
     await owner.put(f"{BASE}/supuestos/consent", json={"status": "aplicable"})
     async with _session_factory() as db:
         rows = (
@@ -381,6 +408,8 @@ async def test_bitacora_registra_valor_anterior_y_nuevo(
     answers = [r for r in rows if r[0] == "respuesta"]
     assert answers[0][2] is None and answers[0][3]["answer"] == "no"
     assert answers[1][2]["answer"] == "no" and answers[1][3]["answer"] == "yes"
+    assert answers[1][3]["change_reason"] == "Se aprobó"
+    assert "change_reason" not in answers[0][3]
     assert len(answers) == 2
 
 

@@ -29,7 +29,11 @@ export const COMPLETA = {
     "Se copian una sola vez a la evaluación de tu organización. Tu autoevaluación gratuita no cambia.",
   importarBoton: "Traer mis respuestas",
   supuestosAyuda:
-    "Marca qué situaciones se dan en tu organización. Si aún no lo sabes, déjalo en «Pendiente de determinar»: no se cuenta como cumplido ni como no aplicable. Cambiar una decisión nunca borra respuestas ni notas.",
+    "Marca qué situaciones se dan en tu organización. Si aún no lo sabes, déjalo en «Pendiente de determinar»: no se cuenta como cumplido ni como no aplicable. Puedes marcar más de un supuesto: cada uno se evalúa por separado. Cambiar una decisión ya guardada exige indicar el motivo, y nunca borra respuestas ni notas.",
+  motivoCambio: "Motivo del cambio (obligatorio)",
+  sinGuardarNoAplicable: "Sin guardar: «No aplicable» exige indicar el motivo.",
+  sinGuardarRespuesta: "Sin guardar: cambiar una respuesta ya guardada exige un motivo.",
+  sinGuardarCambio: "Sin guardar: cambiar una decisión ya guardada exige un motivo.",
   etapa3Pronto:
     "Las preguntas condicionadas de los supuestos aplicables se responderán en la Etapa 3, que estará disponible próximamente.",
 } as const;

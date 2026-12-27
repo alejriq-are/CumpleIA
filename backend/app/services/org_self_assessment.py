@@ -46,6 +46,10 @@ class ScopeNotApplicable(RuntimeError):
     """La pregunta condicionada no se responde mientras su supuesto no esté «aplicable»."""
 
 
+class ChangeReasonRequired(ValueError):
+    """Cambiar una decisión ya tomada exige explicar el motivo."""
+
+
 class ImportNotAllowed(RuntimeError):
     """La importación de la prueba gratuita ya se hizo o la evaluación ya tiene respuestas."""
 
@@ -197,6 +201,13 @@ async def save_scope(
     new = {"status": status, "rationale": rationale, "source": source}
     if current is not None and _scope_json(current) == new:
         return
+    if (
+        current is not None
+        and current.status != "pendiente"
+        and current.status != status
+        and not rationale
+    ):
+        raise ChangeReasonRequired(flag_code)
     stmt = pg_insert(OrgSelfAssessmentScope).values(
         assessment_id=assessment.id,
         organization_id=assessment.organization_id,
@@ -232,6 +243,7 @@ async def save_answer(
     answer: str,
     note: str | None,
     profile_id: uuid.UUID,
+    change_reason: str | None = None,
 ) -> None:
     question = await db.scalar(
         select(AssessmentCatalogQuestion).where(
@@ -258,6 +270,9 @@ async def save_answer(
     )
     if current is not None and current.answer == answer and current.note == note:
         return
+    changes_answer = current is not None and current.answer != answer
+    if changes_answer and not change_reason:
+        raise ChangeReasonRequired(question_id)
     stmt = pg_insert(OrgSelfAssessmentAnswer).values(
         assessment_id=assessment.id,
         organization_id=assessment.organization_id,
@@ -284,7 +299,8 @@ async def save_answer(
         "respuesta",
         question_id,
         None if current is None else {"answer": current.answer, "note": current.note},
-        {"answer": answer, "note": note},
+        {"answer": answer, "note": note}
+        | ({"change_reason": change_reason} if changes_answer else {}),
         profile_id,
     )
     assessment.updated_at = func.now()
