@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { PersonasRegistradas } from "@/components/admin/PersonasRegistradas";
+import { PersonasYSuscriptoras } from "@/components/admin/PersonasYSuscriptoras";
 import { adminPersonasApi } from "@/lib/api/admin-personas";
 import { ApiError } from "@/lib/api/client";
 import { createClient } from "@/lib/supabase/client";
@@ -27,5 +27,17 @@ export default function PersonasRegistradasPage() {
     async (grantId: string) => adminPersonasApi.revoke(await sessionToken(), grantId),
     []
   );
-  return <PersonasRegistradas loadPeople={loadPeople} grant={grant} revoke={revoke} />;
+  const loadOrganizations = useCallback(
+    async (query: Parameters<typeof adminPersonasApi.organizations>[1]) =>
+      adminPersonasApi.organizations(await sessionToken(), query),
+    []
+  );
+  return (
+    <PersonasYSuscriptoras
+      loadPeople={loadPeople}
+      grant={grant}
+      revoke={revoke}
+      loadOrganizations={loadOrganizations}
+    />
+  );
 }

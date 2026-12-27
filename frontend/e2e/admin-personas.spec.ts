@@ -158,7 +158,59 @@ test("el buscador consulta con el texto y vuelve a la primera página", async ({
   await page.getByRole("button", { name: "Buscar" }).click();
   await expect(page.getByTestId(/persona-/)).toHaveCount(1);
   const list = (await calls(page)).filter((c) => (c as { kind: string }).kind === "list");
-  expect(list.at(-1)).toEqual({ kind: "list", query: { q: "ana@", limit: 50, offset: 0 } });
+  expect(list.at(-1)).toEqual({
+    kind: "list",
+    query: expect.objectContaining({ q: "ana@", limit: 50, offset: 0 }),
+  });
+});
+
+test("al abrir muestra «Sin organización» y los filtros viajan en la consulta", async ({
+  page,
+}) => {
+  const lists = async () =>
+    (await calls(page)).filter((c) => (c as { kind: string }).kind === "list") as {
+      query: Record<string, unknown>;
+    }[];
+  expect((await lists())[0].query).toMatchObject({ organizacion: "sin", orden: "recientes" });
+  await expect(page.getByLabel("Organización")).toHaveValue("sin");
+
+  await page.getByLabel("Habilitación").selectOption("vigente");
+  await page.getByLabel("Tamaño").selectOption("pequeña");
+  await page.getByLabel("Autoevaluación").selectOption("en_curso");
+  await page.getByLabel("Contacto comercial").selectOption("si");
+  await page.getByLabel("Orden").selectOption("mayor_indice");
+  await page.getByLabel("Rubro").fill("Educ");
+  await page.getByLabel("Registro desde").fill("2026-12-01");
+  await page.getByLabel("Registro hasta").fill("2026-12-31");
+  // Cambiar un filtro no consulta hasta pulsar Buscar.
+  const before = (await lists()).length;
+  await page.getByRole("button", { name: "Buscar" }).click();
+  await expect.poll(async () => (await lists()).length).toBeGreaterThan(before);
+  expect((await lists()).at(-1)?.query).toMatchObject({
+    habilitacion: "vigente",
+    organizacion: "sin",
+    tamano: "pequeña",
+    autoevaluacion: "en_curso",
+    contacto_comercial: "si",
+    orden: "mayor_indice",
+    rubro: "Educ",
+    desde: "2026-12-01",
+    hasta: "2026-12-31",
+    offset: 0,
+  });
+});
+
+test("«Quitar filtros» muestra a todas las personas", async ({ page }) => {
+  await page.getByLabel("Tamaño").selectOption("grande");
+  await page.getByRole("button", { name: "Quitar filtros" }).click();
+  await expect(page.getByLabel("Organización")).toHaveValue("");
+  await expect(page.getByLabel("Tamaño")).toHaveValue("");
+  const list = (await calls(page)).filter((c) => (c as { kind: string }).kind === "list");
+  expect((list.at(-1) as { query: Record<string, unknown> }).query).toMatchObject({
+    organizacion: "",
+    tamano: "",
+    q: "",
+  });
 });
 
 test("paginación y errores de carga", async ({ page }) => {
