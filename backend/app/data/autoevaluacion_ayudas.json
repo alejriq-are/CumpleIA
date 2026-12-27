@@ -99,6 +99,14 @@
    ],
    "partial": "Parcial si lo haces en algunos casos, como los correos comerciales, pero no en todos los usos."
   },
+  "S02-005": {
+   "meaning": "Pregunta si, cuando tomas decisiones solo con un sistema automático (por ejemplo, aprobar o rechazar una solicitud) que afectan de forma importante a una persona, respetas las garantías que la ley le da.",
+   "examples": [
+    "Una descripción de qué decisiones automáticas tomas y en qué se apoyan.",
+    "Un registro de las garantías que aplicas a esas decisiones y su respaldo legal."
+   ],
+   "partial": "Parcial si sabes cuáles son tus decisiones automáticas, pero aún no has revisado qué garantías corresponde aplicar."
+  },
   "S02-006": {
    "meaning": "Pregunta si puedes detener temporalmente el uso de datos de una persona cuando pide el bloqueo en los casos que prevé la ley.",
    "examples": [
@@ -106,6 +114,14 @@
     "Registro de las fechas del bloqueo."
    ],
    "partial": "Parcial si podrías hacerlo manualmente, pero no está definido el procedimiento."
+  },
+  "S02-007": {
+   "meaning": "Pregunta si, cuando una persona quiere llevarse sus datos, puedes entregárselos en un archivo ordenado que otro sistema pueda leer, como una planilla o un archivo de datos de uso común.",
+   "examples": [
+    "Una forma probada de exportar los datos de una persona en un formato común (por ejemplo, CSV).",
+    "Una regla interna que indica en qué casos corresponde entregar los datos y quién lo hace."
+   ],
+   "partial": "Parcial si puedes sacar los datos, pero no en un formato ordenado o aún no lo has probado."
   },
   "S02-008": {
    "meaning": "Pregunta si es fácil para las personas pedirte el ejercicio de sus derechos y si no les cobras de forma improcedente.",
@@ -147,6 +163,14 @@
    ],
    "partial": "Parcial si lo harías, pero sin plazo definido ni forma de impedir el uso."
   },
+  "S02-013": {
+   "meaning": "Pregunta si, cuando corriges, eliminas o dejas de usar datos de una persona porque ella lo pidió, avisas también a las organizaciones a las que se los habías entregado antes.",
+   "examples": [
+    "Una lista de a quiénes has comunicado los datos de cada persona.",
+    "Un aviso a esos destinatarios cada vez que hay un cambio de este tipo."
+   ],
+   "partial": "Parcial si avisas en algunos casos, pero no llevas registro de a quién corresponde avisar."
+  },
   "S03-001": {
    "meaning": "Pregunta si, para cada actividad con datos, sabes cuál es su fundamento (por ejemplo, el consentimiento u otra causa legal), sin dar por hecho que un contrato permite cualquier uso.",
    "examples": [
@@ -154,6 +178,70 @@
     "Consentimientos guardados cuando el fundamento es el consentimiento."
    ],
    "partial": "Parcial si lo tienes claro para algunas actividades, pero no para todas."
+  },
+  "S03-002": {
+   "meaning": "Pregunta si, cuando pides consentimiento, la persona lo da antes de que uses sus datos, sabiendo para qué, por una finalidad concreta, libremente y de forma clara.",
+   "examples": [
+    "Una pantalla o formulario donde la persona acepta por sí misma, con la finalidad explicada.",
+    "Versiones guardadas del texto que se mostró y el historial de aceptación."
+   ],
+   "partial": "Parcial si pides consentimiento, pero el texto o el momento no cumplen todas esas características en todos los casos."
+  },
+  "S03-003": {
+   "meaning": "Pregunta si puedes demostrar, para cada persona, que consintió: quién, para qué finalidad, cuándo y por qué medio. Si alguien actuó por otra persona, que estaba expresamente facultado.",
+   "examples": [
+    "Un registro con fecha, finalidad y medio de cada consentimiento.",
+    "Si alguien actúa en nombre de otra persona, el documento que lo faculta."
+   ],
+   "partial": "Parcial si tienes registro de algunos consentimientos, o de todos pero con datos faltantes (fecha, finalidad o medio)."
+  },
+  "S03-004": {
+   "meaning": "Pregunta si una persona puede retirar su consentimiento fácilmente: sin costo, rápido y por un medio parecido al que usó para darlo.",
+   "examples": [
+    "Un enlace o botón para retirar el consentimiento, si se dio en línea.",
+    "Un procedimiento interno que define quién atiende el retiro y cómo se registra."
+   ],
+   "partial": "Parcial si se puede retirar, pero por un camino más difícil que el de otorgarlo o sin responsable definido."
+  },
+  "S03-005": {
+   "meaning": "Pregunta si evitas que contratar un servicio dependa de aceptar usos de datos que no son necesarios para ese servicio (por ejemplo, exigir aceptar publicidad para poder comprar).",
+   "examples": [
+    "Formularios donde lo necesario para el servicio está separado de lo opcional.",
+    "Una revisión de qué datos pides y para qué los necesitas."
+   ],
+   "partial": "Parcial si separas algunos usos opcionales, pero otros siguen mezclados con lo obligatorio."
+  },
+  "S03-006": {
+   "meaning": "Pregunta si, cuando usas datos porque una ley te obliga o te autoriza a hacerlo, sabes cuál es esa norma y para qué operación concreta la usas.",
+   "examples": [
+    "Una lista de los tratamientos que haces por obligación legal, con la norma que los exige o autoriza.",
+    "Una nota que explica cómo esa norma se relaciona con el uso que haces de los datos."
+   ],
+   "partial": "Parcial si identificas la norma en algunos tratamientos, pero no en todos."
+  },
+  "S03-007": {
+   "meaning": "Pregunta si, cuando usas datos porque son necesarios para un contrato (o para algo que la persona pidió antes de contratar), comprobaste que realmente los necesitas para eso.",
+   "examples": [
+    "Una revisión de qué datos exige cada contrato o servicio.",
+    "Una nota que explica por qué cada dato es indispensable para cumplir el contrato o la gestión pedida."
+   ],
+   "partial": "Parcial si pides algunos datos sin haber revisado si todos son indispensables."
+  },
+  "S03-008": {
+   "meaning": "Pregunta si, cuando usas datos por un interés legítimo de tu empresa, evaluaste si realmente necesitas ese uso y si podría afectar los derechos o libertades de las personas.",
+   "examples": [
+    "Un documento breve que explica el interés de la empresa, por qué el uso es necesario y qué efectos podría tener en las personas.",
+    "Medidas para reducir esos efectos, por ejemplo usar menos datos."
+   ],
+   "partial": "Parcial si lo has pensado, pero no lo dejaste por escrito."
+  },
+  "S03-009": {
+   "meaning": "Pregunta si, cuando usas datos para presentar, ejercer o defender un derecho (por ejemplo, en un juicio o ante un organismo público), puedes explicar cómo esos datos se relacionan con ese procedimiento.",
+   "examples": [
+    "Una carpeta o nota que vincula los datos usados con el reclamo, juicio o trámite.",
+    "Un criterio para usar solo los datos pertinentes al caso."
+   ],
+   "partial": "Parcial si usas datos con ese fin, pero no dejas documentado el vínculo con el procedimiento."
   },
   "S04-001": {
    "meaning": "Pregunta si podrías mostrarle a una persona, cuando lo pida, el respaldo de que el uso que haces de sus datos es lícito.",
@@ -170,6 +258,22 @@
     "Revisas esas condiciones antes de usarla."
    ],
    "partial": "Parcial si conoces el origen, pero no has verificado las condiciones. Si no usas datos de terceros, marca «No aplica»."
+  },
+  "S04-003": {
+   "meaning": "Pregunta si, antes de entregar datos a otra organización, revisas que lo que entregas esté correcto, completo y actualizado para el fin de esa entrega.",
+   "examples": [
+    "Una revisión antes de cada envío o exportación a un tercero.",
+    "Reglas para corregir datos desactualizados antes de enviarlos."
+   ],
+   "partial": "Parcial si revisas algunas entregas, pero no todas."
+  },
+  "S04-004": {
+   "meaning": "Pregunta si eliminas o anonimizas los datos de personas que solo te los dieron para una gestión previa a contratar (por ejemplo, una cotización) cuando ya no corresponde conservarlos.",
+   "examples": [
+    "Una regla de cuánto tiempo guardas los datos de prospectos o cotizaciones que no se concretaron.",
+    "Un proceso periódico que los elimina o anonimiza."
+   ],
+   "partial": "Parcial si tienes la regla, pero no la aplicas de forma regular."
   },
   "S04-005": {
    "meaning": "Pregunta si evitas que se revelen datos sujetos a secreto, incluso cuando termina la relación con la persona.",
@@ -210,6 +314,22 @@
     "Indicación de cómo ejercer los derechos y de que se puede reclamar ante la Agencia."
    ],
    "partial": "Parcial si describes los derechos, pero no la seguridad (o al revés)."
+  },
+  "S04-010": {
+   "meaning": "Pregunta si, cuando envías datos al extranjero, usas consentimiento (y se puede retirar) o tomas decisiones automatizadas, se lo explicas con claridad al público, por ejemplo en tu aviso de privacidad.",
+   "examples": [
+    "Un aviso de privacidad que menciona esas situaciones cuando existen.",
+    "Textos breves junto a los formularios, donde corresponda."
+   ],
+   "partial": "Parcial si explicas algunas de esas situaciones, pero no todas las que realmente ocurren."
+  },
+  "S04-011": {
+   "meaning": "Pregunta si, siendo una organización sin domicilio en Chile que trata datos de personas que residen en Chile, mantienes un medio de contacto que funcione para ellas y para la Agencia de Protección de Datos Personales.",
+   "examples": [
+    "Un correo o formulario de contacto publicado y revisado con regularidad.",
+    "Una persona o servicio responsable de responder esos contactos."
+   ],
+   "partial": "Parcial si existe un contacto, pero no está publicado o no siempre se responde."
   },
   "S05-001": {
    "meaning": "Pregunta si, cuando creas un proceso o cambias algo que usa datos, piensas desde el diseño cómo protegerlos según el riesgo.",
@@ -291,6 +411,78 @@
    ],
    "partial": "Parcial si anotas algunos de esos puntos, pero no todos."
   },
+  "S06-004": {
+   "meaning": "Pregunta si, cuando una filtración o pérdida afecta datos especialmente delicados (sensibles, de menores de 14 años o ciertos datos financieros que la ley indica), avisas también a las personas afectadas cuando corresponde.",
+   "examples": [
+    "Un procedimiento que define cuándo y cómo se avisa a las personas afectadas.",
+    "Un modelo de comunicación listo para usar en esos casos."
+   ],
+   "partial": "Parcial si tienes un procedimiento general de incidentes, pero no define cuándo avisar a las personas."
+  },
+  "S06-005": {
+   "meaning": "Pregunta si los proveedores que tratan datos por encargo tuyo te avisan cuando detectan una filtración o incidente, tal como lo acordaron contigo.",
+   "examples": [
+    "Una cláusula en el contrato con el proveedor que lo obliga a avisarte.",
+    "Un contacto y una vía acordados para recibir esos avisos."
+   ],
+   "partial": "Parcial si algunos contratos lo incluyen, pero otros no."
+  },
+  "S07-001": {
+   "meaning": "Pregunta si, antes de entregar datos a otra organización (cesión), revisas que exista una habilitación legal para hacerlo y que la entrega sea compatible con los fines para los que recogiste los datos.",
+   "examples": [
+    "Una ficha o lista de verificación antes de cada cesión.",
+    "Un registro de qué habilitación legal respalda cada entrega."
+   ],
+   "partial": "Parcial si lo revisas en algunas cesiones, pero no en todas."
+  },
+  "S07-002": {
+   "meaning": "Pregunta si cada entrega de datos a otra organización queda por escrito (o por un medio electrónico confiable), con quiénes participan, qué datos se entregan y para qué fines.",
+   "examples": [
+    "Un acuerdo o correo formal que indica las partes, los datos y los fines.",
+    "Un registro electrónico de cada cesión."
+   ],
+   "partial": "Parcial si formalizas algunas cesiones, pero otras se hacen sin dejar constancia."
+  },
+  "S07-003": {
+   "meaning": "Pregunta si revisaste si la entrega de datos a un tercero estaba incluida en lo que la persona autorizó originalmente, o si necesitas pedirle un nuevo consentimiento.",
+   "examples": [
+    "Una comparación entre el texto del consentimiento original y la cesión que quieres hacer.",
+    "Un registro de los casos en que se pidió un nuevo consentimiento."
+   ],
+   "partial": "Parcial si lo revisas en algunos casos, pero no de forma sistemática."
+  },
+  "S07-004": {
+   "meaning": "Pregunta si cada proveedor que trata datos por cuenta tuya (por ejemplo, un servicio en la nube o de remuneraciones) trabaja bajo un contrato que dice para qué, por cuánto tiempo, qué datos, de quiénes y qué obligaciones tiene cada parte.",
+   "examples": [
+    "Contratos o anexos de tratamiento de datos firmados con tus proveedores.",
+    "Una lista de los proveedores que tratan datos por encargo, con el contrato de cada uno."
+   ],
+   "partial": "Parcial si algunos proveedores tienen contrato con esos puntos y otros no."
+  },
+  "S07-005": {
+   "meaning": "Pregunta si tus proveedores tienen instrucciones claras de no reutilizar ni entregar los datos para fines que tú no autorizaste.",
+   "examples": [
+    "Instrucciones escritas o cláusulas que prohíben reutilizar los datos.",
+    "Revisiones periódicas de que el proveedor las cumple."
+   ],
+   "partial": "Parcial si das instrucciones a algunos proveedores, pero no a todos o no las verificas."
+  },
+  "S07-006": {
+   "meaning": "Pregunta si tus proveedores necesitan tu autorización específica y por escrito antes de pasar parte del trabajo a otro proveedor (subencargado).",
+   "examples": [
+    "Una cláusula que exige tu autorización previa para subcontratar.",
+    "Una lista de los subencargados que autorizaste."
+   ],
+   "partial": "Parcial si algunos contratos lo exigen, pero otros no."
+  },
+  "S07-007": {
+   "meaning": "Pregunta si, cuando termina el servicio de un proveedor, este elimina o te devuelve los datos según corresponda y queda un comprobante.",
+   "examples": [
+    "Un acta o certificado de eliminación o devolución de los datos.",
+    "Una cláusula de cierre de contrato que lo exige."
+   ],
+   "partial": "Parcial si lo pides al terminar algunos servicios, pero no queda comprobante."
+  },
   "S08-001": {
    "meaning": "Pregunta si, antes de empezar un tratamiento nuevo, revisas si por su naturaleza, alcance, tecnología o fin podría implicar un alto riesgo para las personas.",
    "examples": [
@@ -299,6 +491,174 @@
    ],
    "partial": "Parcial si lo piensas en algunos casos, sin un filtro fijo."
   },
+  "S08-002": {
+   "meaning": "Pregunta si, cuando un tratamiento entra en los casos en que la ley exige una evaluación de impacto en protección de datos (EIPD), la haces antes de empezarlo.",
+   "examples": [
+    "Una EIPD con fecha anterior al inicio del tratamiento.",
+    "Una lista de verificación para decidir si un proyecto nuevo requiere EIPD."
+   ],
+   "partial": "Parcial si la haces en algunos proyectos, o a veces después de empezar."
+  },
+  "S08-003": {
+   "meaning": "Pregunta si tu EIPD explica qué hace el tratamiento y para qué, si es necesario y proporcionado, qué riesgos tiene para las personas y qué medidas los reducen.",
+   "examples": [
+    "Un informe con la descripción, el análisis de necesidad y proporcionalidad, los riesgos y las medidas.",
+    "Un plan que indica quién aplica cada medida y cuándo."
+   ],
+   "partial": "Parcial si tu EIPD cubre algunos de esos puntos, pero no todos."
+  },
+  "S08-004": {
+   "meaning": "Pregunta si, cuando después de aplicar medidas aún quedan riesgos elevados, consideras y dejas anotado si conviene consultar a la Agencia. Es una posibilidad que la ley contempla, no un requisito para todas las empresas.",
+   "examples": [
+    "Una nota en la EIPD que explica si se evaluó consultar a la Agencia y por qué se decidió hacerlo o no.",
+    "Un criterio interno para decidir cuándo conviene consultar."
+   ],
+   "partial": "Parcial si lo consideras, pero no lo dejas documentado."
+  },
+  "S09-001": {
+   "meaning": "Pregunta si, cada vez que tratas datos sensibles (por ejemplo, de salud o biométricos), tienes el consentimiento expreso de la persona o una condición legal especial que te permite no pedirlo.",
+   "examples": [
+    "Una lista de los datos sensibles que tratas y el fundamento de cada uno.",
+    "Consentimientos expresos guardados en los casos que lo requieren."
+   ],
+   "partial": "Parcial si tienes fundamento para algunos datos sensibles, pero no para todos."
+  },
+  "S09-002": {
+   "meaning": "Pregunta si, cuando tratas datos sensibles sin pedir consentimiento por una excepción de la ley, verificas que se cumplan las condiciones específicas de esa excepción.",
+   "examples": [
+    "Un análisis por cada excepción usada, con sus condiciones y evidencias.",
+    "Una persona responsable de revisar esos casos."
+   ],
+   "partial": "Parcial si revisas algunas excepciones, pero no todas."
+  },
+  "S09-003": {
+   "meaning": "Pregunta si, cuando gestionas datos de salud o de perfil biológico, comprobaste que tu finalidad está entre las que permite el régimen sanitario.",
+   "examples": [
+    "Una ficha de cada tratamiento de salud con su fundamento.",
+    "Una revisión, con apoyo legal, de las finalidades permitidas."
+   ],
+   "partial": "Parcial si revisaste algunos tratamientos de salud, pero no todos."
+  },
+  "S09-004": {
+   "meaning": "Pregunta si usas datos biométricos (por ejemplo, huella, rostro o voz) solo cuando tienes una habilitación válida, y si informas para qué y cómo se tratan.",
+   "examples": [
+    "Un inventario de los sistemas biométricos con su fundamento y sus avisos.",
+    "Un aviso visible que explica la finalidad y el sistema de tratamiento."
+   ],
+   "partial": "Parcial si tienes fundamento, pero la información a las personas es incompleta."
+  },
+  "S09-005": {
+   "meaning": "Pregunta si, cuando usas datos de menores de 18 años, tienes en cuenta su interés superior y el nivel de autonomía que les corresponde según su edad y madurez.",
+   "examples": [
+    "Un análisis de cada tratamiento con datos de menores que considera su edad.",
+    "Reglas distintas según la edad de la persona."
+   ],
+   "partial": "Parcial si lo consideras en algunos tratamientos, pero no en todos."
+  },
+  "S09-006": {
+   "meaning": "Pregunta si, para datos de niños y niñas menores de 14 años, cuentas con el consentimiento de su representante habilitado, salvo que una ley lo autorice o lo mande expresamente.",
+   "examples": [
+    "Autorizaciones de los representantes, con fecha y finalidad.",
+    "Un listado de los casos en que una ley permite tratar los datos sin esa autorización."
+   ],
+   "partial": "Parcial si pides la autorización en algunos casos, pero no en todos."
+  },
+  "S09-007": {
+   "meaning": "Pregunta si, cuando tratas datos sensibles de adolescentes menores de 16 años, compruebas que su representante habilitado lo autorizó, salvo excepción legal expresa.",
+   "examples": [
+    "Una forma de comprobar la edad y de registrar la autorización.",
+    "Un registro de las excepciones legales que usaste."
+   ],
+   "partial": "Parcial si lo compruebas en algunos casos, pero no en todos."
+  },
+  "S09-008": {
+   "meaning": "Pregunta si los tratamientos hechos solo para investigación, estadística o historia de interés público tienen medidas de calidad y seguridad que puedas demostrar.",
+   "examples": [
+    "Un protocolo de investigación que describe las medidas de calidad y seguridad.",
+    "Controles de acceso y respaldos documentados."
+   ],
+   "partial": "Parcial si aplicas algunas medidas, pero no las dejas documentadas."
+  },
+  "S09-009": {
+   "meaning": "Pregunta si, antes de usar datos sensibles en una investigación, identificaste los riesgos especiales que implica y aplicaste medidas para reducirlos.",
+   "examples": [
+    "Un análisis de riesgos del proyecto de investigación.",
+    "Medidas aplicadas antes de usar los datos, como restringir el acceso a quienes investigan."
+   ],
+   "partial": "Parcial si analizaste algunos riesgos, pero no aplicaste todas las medidas antes de usar los datos."
+  },
+  "S09-010": {
+   "meaning": "Pregunta si, antes de publicar resultados de una investigación, anonimizas los datos para que no se pueda identificar a las personas.",
+   "examples": [
+    "Un proceso de anonimización con una revisión previa a publicar.",
+    "Muestras de los resultados ya anonimizados."
+   ],
+   "partial": "Parcial si anonimizas algunas publicaciones, pero no hay un proceso definido."
+  },
+  "S09-011": {
+   "meaning": "Pregunta si informas con claridad qué datos de ubicación usas, para qué, por cuánto tiempo y si los compartes con terceros que ofrecen servicios de valor añadido.",
+   "examples": [
+    "Un aviso comprensible sobre el uso de la ubicación en tu aplicación o servicio.",
+    "Un mapa de los terceros que reciben datos de ubicación."
+   ],
+   "partial": "Parcial si informas algunos de esos puntos, pero no todos."
+  },
+  "S10-001": {
+   "meaning": "Pregunta si, cuando usas o entregas información sobre deudas u obligaciones financieras, bancarias o comerciales, respetas los límites especiales que la ley fija para esos datos.",
+   "examples": [
+    "Un inventario de esos datos y reglas internas sobre a quién se comunican.",
+    "Una revisión, con apoyo legal, de esos límites."
+   ],
+   "partial": "Parcial si respetas algunos límites, pero no los has revisado todos."
+  },
+  "S10-002": {
+   "meaning": "Pregunta si eliminas por iniciativa propia los datos de obligaciones que ya prescribieron, cuando corresponde, sin esperar a que la persona lo pida.",
+   "examples": [
+    "Una política de depuración periódica de esos datos.",
+    "Registros de lo que se eliminó y cuándo."
+   ],
+   "partial": "Parcial si eliminas esos datos cuando alguien lo pide, pero no de oficio."
+  },
+  "S10-003": {
+   "meaning": "Pregunta si tus reglas de cuánto tiempo guardas y a quién divulgas datos de obligaciones financieras tienen en cuenta si la obligación está vigente, cumplida o extinguida.",
+   "examples": [
+    "Reglas de conservación que cambian según el estado de la obligación.",
+    "Bloqueos para no divulgar datos que ya no deberían usarse."
+   ],
+   "partial": "Parcial si consideras algunos de esos estados, pero no todos."
+  },
+  "S11-001": {
+   "meaning": "Pregunta si, cuando envías datos a una organización en otro país (por ejemplo, un servicio en la nube con servidores fuera de Chile), tienes una vía que la ley permite para esa transferencia, además de la razón por la que tratas los datos.",
+   "examples": [
+    "Un mapa de a qué países van tus datos y con qué vía permitida.",
+    "Contratos o garantías con los proveedores en el extranjero."
+   ],
+   "partial": "Parcial si conoces algunos flujos al extranjero, pero no todos tienen su vía definida."
+  },
+  "S11-002": {
+   "meaning": "Pregunta si, antes de hacer transferencias habituales al exterior, compruebas que el país de destino protege bien los datos o que existen garantías contractuales o corporativas.",
+   "examples": [
+    "Una evaluación del país o proveedor de destino.",
+    "Cláusulas contractuales o normas corporativas que protegen los datos."
+   ],
+   "partial": "Parcial si lo compruebas para algunos destinos, pero no para todos."
+  },
+  "S11-003": {
+   "meaning": "Pregunta si, cuando envías datos al exterior apoyándote en una excepción (sin que el país tenga protección adecuada ni existan garantías), puedes demostrar que el envío es específico, no habitual y entra en un caso que la ley permite.",
+   "examples": [
+    "Una justificación escrita de cada caso excepcional.",
+    "Un registro que muestra que no se repite de forma habitual."
+   ],
+   "partial": "Parcial si justificas algunos casos, pero otros no quedan documentados."
+  },
+  "S11-004": {
+   "meaning": "Pregunta si puedes mostrar, cuando te lo pidan, los documentos que prueban que tus transferencias al exterior cumplen las reglas.",
+   "examples": [
+    "Un expediente por transferencia o proveedor con acuerdos y autorizaciones.",
+    "Un índice que permita encontrar esos documentos rápidamente."
+   ],
+   "partial": "Parcial si tienes parte de los documentos, pero no están ordenados o completos."
+  },
   "S12-001": {
    "meaning": "Pregunta si has tomado acciones concretas para evitar infracciones en el uso de datos y en el trato de los derechos de las personas.",
    "examples": [
@@ -306,6 +666,30 @@
     "Capacitación breve al equipo."
    ],
    "partial": "Parcial si has hecho acciones sueltas, sin un plan ni seguimiento."
+  },
+  "S12-002": {
+   "meaning": "Pregunta si, en caso de haber adoptado el modelo voluntario de prevención (es voluntario, no obligatorio), tu programa contiene los elementos que la ley y su reglamento piden.",
+   "examples": [
+    "Un programa documentado con catálogo de riesgos y procedimientos.",
+    "La descripción de quién hace qué dentro del programa."
+   ],
+   "partial": "Parcial si tu programa cubre algunos de esos elementos, pero no todos."
+  },
+  "S12-003": {
+   "meaning": "Pregunta si, en el modelo voluntario, designaste un delegado con las atribuciones, los medios y la posición dentro de la organización que la ley prevé.",
+   "examples": [
+    "Un nombramiento por escrito con la descripción de sus funciones.",
+    "Los recursos y el tiempo que se le asignaron."
+   ],
+   "partial": "Parcial si hay una persona a cargo, pero sin funciones o medios formalizados."
+  },
+  "S12-004": {
+   "meaning": "Pregunta si, en caso de querer usar la certificación del modelo, gestionas sus requisitos, su vigencia, su registro y su supervisión según el reglamento. Aplica solo si pretendes certificar tu modelo.",
+   "examples": [
+    "Un expediente de la certificación con sus fechas de vigencia.",
+    "Controles para renovarla o mantenerla a tiempo."
+   ],
+   "partial": "Parcial si cumples algunos requisitos, pero no controlas la vigencia o la supervisión."
   }
  }
 }
