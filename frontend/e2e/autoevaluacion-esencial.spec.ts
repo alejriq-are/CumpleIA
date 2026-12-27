@@ -142,15 +142,15 @@ test("muestra el error del servidor junto al campo", async ({ page }) => {
   await expect(page.getByText("RUT no válido (revisa el dígito verificador).")).toBeVisible();
 });
 
-test("responder guarda al instante y actualiza el índice provisional", async ({ page }) => {
+test("responder guarda al instante y actualiza el porcentaje de avance", async ({ page }) => {
   await open(page, existing);
   await expect(page.getByText("0 de 2")).toBeVisible();
   await page.getByTestId("pregunta-q1").getByLabel("Sí", { exact: true }).check();
   await expect(page.getByText("1 de 2")).toBeVisible();
-  await expect(page.getByText("Índice orientativo: 100,0 % (provisional)")).toBeVisible();
+  await expect(page.getByText("Avance: 50 %")).toBeVisible();
   await page.getByTestId("pregunta-q2").getByLabel("Parcial").check();
   await expect(page.getByText("Completaste las 2 obligaciones")).toBeVisible();
-  await expect(page.getByText("Tu índice orientativo es 75,0 %.")).toBeVisible();
+  await expect(page.getByText("Tu avance es 100 %.")).toBeVisible();
   await expect(page.getByText(/solicita tu suscripción al equipo de CumpleIA/)).toBeVisible();
   await expect(page.getByText(/brechas/)).toHaveCount(1);
 });
