@@ -17,3 +17,19 @@ export const AVISO_INDICE =
 
 export const INVITACION_SUSCRIPCION =
   "Para ver brechas, plan y documentos, solicita tu suscripción al equipo de CumpleIA.";
+
+// Autoevaluación completa (organizaciones con suscripción vigente).
+export const COMPLETA = {
+  titulo: "Autoevaluación",
+  etapa1: "Etapa 1 · Obligaciones generales",
+  etapa2: "Etapa 2 · Definición de supuestos",
+  lectura: "Tienes acceso de solo lectura: puedes consultar las respuestas, pero no modificarlas.",
+  importarTitulo: "Trae tus respuestas de la autoevaluación gratuita",
+  importarDetalle:
+    "Se copian una sola vez a la evaluación de tu organización. Tu autoevaluación gratuita no cambia.",
+  importarBoton: "Traer mis respuestas",
+  supuestosAyuda:
+    "Marca qué situaciones se dan en tu organización. Si aún no lo sabes, déjalo en «Pendiente de determinar»: no se cuenta como cumplido ni como no aplicable. Cambiar una decisión nunca borra respuestas ni notas.",
+  etapa3Pronto:
+    "Las preguntas condicionadas de los supuestos aplicables se responderán en la Etapa 3, que estará disponible próximamente.",
+} as const;

@@ -531,6 +531,77 @@ test.beforeEach(async ({ page }) => {
           : detail
       );
     }
+    if (pathname === "/autoevaluacion/completa/catalogo")
+      return result({
+        catalog_version: "1.1.0-prototipo-dos-etapas",
+        catalog_status: "borrador_para_revision_juridica",
+        legal_caveat: "[FICTICIA] Catálogo en borrador.",
+        help_disclaimer: null,
+        flags: [{ code: "consent", label: "[FICTICIA] Usa consentimiento" }],
+        sections: [
+          {
+            id: "s1",
+            title: "[FICTICIA] Sección inicial",
+            articles: "Art. 3",
+            questions: [
+              {
+                id: "g1",
+                article: "Art. 3",
+                text: "[FICTICIA] Pregunta general 1",
+                nature: "obligacion_legal",
+                applies_if: "all",
+                evidence: "Evidencia ficticia",
+                corrective_action: "Acción ficticia",
+                interpretive_note: "",
+              },
+            ],
+          },
+        ],
+      });
+    if (pathname === "/autoevaluacion/completa")
+      return result({
+        id: null,
+        catalog_version: "1.1.0-prototipo-dos-etapas",
+        scope: [
+          {
+            flag_code: "consent",
+            status: "pendiente",
+            rationale: null,
+            source: null,
+            decided_at: null,
+          },
+        ],
+        answers: [],
+        progress: {
+          general: {
+            total: 1,
+            answered: 0,
+            yes: 0,
+            partial: 0,
+            no: 0,
+            na: 0,
+            value: null,
+            provisional: true,
+          },
+          conditional: {
+            total: 0,
+            answered: 0,
+            yes: 0,
+            partial: 0,
+            no: 0,
+            na: 0,
+            value: null,
+            provisional: false,
+            catalog_total: 1,
+            pending_questions: 1,
+            not_applicable_questions: 0,
+          },
+          complementary: { total: 0, answered: 0 },
+          scope_pending_flags: 1,
+          scope_total_flags: 1,
+        },
+        free_answers_available: 0,
+      });
     if (pathname.endsWith("/assessments"))
       return result(url.searchParams.get("offset") === "50" ? [] : Object.values(records));
     const match = pathname.match(/\/assessments\/([^/]+)/);
@@ -6861,12 +6932,17 @@ async function pendingLink(page: Page, label: string) {
     .click();
 }
 
-test("Autoevaluación para la organización muestra el aviso «próximamente» sin consultar el diagnóstico antiguo", async ({
+test("Autoevaluación para la organización carga la evaluación completa y cambia de etapa", async ({
   page,
 }) => {
   await mod(page, "Autoevaluación");
-  await expect(main(page).getByTestId("autoevaluacion-proximamente")).toContainText(
-    "estará disponible pronto"
+  await expect(main(page).getByTestId("autoevaluacion-completa")).toBeVisible();
+  await expect(main(page).getByText("[FICTICIA] Pregunta general 1")).toBeVisible();
+  await expect(main(page).getByText("0 de 1")).toBeVisible();
+  await section(page, "Etapa 2 · Definición de supuestos");
+  await expect(main(page).getByText("[FICTICIA] Usa consentimiento")).toBeVisible();
+  await expect(page.getByTestId("connected-destination")).toHaveText(
+    "Autoevaluación › Etapa 2 · Definición de supuestos"
   );
   expect(calls.filter((v) => v.path.startsWith("/diagnostico"))).toEqual([]);
   expect(calls.filter((v) => v.method !== "GET")).toEqual([]);

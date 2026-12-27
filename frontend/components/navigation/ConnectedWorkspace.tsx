@@ -8,7 +8,7 @@ import { SignOutButton } from "@/components/auth/SignOutButton";
 import { api, type OrganizationMembershipOut } from "@/lib/api/client";
 import { licitudApi } from "@/lib/api/licitud";
 import type { Applicability } from "@/lib/api/navigation";
-import { AutoevaluacionProximamente } from "@/components/autoevaluacion/AutoevaluacionProximamente";
+import { CompletaConnected } from "@/components/autoevaluacion/CompletaConnected";
 import { RatWorkspace } from "@/components/rat/RatWorkspace";
 import { TreatmentGeneralForm } from "@/components/rat/TreatmentGeneralForm";
 import { LicitudWorkspace, sessionToken } from "@/components/licitud/LicitudWorkspace";
@@ -476,7 +476,8 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
               {
                 label: "Autoevaluación",
                 items: [
-                  { id: "cuestionario", label: connectedDestinations.diagnostico.cuestionario },
+                  { id: "generales", label: connectedDestinations.diagnostico.generales },
+                  { id: "supuestos", label: connectedDestinations.diagnostico.supuestos },
                 ],
               },
             ]
@@ -590,7 +591,7 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
             : module === "rat"
               ? "catalogo"
               : module === "diagnostico"
-                ? "cuestionario"
+                ? "generales"
                 : module === "documentos"
                   ? "referencias"
                   : "resumen",
@@ -1078,7 +1079,14 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
               const organizationReadOnly = !["owner", "admin"].includes(organization.role);
               return (
                 <div key={key} hidden={!here} data-work-pane={key}>
-                  {v.module === "diagnostico" && <AutoevaluacionProximamente />}
+                  {v.module === "diagnostico" && (
+                    <CompletaConnected
+                      organizationId={v.organizationId}
+                      section={v.section}
+                      readOnly={readOnly}
+                      onSection={(section) => go({ ...v, section })}
+                    />
+                  )}
                   {v.module === "rat" && (
                     <>
                       {scopeReturn &&
