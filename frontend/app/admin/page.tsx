@@ -17,11 +17,6 @@ const SECCIONES = [
     titulo: "Validación de licitud",
     texto: "Consulta interna de revisiones de licitud.",
   },
-  {
-    href: "/admin/cuestionario-config",
-    titulo: "Configuración del cuestionario",
-    texto: "Pesos y riesgos del cuestionario anterior (se retira más adelante).",
-  },
 ];
 
 export default function AdminHomePage() {

@@ -9,7 +9,7 @@ import { SIZE_TABLE, classifySize, parseUf, sizeLabel } from "@/lib/organizacion
 
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-// Asume una sola organización por usuario, igual que AutodiagnosticoWorkspace
+// Asume una sola organización por usuario, igual que el resto del espacio de trabajo
 // (no existe todavía un selector/contexto global de organización activa).
 export function OrganizacionForm({
   organizacion,

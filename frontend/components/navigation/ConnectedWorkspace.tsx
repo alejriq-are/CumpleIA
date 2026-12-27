@@ -8,7 +8,7 @@ import { SignOutButton } from "@/components/auth/SignOutButton";
 import { api, type OrganizationMembershipOut } from "@/lib/api/client";
 import { licitudApi } from "@/lib/api/licitud";
 import type { Applicability } from "@/lib/api/navigation";
-import { AutodiagnosticoWorkspace } from "@/components/autodiagnostico/AutodiagnosticoWorkspace";
+import { AutoevaluacionProximamente } from "@/components/autoevaluacion/AutoevaluacionProximamente";
 import { RatWorkspace } from "@/components/rat/RatWorkspace";
 import { TreatmentGeneralForm } from "@/components/rat/TreatmentGeneralForm";
 import { LicitudWorkspace, sessionToken } from "@/components/licitud/LicitudWorkspace";
@@ -77,39 +77,6 @@ type Group = {
 function contextKey(v: WorkContext) {
   return `${v.organizationId}:${v.treatmentId}:${v.assessmentId}`;
 }
-function ConnectedDiagnostic({
-  organization,
-  location,
-  go,
-  onSections,
-  onPending,
-}: {
-  organization: OrganizationMembershipOut;
-  location: WorkLocation;
-  go: (v: WorkLocation) => void;
-  onSections: (org: string, items: Item[]) => void;
-  onPending: (key: string, dirty: boolean) => void;
-}) {
-  const sections = useCallback(
-    (items: Item[]) => onSections(organization.id, items),
-    [organization.id, onSections]
-  );
-  const pending = useCallback(
-    (v: boolean) => onPending(`diagnostico:${organization.id}`, v),
-    [organization.id, onPending]
-  );
-  return (
-    <AutodiagnosticoWorkspace
-      organizaciones={[organization]}
-      onPending={pending}
-      navigation={{
-        section: location.section,
-        go: (id) => go({ ...location, section: id }),
-        onSections: sections,
-      }}
-    />
-  );
-}
 function memoryKey(v: WorkLocation) {
   return `${v.organizationId}:${v.module}:${v.module === "licitud" ? v.assessmentId : v.module === "rat" ? v.treatmentId : ""}`;
 }
@@ -173,7 +140,6 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
   const [progress, setProgress] = useState<Record<string, StageProgress | null>>({});
   const [availability, setAvailability] = useState<Record<string, AvailabilityReadState>>({});
   const [scope, setScope] = useState<Record<string, Applicability>>({});
-  const [diagnosticSections, setDiagnosticSections] = useState<Record<string, Item[]>>({});
   const [names, setNames] = useState<Record<string, string>>({});
   const [evaluations, setEvaluations] = useState<Record<string, SelectedEvaluation>>({});
   const [scopeReturn, setScopeReturn] = useState<WorkLocation | null>(null);
@@ -211,11 +177,6 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
         : { ...prev, [key]: value }
     );
   }, []);
-  const updateDiagnostic = useCallback(
-    (orgId: string, items: Item[]) =>
-      setDiagnosticSections((prev) => ({ ...prev, [orgId]: items })),
-    []
-  );
   const go = useCallback(
     (next: WorkLocation, replace = false) => {
       if (!organizations.some((v) => v.id === next.organizationId)) return;
@@ -392,34 +353,20 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
     if (!dirty) continue;
     const entry = Object.values(panes).find(
       (v) =>
-        (v.module === "diagnostico" && id === `diagnostico:${v.organizationId}`) ||
         (v.module === "organizacion" && id === `org:${v.organizationId}`) ||
         (v.module === "rat" && v.section === "nuevo" && id === `rat-new:${v.organizationId}`) ||
         (v.module === "licitud" && id === `create:${paneKey(v)}`)
     );
     if (!entry || id.startsWith("rat:")) continue;
-    const label = id.startsWith("diagnostico:")
-      ? "Cuestionario de autoevaluación"
-      : id.startsWith("org:")
-        ? "Datos de la organización"
-        : id.startsWith("rat-new:")
-          ? "Nueva actividad de tratamiento"
-          : "Creación de evaluación";
+    const label = id.startsWith("org:")
+      ? "Datos de la organización"
+      : id.startsWith("rat-new:")
+        ? "Nueva actividad de tratamiento"
+        : "Creación de evaluación";
     legacyUnits.push({
       id,
       label,
-      location:
-        entry.module === "diagnostico"
-          ? {
-              ...entry,
-              section: (diagnosticSections[entry.organizationId] ?? []).some(
-                (item) => item.id === entry.section
-              )
-                ? entry.section
-                : (diagnosticSections[entry.organizationId]?.[0]?.id ?? "cuestionario"),
-              step: 0,
-            }
-          : entry,
+      location: entry,
       origin: "form",
       state: { pending: true, status: "edited" },
     });
@@ -495,7 +442,6 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
   const readState = availability[contextKey(location)];
   const eipdReason = availabilityReason(selected, readState, "eipd");
   const infanciaReason = availabilityReason(selected, readState, "infancia");
-  const diagnosticItems = diagnosticSections[location.organizationId] ?? [];
   const groups: Group[] =
     location.module === "documentos" || location.module === "evidencia"
       ? [
@@ -528,14 +474,10 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
         : location.module === "diagnostico"
           ? [
               {
-                label: "Cuestionario",
-                items: diagnosticItems.length
-                  ? diagnosticItems
-                  : [{ id: "cuestionario", label: connectedDestinations.diagnostico.cuestionario }],
-              },
-              {
-                label: "Resultados e informe",
-                items: [{ id: "resultados", label: connectedDestinations.diagnostico.resultados }],
+                label: "Autoevaluación",
+                items: [
+                  { id: "cuestionario", label: connectedDestinations.diagnostico.cuestionario },
+                ],
               },
             ]
           : location.module === "organizacion"
@@ -738,7 +680,7 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
   }
   const activeKey = paneKey(location);
   function locationLabel(v: WorkLocation) {
-    return connectedDestinationLabel(v, diagnosticSections[v.organizationId]);
+    return connectedDestinationLabel(v);
   }
   const displayTitle = locationLabel(location);
   const moduleTitle =
@@ -1042,12 +984,6 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                 ))}
             </div>
           )}
-          {location.module === "diagnostico" && (
-            <p className="px-4 py-2 text-sm">
-              La Autoevaluación se guarda por organización; no pertenece a una evaluación de
-              licitud.
-            </p>
-          )}
           <main
             ref={content}
             tabIndex={-1}
@@ -1142,15 +1078,7 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
               const organizationReadOnly = !["owner", "admin"].includes(organization.role);
               return (
                 <div key={key} hidden={!here} data-work-pane={key}>
-                  {v.module === "diagnostico" && (
-                    <ConnectedDiagnostic
-                      organization={organization}
-                      location={v}
-                      go={go}
-                      onSections={updateDiagnostic}
-                      onPending={updatePending}
-                    />
-                  )}
+                  {v.module === "diagnostico" && <AutoevaluacionProximamente />}
                   {v.module === "rat" && (
                     <>
                       {scopeReturn &&
