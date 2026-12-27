@@ -10,8 +10,6 @@ from sqlalchemy import (
     CheckConstraint,
     ForeignKey,
     Integer,
-    Numeric,
-    SmallInteger,
     Text,
     UniqueConstraint,
 )
@@ -42,19 +40,6 @@ class SubscriptionStatus(str, enum.Enum):
     grace = "grace"
     suspended = "suspended"
     cancelled = "cancelled"
-
-
-class RiskLevel(str, enum.Enum):
-    alto = "alto"
-    medio = "medio"
-    bajo = "bajo"
-
-
-class FindingStatus(str, enum.Enum):
-    abierto = "abierto"
-    en_proceso = "en_proceso"
-    cerrado = "cerrado"
-    no_aplica = "no_aplica"
 
 
 class ThirdPartyRole(str, enum.Enum):
@@ -322,300 +307,13 @@ class Subscription(Base):
 # ── Módulo 1 — Cuestionario: contenido fijo (fuente CCS, global, sin RLS) ────
 
 
-class Obligacion(Base):
-    __tablename__ = "obligaciones"
-
-    id: Mapped[str] = mapped_column(Text, primary_key=True)
-    numero_guia: Mapped[str] = mapped_column(Text, nullable=False)
-    nombre: Mapped[str] = mapped_column(Text, nullable=False)
-    creado_en: Mapped[datetime] = mapped_column(
-        sa.TIMESTAMP(timezone=True), nullable=False, server_default=func.now()
-    )
-
-
-class Seccion(Base):
-    __tablename__ = "secciones"
-
-    id: Mapped[str] = mapped_column(Text, primary_key=True)
-    numero_romano: Mapped[str] = mapped_column(Text, nullable=False)
-    nombre: Mapped[str] = mapped_column(Text, nullable=False)
-    obligacion_id: Mapped[str] = mapped_column(
-        Text, ForeignKey("obligaciones.id"), nullable=False
-    )
-    orden: Mapped[int] = mapped_column(SmallInteger, nullable=False)
-    creado_en: Mapped[datetime] = mapped_column(
-        sa.TIMESTAMP(timezone=True), nullable=False, server_default=func.now()
-    )
-
-
-class Pregunta(Base):
-    __tablename__ = "preguntas"
-
-    id: Mapped[str] = mapped_column(Text, primary_key=True)
-    seccion_id: Mapped[str] = mapped_column(
-        Text, ForeignKey("secciones.id"), nullable=False
-    )
-    texto: Mapped[str] = mapped_column(Text, nullable=False)
-    orden: Mapped[int] = mapped_column(SmallInteger, nullable=False)
-    creado_en: Mapped[datetime] = mapped_column(
-        sa.TIMESTAMP(timezone=True), nullable=False, server_default=func.now()
-    )
-
-
-# ── Módulo 1 — Cuestionario: parámetros de negocio versionados ───────────────
-# Append-only: nunca se actualiza una versión existente, solo se crea una
-# nueva y se activa. Editable solo por profiles.is_superadmin (ver RLS).
-
-
-class ConfigVersion(Base):
-    __tablename__ = "config_versiones"
-    __table_args__ = (
-        sa.Index(
-            "ux_config_versiones_activa",
-            "activa",
-            unique=True,
-            postgresql_where=sa.text("activa"),
-        ),
-    )
-
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid()
-    )
-    numero_version: Mapped[int] = mapped_column(Integer, nullable=False, unique=True)
-    activa: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default="false"
-    )
-    nota: Mapped[str | None] = mapped_column(Text, nullable=True)
-    creado_por: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("profiles.id"), nullable=False
-    )
-    creado_en: Mapped[datetime] = mapped_column(
-        sa.TIMESTAMP(timezone=True), nullable=False, server_default=func.now()
-    )
-
-
-class ConfigSeccionPeso(Base):
-    __tablename__ = "config_seccion_pesos"
-    __table_args__ = (UniqueConstraint("version_id", "seccion_id"),)
-
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid()
-    )
-    version_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("config_versiones.id"), nullable=False
-    )
-    seccion_id: Mapped[str] = mapped_column(
-        Text, ForeignKey("secciones.id"), nullable=False
-    )
-    peso_pct: Mapped[float] = mapped_column(
-        Numeric(5, 2),
-        CheckConstraint(
-            "peso_pct >= 0 AND peso_pct <= 100",
-            name="peso_pct_rango",
-        ),
-        nullable=False,
-    )
-
-
-class ConfigPreguntaRiesgo(Base):
-    __tablename__ = "config_pregunta_riesgo"
-    __table_args__ = (UniqueConstraint("version_id", "pregunta_id"),)
-
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid()
-    )
-    version_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("config_versiones.id"), nullable=False
-    )
-    pregunta_id: Mapped[str] = mapped_column(
-        Text, ForeignKey("preguntas.id"), nullable=False
-    )
-    riesgo: Mapped[RiskLevel] = mapped_column(
-        sa.Enum(RiskLevel, name="risk_level", create_type=False), nullable=False
-    )
-
-
-# ── Módulo 1 — Diagnóstico ────────────────────────────────────────────────────
-
-
-class Diagnostic(Base):
-    __tablename__ = "diagnostics"
-
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid()
-    )
-    # UNIQUE (Tarea 3): "diagnóstico vigente" es get-or-create, no historial —
-    # a lo sumo un Diagnostic por organización. Ver
-    # app/services/diagnostico.py::obtener_o_crear_diagnostico_vigente
-    # (patrón insert-then-select, igual que el aprovisionamiento JIT de
-    # Profile en app/core/deps.py, para que sea seguro ante dos guardados
-    # concurrentes).
-    organization_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("organizations.id", ondelete="CASCADE"),
-        nullable=False,
-        unique=True,
-    )
-    # FK a la versión de config (pesos/riesgo) vigente cuando se generó, para
-    # que el informe sea reproducible aunque el admin ajuste valores después.
-    config_version_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("config_versiones.id"), nullable=False
-    )
-    global_score: Mapped[float | None] = mapped_column(Numeric(5, 2), nullable=True)
-    section_scores: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
-    status: Mapped[str] = mapped_column(
-        Text, nullable=False, server_default="en_progreso"
-    )
-    # Tarea 4 (capa de IA): informe narrativo generado y saneado por
-    # app/services/diagnostico_ia.py — None hasta la primera generación.
-    # Se sobrescribe en cada regeneración (sin versionado en esta tarea).
-    informe_ia: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
-    informe_generado_en: Mapped[datetime | None] = mapped_column(
-        sa.TIMESTAMP(timezone=True), nullable=True
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        sa.TIMESTAMP(timezone=True), nullable=False, server_default=func.now()
-    )
-    # onupdate: Diagnostic siempre se toca vía atributos ORM (nunca un upsert
-    # crudo como diagnostic_answers), así que basta con esto para que se
-    # refresque cada vez que guardar_respuestas fija updated_by.
-    updated_at: Mapped[datetime] = mapped_column(
-        sa.TIMESTAMP(timezone=True),
-        nullable=False,
-        server_default=func.now(),
-        onupdate=func.now(),
-    )
-    created_by: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("profiles.id"), nullable=True
-    )
-    updated_by: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("profiles.id"), nullable=True
-    )
-
-    __table_args__ = (
-        sa.Index("ix_diagnostics_organization_id", "organization_id"),
-        CheckConstraint(
-            "status IN ('en_progreso', 'completado')",
-            name="status_valido",
-        ),
-    )
-
-
-class DiagnosticAnswer(Base):
-    __tablename__ = "diagnostic_answers"
-    __table_args__ = (
-        sa.Index("ix_diagnostic_answers_organization_id", "organization_id"),
-        UniqueConstraint(
-            "diagnostic_id",
-            "pregunta_id",
-            name="uq_diagnostic_answers_diagnostic_id_pregunta_id",
-        ),
-        CheckConstraint(
-            "answer IN ('Sí', 'Parcial', 'No', 'N/A')",
-            name="answer_valido",
-        ),
-    )
-
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid()
-    )
-    organization_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("organizations.id", ondelete="CASCADE"),
-        nullable=False,
-    )
-    diagnostic_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("diagnostics.id", ondelete="CASCADE"),
-        nullable=False,
-    )
-    pregunta_id: Mapped[str] = mapped_column(
-        Text, ForeignKey("preguntas.id"), nullable=False
-    )
-    answer: Mapped[str | None] = mapped_column(Text, nullable=True)
-    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(
-        sa.TIMESTAMP(timezone=True), nullable=False, server_default=func.now()
-    )
-    # Trazabilidad de quién respondió (mejoras al informe, ver migración
-    # 0008): actualizado explícitamente por
-    # app/services/diagnostico.py::guardar_respuestas, no por `onupdate` —
-    # el upsert (`ON CONFLICT DO UPDATE`) no pasa por el flush de la ORM.
-    updated_at: Mapped[datetime] = mapped_column(
-        sa.TIMESTAMP(timezone=True), nullable=False, server_default=func.now()
-    )
-    created_by: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("profiles.id"), nullable=True
-    )
-    updated_by: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("profiles.id"), nullable=True
-    )
-
-
-class Finding(Base):
-    __tablename__ = "findings"
-    __table_args__ = (
-        sa.Index("ix_findings_organization_id", "organization_id"),
-        UniqueConstraint(
-            "diagnostic_id",
-            "pregunta_id",
-            name="uq_findings_diagnostic_id_pregunta_id",
-        ),
-    )
-
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid()
-    )
-    organization_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("organizations.id", ondelete="CASCADE"),
-        nullable=False,
-    )
-    diagnostic_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("diagnostics.id", ondelete="SET NULL"),
-        nullable=True,
-    )
-    # Pregunta que originó la brecha (Fase 1, Módulo 1, Tarea 3): permite que
-    # app/services/diagnostico.py sincronice (abra/cierre) el Finding de cada
-    # recálculo por identidad, no por comparar el texto libre de description.
-    # Nula para hallazgos que no vengan del motor de puntaje (p. ej. RAT,
-    # módulos futuros).
-    pregunta_id: Mapped[str | None] = mapped_column(
-        Text, ForeignKey("preguntas.id"), nullable=True
-    )
-    description: Mapped[str] = mapped_column(Text, nullable=False)
-    risk: Mapped[RiskLevel] = mapped_column(
-        sa.Enum(RiskLevel, name="risk_level", create_type=False), nullable=False
-    )
-    corrective_action: Mapped[str | None] = mapped_column(Text, nullable=True)
-    responsible: Mapped[str | None] = mapped_column(Text, nullable=True)
-    status: Mapped[FindingStatus] = mapped_column(
-        sa.Enum(FindingStatus, name="finding_status", create_type=False),
-        nullable=False,
-        server_default="abierto",
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        sa.TIMESTAMP(timezone=True), nullable=False, server_default=func.now()
-    )
-    # onupdate: recalcular_diagnostico muta description/risk/status vía
-    # atributos ORM (nunca un upsert crudo), así que se refresca solo.
-    updated_at: Mapped[datetime] = mapped_column(
-        sa.TIMESTAMP(timezone=True),
-        nullable=False,
-        server_default=func.now(),
-        onupdate=func.now(),
-    )
-
-
 class ReferenceDocument(Base):
     """Documento de referencia (ADR 0002, capa 3): la organización enlaza su
     propia política de gobernanza para justificar cómo resuelve una brecha,
     en vez de que CumpleIA fije plazos de cumplimiento propios sin respaldo
     normativo. Hoy solo se usa `tipo='politica_interna_gobernanza'` (tabla
     tenant-scoped); `instructivo_agencia` es de dominio, pero poblarlo como
-    catálogo global (sin organization_id, análogo a `Obligacion`/`Seccion`/
-    `Pregunta`) es trabajo futuro, no de esta tabla — ver ADR 0002.
+    catálogo global (sin organization_id) es trabajo futuro, no de esta tabla — ver ADR 0002.
     """
 
     __tablename__ = "reference_documents"
@@ -639,16 +337,6 @@ class ReferenceDocument(Base):
     titulo: Mapped[str] = mapped_column(Text, nullable=False)
     fecha: Mapped[date | None] = mapped_column(sa.Date, nullable=True)
     url: Mapped[str] = mapped_column(Text, nullable=False)
-    finding_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("findings.id", ondelete="SET NULL"),
-        nullable=True,
-    )
-    diagnostic_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("diagnostics.id", ondelete="SET NULL"),
-        nullable=True,
-    )
     created_at: Mapped[datetime] = mapped_column(
         sa.TIMESTAMP(timezone=True), nullable=False, server_default=func.now()
     )
