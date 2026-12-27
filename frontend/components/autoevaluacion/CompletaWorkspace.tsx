@@ -35,6 +35,14 @@ const SCOPES: { value: ScopeStatus; label: string }[] = [
   { value: "pendiente", label: "Pendiente de determinar" },
 ];
 
+const STAGES = [
+  { id: "generales", label: COMPLETA.etapa1 },
+  { id: "supuestos", label: COMPLETA.etapa2 },
+  { id: "condicionadas", label: COMPLETA.etapa3 },
+  { id: "complementarias", label: COMPLETA.etapa4 },
+  { id: "resultados", label: COMPLETA.resultados },
+] as const;
+
 const inputClass =
   "mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100";
 
@@ -58,6 +66,7 @@ function draftsFrom(evaluation: CompleteEvaluation): Record<string, ScopeDraft> 
 function QuestionCard({
   question,
   catalog,
+  context,
   answer,
   note,
   busy,
@@ -74,6 +83,7 @@ function QuestionCard({
 }: {
   question: CompleteQuestion;
   catalog: CompleteCatalog;
+  context?: string;
   answer: AnswerValue | undefined;
   note: string;
   busy: boolean;
@@ -94,7 +104,10 @@ function QuestionCard({
       data-testid={`pregunta-${question.id}`}
     >
       <legend className="px-1 text-sm font-medium text-gray-900">{question.text}</legend>
-      <p className="text-xs text-gray-500">{question.article}</p>
+      <p className="text-xs text-gray-500">
+        {question.article}
+        {context ? ` · ${context}` : ""}
+      </p>
       {question.help && (
         <details className="rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700">
           <summary className="cursor-pointer font-medium text-blue-800">¿Qué significa?</summary>
@@ -325,20 +338,106 @@ export function CompletaWorkspace({
 
   const progress = evaluation.progress;
   const answers = new Map(evaluation.answers.map((a) => [a.question_id, a]));
-  const stage2 = section === "supuestos";
+  const stage = STAGES.some((st) => st.id === section) ? section : "generales";
+  const stage2 = stage === "supuestos";
   const questionsByFlag = new Map<string, number>();
   for (const s of catalog.sections)
     for (const q of s.questions)
       questionsByFlag.set(q.applies_if, (questionsByFlag.get(q.applies_if) ?? 0) + 1);
   const defined = progress.scope_total_flags - progress.scope_pending_flags;
+  const flagStatus = new Map(evaluation.scope.map((sc) => [sc.flag_code, sc.status]));
+  const flagLabel = new Map(catalog.flags.map((f) => [f.code, f.label]));
+  const isComplementary = (q: CompleteQuestion) =>
+    q.nature === "buena_practica" || q.nature === "compromiso_voluntario";
+  const isApplicableConditional = (q: CompleteQuestion) =>
+    q.nature === "obligacion_condicionada" && flagStatus.get(q.applies_if) === "aplicable";
+
+  const cat: CompleteCatalog = catalog;
+  function renderQuestions(
+    accept: (q: CompleteQuestion) => boolean,
+    context?: (q: CompleteQuestion) => string | undefined
+  ) {
+    return cat.sections.map((sec) => {
+      const questions = sec.questions.filter(accept);
+      if (questions.length === 0) return null;
+      return (
+        <section key={sec.id} aria-labelledby={`sec-${sec.id}`} className="space-y-3">
+          <div>
+            <h2 id={`sec-${sec.id}`} className="text-lg font-semibold text-gray-900">
+              {sec.title}
+            </h2>
+            <p className="text-xs text-gray-500">Artículos: {sec.articles}</p>
+          </div>
+          {questions.map((question) => {
+            const answer = answers.get(question.id);
+            return (
+              <QuestionCard
+                key={question.id}
+                question={question}
+                catalog={cat}
+                context={context?.(question)}
+                answer={answer?.answer}
+                note={notes[question.id] ?? ""}
+                busy={!!busy[question.id]}
+                saved={!!saved[question.id]}
+                error={errors[question.id] ?? ""}
+                readOnly={readOnly}
+                pending={pendingAnswers[question.id]?.value ?? null}
+                reason={pendingAnswers[question.id]?.reason ?? ""}
+                onAnswer={(value) => {
+                  if (answer && value !== answer.answer) {
+                    setPendingAnswers((p) => ({
+                      ...p,
+                      [question.id]: { value, reason: p[question.id]?.reason ?? "" },
+                    }));
+                    return;
+                  }
+                  setPendingAnswers((p) => {
+                    const { [question.id]: _drop, ...rest } = p;
+                    return rest;
+                  });
+                  if (!answer) void saveAnswer(question.id, value, notes[question.id] ?? "");
+                }}
+                onReason={(value) =>
+                  setPendingAnswers((p) => ({
+                    ...p,
+                    [question.id]: { value: p[question.id].value, reason: value },
+                  }))
+                }
+                onConfirmChange={() => {
+                  const change = pendingAnswers[question.id];
+                  if (!change) return;
+                  void saveAnswer(
+                    question.id,
+                    change.value,
+                    notes[question.id] ?? "",
+                    change.reason.trim()
+                  ).then(() =>
+                    setPendingAnswers((p) => {
+                      const { [question.id]: _drop, ...rest } = p;
+                      return rest;
+                    })
+                  );
+                }}
+                onNoteChange={(value) => setNotes((n) => ({ ...n, [question.id]: value }))}
+                onNoteBlur={() => {
+                  const text = (notes[question.id] ?? "").trim();
+                  if (answer && text !== (answer.note ?? "")) {
+                    void saveAnswer(question.id, answer.answer, text);
+                  }
+                }}
+              />
+            );
+          })}
+        </section>
+      );
+    });
+  }
 
   const tabs = (
     <nav aria-label="Etapas de la autoevaluación" className="flex flex-wrap gap-2">
-      {[
-        { id: "generales", label: COMPLETA.etapa1 },
-        { id: "supuestos", label: COMPLETA.etapa2 },
-      ].map((tab) => {
-        const active = tab.id === (stage2 ? "supuestos" : "generales");
+      {STAGES.map((tab) => {
+        const active = tab.id === stage;
         return (
           <button
             key={tab.id}
@@ -401,7 +500,7 @@ export function CompletaWorkspace({
         </p>
       )}
 
-      {!stage2 && (
+      {stage === "generales" && (
         <>
           <div className="rounded-lg border border-gray-200 bg-white p-4" aria-live="polite">
             <p className="text-sm text-gray-700">
@@ -416,80 +515,7 @@ export function CompletaWorkspace({
             <p className="mt-1 text-xs text-gray-500">{AVISO_INDICE}</p>
           </div>
 
-          {catalog.sections.map((sec) => {
-            const questions = sec.questions.filter((q) => q.nature === "obligacion_legal");
-            if (questions.length === 0) return null;
-            return (
-              <section key={sec.id} aria-labelledby={`sec-${sec.id}`} className="space-y-3">
-                <div>
-                  <h2 id={`sec-${sec.id}`} className="text-lg font-semibold text-gray-900">
-                    {sec.title}
-                  </h2>
-                  <p className="text-xs text-gray-500">Artículos: {sec.articles}</p>
-                </div>
-                {questions.map((question) => {
-                  const answer = answers.get(question.id);
-                  return (
-                    <QuestionCard
-                      key={question.id}
-                      question={question}
-                      catalog={catalog}
-                      answer={answer?.answer}
-                      note={notes[question.id] ?? ""}
-                      busy={!!busy[question.id]}
-                      saved={!!saved[question.id]}
-                      error={errors[question.id] ?? ""}
-                      readOnly={readOnly}
-                      pending={pendingAnswers[question.id]?.value ?? null}
-                      reason={pendingAnswers[question.id]?.reason ?? ""}
-                      onAnswer={(value) => {
-                        if (answer && value !== answer.answer) {
-                          setPendingAnswers((p) => ({
-                            ...p,
-                            [question.id]: { value, reason: p[question.id]?.reason ?? "" },
-                          }));
-                          return;
-                        }
-                        setPendingAnswers((p) => {
-                          const { [question.id]: _drop, ...rest } = p;
-                          return rest;
-                        });
-                        if (!answer) void saveAnswer(question.id, value, notes[question.id] ?? "");
-                      }}
-                      onReason={(value) =>
-                        setPendingAnswers((p) => ({
-                          ...p,
-                          [question.id]: { value: p[question.id].value, reason: value },
-                        }))
-                      }
-                      onConfirmChange={() => {
-                        const change = pendingAnswers[question.id];
-                        if (!change) return;
-                        void saveAnswer(
-                          question.id,
-                          change.value,
-                          notes[question.id] ?? "",
-                          change.reason.trim()
-                        ).then(() =>
-                          setPendingAnswers((p) => {
-                            const { [question.id]: _drop, ...rest } = p;
-                            return rest;
-                          })
-                        );
-                      }}
-                      onNoteChange={(value) => setNotes((n) => ({ ...n, [question.id]: value }))}
-                      onNoteBlur={() => {
-                        const text = (notes[question.id] ?? "").trim();
-                        if (answer && text !== (answer.note ?? "")) {
-                          void saveAnswer(question.id, answer.answer, text);
-                        }
-                      }}
-                    />
-                  );
-                })}
-              </section>
-            );
-          })}
+          {renderQuestions((q) => q.nature === "obligacion_legal")}
 
           <div>
             <button
@@ -521,7 +547,7 @@ export function CompletaWorkspace({
               {progress.conditional.not_applicable_questions} no aplicables.
             </p>
             <p className="text-xs text-gray-500">{COMPLETA.supuestosAyuda}</p>
-            <p className="text-xs text-gray-500">{COMPLETA.etapa3Pronto}</p>
+            <p className="text-xs text-gray-500">{COMPLETA.etapa3Aviso}</p>
           </div>
           <ul className="space-y-3">
             {catalog.flags.map((flag) => {
@@ -635,8 +661,181 @@ export function CompletaWorkspace({
               );
             })}
           </ul>
+          <div>
+            <button
+              type="button"
+              onClick={() => onSection("condicionadas")}
+              className="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700"
+            >
+              Continuar a la Etapa 3: obligaciones condicionadas
+            </button>
+          </div>
         </>
       )}
+
+      {stage === "condicionadas" && (
+        <>
+          <div
+            className="space-y-2 rounded-lg border border-gray-200 bg-white p-4"
+            aria-live="polite"
+          >
+            <p className="text-sm text-gray-700">
+              <strong>
+                {progress.conditional.answered} de {progress.conditional.total}
+              </strong>{" "}
+              preguntas condicionadas aplicables respondidas
+            </p>
+            <p className="text-lg font-semibold text-gray-900">
+              Avance: {avancePorcentaje(progress.conditional.answered, progress.conditional.total)}
+            </p>
+            <p className="text-sm text-gray-700">
+              {progress.conditional.pending_questions} pendientes de determinar (no se cuentan como
+              cumplidas ni como no aplicables) y {progress.conditional.not_applicable_questions} no
+              aplicables.
+            </p>
+            {progress.conditional.pending_questions > 0 && (
+              <button
+                type="button"
+                onClick={() => onSection("supuestos")}
+                className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-700"
+              >
+                Definir supuestos pendientes en la Etapa 2
+              </button>
+            )}
+            <p className="text-xs text-gray-500">{AVISO_INDICE}</p>
+          </div>
+          {progress.conditional.total === 0 ? (
+            <p className="rounded-lg border border-dashed border-gray-300 bg-white p-4 text-sm text-gray-600">
+              {COMPLETA.sinCondicionadas}
+            </p>
+          ) : (
+            renderQuestions(isApplicableConditional, (q) => flagLabel.get(q.applies_if))
+          )}
+          <div>
+            <button
+              type="button"
+              onClick={() => onSection("complementarias")}
+              className="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700"
+            >
+              Continuar a la Etapa 4: complementarias
+            </button>
+          </div>
+        </>
+      )}
+
+      {stage === "complementarias" && (
+        <>
+          <div
+            className="space-y-2 rounded-lg border border-gray-200 bg-white p-4"
+            aria-live="polite"
+          >
+            <p className="text-sm text-gray-700">
+              <strong>
+                {progress.complementary.answered} de {progress.complementary.total}
+              </strong>{" "}
+              preguntas complementarias respondidas
+            </p>
+            <p className="text-lg font-semibold text-gray-900">
+              Avance:{" "}
+              {avancePorcentaje(progress.complementary.answered, progress.complementary.total)}
+            </p>
+            <p className="text-xs text-gray-500">{COMPLETA.complementariasAyuda}</p>
+          </div>
+          {renderQuestions(isComplementary)}
+          <div>
+            <button
+              type="button"
+              onClick={() => onSection("resultados")}
+              className="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700"
+            >
+              Ver resultados de avance
+            </button>
+          </div>
+        </>
+      )}
+
+      {stage === "resultados" && <ResultadosAvance progress={progress} onSection={onSection} />}
+    </div>
+  );
+}
+
+function ResultadosAvance({
+  progress,
+  onSection,
+}: {
+  progress: CompleteEvaluation["progress"];
+  onSection: (section: string) => void;
+}) {
+  const rows = [
+    {
+      id: "generales",
+      label: COMPLETA.etapa1,
+      answered: progress.general.answered,
+      total: progress.general.total,
+      detail: `Sí ${progress.general.yes} · Parcial ${progress.general.partial} · No ${progress.general.no} · No aplica ${progress.general.na}`,
+    },
+    {
+      id: "condicionadas",
+      label: COMPLETA.etapa3,
+      answered: progress.conditional.answered,
+      total: progress.conditional.total,
+      detail: `Sí ${progress.conditional.yes} · Parcial ${progress.conditional.partial} · No ${progress.conditional.no} · No aplica ${progress.conditional.na}`,
+    },
+    {
+      id: "complementarias",
+      label: COMPLETA.etapa4,
+      answered: progress.complementary.answered,
+      total: progress.complementary.total,
+      detail: COMPLETA.complementariasResumen,
+    },
+  ];
+  const answered = rows.reduce((sum, r) => sum + r.answered, 0);
+  const total = rows.reduce((sum, r) => sum + r.total, 0);
+  return (
+    <div className="space-y-4" data-testid="resultados-avance">
+      <div className="rounded-lg border border-gray-200 bg-white p-4" aria-live="polite">
+        <p className="text-sm text-gray-700">
+          <strong>
+            {answered} de {total}
+          </strong>{" "}
+          preguntas que hoy aplican, respondidas
+        </p>
+        <p className="mt-1 text-lg font-semibold text-gray-900">
+          Avance total: {avancePorcentaje(answered, total)}
+        </p>
+        {progress.scope_pending_flags > 0 && (
+          <p className="mt-1 text-sm text-amber-800">
+            Quedan {progress.scope_pending_flags} supuestos pendientes de definir y{" "}
+            {progress.conditional.pending_questions} preguntas condicionadas sin determinar: el
+            avance puede cambiar cuando los definas.
+          </p>
+        )}
+        <p className="mt-1 text-xs text-gray-500">{COMPLETA.resultadosAviso}</p>
+        <p className="mt-1 text-xs text-gray-500">{AVISO_INDICE}</p>
+      </div>
+      <ul className="space-y-3">
+        {rows.map((row) => (
+          <li
+            key={row.id}
+            className="space-y-1 rounded-lg border border-gray-200 bg-white p-3"
+            data-testid={`resultado-${row.id}`}
+          >
+            <p className="text-sm font-medium text-gray-900">{row.label}</p>
+            <p className="text-sm text-gray-700">
+              {row.answered} de {row.total} respondidas ·{" "}
+              {avancePorcentaje(row.answered, row.total)}
+            </p>
+            <p className="text-xs text-gray-500">{row.detail}</p>
+            <button
+              type="button"
+              onClick={() => onSection(row.id)}
+              className="rounded-lg border border-gray-300 px-3 py-1 text-sm text-gray-700"
+            >
+              Ir a esta etapa
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

@@ -12,6 +12,9 @@ export const connectedDestinations = {
   diagnostico: {
     generales: "Etapa 1 · Obligaciones generales",
     supuestos: "Etapa 2 · Definición de supuestos",
+    condicionadas: "Etapa 3 · Obligaciones condicionadas",
+    complementarias: "Etapa 4 · Complementarias",
+    resultados: "Resultados de avance",
   },
   licitud: {
     catalogo: "Actividad y evaluaciones",

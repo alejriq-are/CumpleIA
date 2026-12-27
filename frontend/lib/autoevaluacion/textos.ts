@@ -34,6 +34,16 @@ export const COMPLETA = {
   sinGuardarNoAplicable: "Sin guardar: «No aplicable» exige indicar el motivo.",
   sinGuardarRespuesta: "Sin guardar: cambiar una respuesta ya guardada exige un motivo.",
   sinGuardarCambio: "Sin guardar: cambiar una decisión ya guardada exige un motivo.",
-  etapa3Pronto:
-    "Las preguntas condicionadas de los supuestos aplicables se responderán en la Etapa 3, que estará disponible próximamente.",
+  etapa3: "Etapa 3 · Obligaciones condicionadas",
+  etapa4: "Etapa 4 · Complementarias",
+  resultados: "Resultados de avance",
+  etapa3Aviso:
+    "Las preguntas condicionadas de los supuestos aplicables se responden en la Etapa 3.",
+  sinCondicionadas:
+    "Aún no hay preguntas condicionadas aplicables. Define los supuestos de la Etapa 2 y marca «Aplicable» los que se den en tu organización.",
+  complementariasAyuda:
+    "Son buenas prácticas y compromisos voluntarios. Se muestran siempre y no se consideran brechas de cumplimiento.",
+  complementariasResumen: "Voluntarias: no se consideran brechas.",
+  resultadosAviso:
+    "El avance cuenta las preguntas respondidas sobre las que hoy aplican según tus supuestos. No mide cumplimiento.",
 } as const;

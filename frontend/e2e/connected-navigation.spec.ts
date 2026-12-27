@@ -6944,6 +6944,16 @@ test("Autoevaluación para la organización carga la evaluación completa y camb
   await expect(page.getByTestId("connected-destination")).toHaveText(
     "Autoevaluación › Etapa 2 · Definición de supuestos"
   );
+  await section(page, "Etapa 3 · Obligaciones condicionadas");
+  await expect(page.getByTestId("connected-destination")).toHaveText(
+    "Autoevaluación › Etapa 3 · Obligaciones condicionadas"
+  );
+  await section(page, "Etapa 4 · Complementarias");
+  await expect(page.getByTestId("connected-destination")).toHaveText(
+    "Autoevaluación › Etapa 4 · Complementarias"
+  );
+  await section(page, "Resultados de avance");
+  await expect(main(page).getByTestId("resultados-avance")).toBeVisible();
   expect(calls.filter((v) => v.path.startsWith("/diagnostico"))).toEqual([]);
   expect(calls.filter((v) => v.method !== "GET")).toEqual([]);
   expect(errors).toEqual([]);

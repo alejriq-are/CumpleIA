@@ -478,6 +478,15 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                 items: [
                   { id: "generales", label: connectedDestinations.diagnostico.generales },
                   { id: "supuestos", label: connectedDestinations.diagnostico.supuestos },
+                  {
+                    id: "condicionadas",
+                    label: connectedDestinations.diagnostico.condicionadas,
+                  },
+                  {
+                    id: "complementarias",
+                    label: connectedDestinations.diagnostico.complementarias,
+                  },
+                  { id: "resultados", label: connectedDestinations.diagnostico.resultados },
                 ],
               },
             ]
