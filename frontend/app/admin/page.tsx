@@ -3,8 +3,9 @@ import Link from "next/link";
 const SECCIONES = [
   {
     href: "/admin/personas",
-    titulo: "Personas registradas",
-    texto: "Quién se registró, su autoevaluación y la habilitación para crear una organización.",
+    titulo: "Personas y suscriptoras",
+    texto:
+      "Registradas: quién se registró, su autoevaluación y la habilitación para crear una organización. Suscriptoras: las organizaciones y su suscripción.",
   },
   {
     href: "/admin/eipd-validation",

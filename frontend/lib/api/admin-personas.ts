@@ -27,7 +27,60 @@ export type PersonaRegistrada = {
 
 export type PersonasPage = { total: number; items: PersonaRegistrada[] };
 
-export type PersonasQuery = { q: string; limit: number; offset: number };
+export type PersonasFilters = {
+  habilitacion?: "" | "sin_habilitar" | "vigente" | "consumida" | "revocada";
+  organizacion?: "" | "con" | "sin";
+  tamano?: "" | "micro" | "pequeña" | "mediana" | "grande";
+  rubro?: string;
+  autoevaluacion?: "" | "sin_empezar" | "en_curso" | "completa";
+  contacto_comercial?: "" | "si" | "no";
+  desde?: string;
+  hasta?: string;
+  orden?: "recientes" | "mayor_indice";
+};
+
+export type PersonasQuery = PersonasFilters & { q: string; limit: number; offset: number };
+
+// Espejo de `GET /admin/organizaciones` (solo superadmin, solo lectura).
+export type OrganizacionSuscriptora = {
+  id: string;
+  name: string;
+  rut: string | null;
+  industry: string | null;
+  size: string | null;
+  created_at: string;
+  subscription_status: "active" | "grace" | "suspended" | "cancelled" | null;
+  commitment_type: "monthly" | "annual_commitment_monthly_billing" | null;
+  grace_until: string | null;
+  owner_id: string | null;
+  owner_name: string | null;
+  owner_email: string | null;
+  people_count: number;
+  payment_reference: string | null;
+};
+
+export type OrganizacionesPage = { total: number; items: OrganizacionSuscriptora[] };
+
+export type OrganizacionesQuery = {
+  q: string;
+  limit: number;
+  offset: number;
+  estado?: "" | "active" | "grace" | "suspended" | "cancelled";
+  compromiso?: "" | "monthly" | "annual_commitment_monthly_billing";
+  tamano?: "" | "micro" | "pequeña" | "mediana" | "grande";
+  desde?: string;
+  hasta?: string;
+};
+
+function buildParams(query: Record<string, string | number | undefined>) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    const text =
+      typeof value === "string" ? value.trim() : value === undefined ? "" : String(value);
+    if (text !== "") params.set(key, text);
+  }
+  return params.toString();
+}
 
 export type GrantBody = { payment_reference: string; notes?: string };
 
@@ -41,16 +94,17 @@ export type Habilitacion = {
 
 export const adminPersonasApi = {
   list: (token: string, query: PersonasQuery): Promise<PersonasPage> => {
-    const params = new URLSearchParams({
-      limit: String(query.limit),
-      offset: String(query.offset),
-    });
-    if (query.q.trim()) params.set("q", query.q.trim());
-    return apiFetch<PersonasPage>(`/admin/personas?${params.toString()}`, {
+    return apiFetch<PersonasPage>(`/admin/personas?${buildParams({ ...query })}`, {
       token,
       cache: "no-store",
     });
   },
+
+  organizations: (token: string, query: OrganizacionesQuery): Promise<OrganizacionesPage> =>
+    apiFetch<OrganizacionesPage>(`/admin/organizaciones?${buildParams({ ...query })}`, {
+      token,
+      cache: "no-store",
+    }),
 
   grant: (token: string, profileId: string, body: GrantBody): Promise<Habilitacion> =>
     apiFetch<Habilitacion>(`/admin/personas/${profileId}/habilitaciones`, {

@@ -445,10 +445,7 @@ export function EsencialWorkspace({ api }: { api: EsencialApi }) {
                           ))}
                         </ul>
                       </div>
-                      <p>
-                        <span className="font-medium">Parcial: </span>
-                        {question.help.partial}
-                      </p>
+                      <p>{question.help.partial}</p>
                       {catalog.help_disclaimer && (
                         <p className="text-xs text-gray-500">{catalog.help_disclaimer}</p>
                       )}

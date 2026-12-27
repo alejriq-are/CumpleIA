@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import type {
   GrantBody,
   PersonaRegistrada,
+  PersonasFilters,
   PersonasPage,
   PersonasQuery,
 } from "@/lib/api/admin-personas";
@@ -40,6 +41,23 @@ function percent(value: number | null) {
   return value === null ? "—" : `${value.toFixed(1).replace(".", ",")} %`;
 }
 
+// Al abrir, la lista muestra a quienes aún no tienen organización: son las que hay que atender.
+export const DEFAULT_PERSONAS_FILTERS: PersonasFilters = {
+  habilitacion: "",
+  organizacion: "sin",
+  tamano: "",
+  rubro: "",
+  autoevaluacion: "",
+  contacto_comercial: "",
+  desde: "",
+  hasta: "",
+  orden: "recientes",
+};
+
+const EMPTY_FILTERS: PersonasFilters = { ...DEFAULT_PERSONAS_FILTERS, organizacion: "" };
+
+const filterInput = "rounded border border-gray-300 px-2 py-1.5 text-sm font-normal text-gray-900";
+
 const GRANT_LABEL = {
   vigente: "Vigente",
   consumida: "Consumida",
@@ -57,6 +75,8 @@ export function PersonasRegistradas({ loadPeople, grant, revoke }: PersonasRegis
   const [query, setQuery] = useState("");
   const [offset, setOffset] = useState(0);
   const [searchTick, setSearchTick] = useState(0);
+  const [filtersDraft, setFiltersDraft] = useState<PersonasFilters>(DEFAULT_PERSONAS_FILTERS);
+  const [filters, setFilters] = useState<PersonasFilters>(DEFAULT_PERSONAS_FILTERS);
   const [page, setPage] = useState<PersonasPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -71,14 +91,14 @@ export function PersonasRegistradas({ loadPeople, grant, revoke }: PersonasRegis
     setLoading(true);
     setError(null);
     try {
-      setPage(await loadPeople({ q: query, limit: PAGE_SIZE, offset }));
+      setPage(await loadPeople({ ...filters, q: query, limit: PAGE_SIZE, offset }));
     } catch (e) {
       setPage(null);
       setError(errorMessage(e));
     } finally {
       setLoading(false);
     }
-  }, [loadPeople, query, offset]);
+  }, [loadPeople, query, filters, offset]);
 
   useEffect(() => {
     void reload();
@@ -138,6 +158,7 @@ export function PersonasRegistradas({ loadPeople, grant, revoke }: PersonasRegis
           event.preventDefault();
           setOffset(0);
           setQuery(draft);
+          setFilters(filtersDraft);
           setSearchTick((n) => n + 1);
         }}
       >
@@ -150,8 +171,128 @@ export function PersonasRegistradas({ loadPeople, grant, revoke }: PersonasRegis
             className="w-72 rounded border border-gray-300 px-3 py-2 text-sm font-normal"
           />
         </label>
+        {(
+          [
+            [
+              "habilitacion",
+              "Habilitación",
+              [
+                ["", "Todas"],
+                ["sin_habilitar", "Sin habilitar"],
+                ["vigente", "Vigente"],
+                ["consumida", "Consumida"],
+                ["revocada", "Revocada"],
+              ],
+            ],
+            [
+              "organizacion",
+              "Organización",
+              [
+                ["", "Todas"],
+                ["sin", "Sin organización"],
+                ["con", "Con organización"],
+              ],
+            ],
+            [
+              "tamano",
+              "Tamaño",
+              [
+                ["", "Todos"],
+                ["micro", "Micro"],
+                ["pequeña", "Pequeña"],
+                ["mediana", "Mediana"],
+                ["grande", "Grande"],
+              ],
+            ],
+            [
+              "autoevaluacion",
+              "Autoevaluación",
+              [
+                ["", "Todas"],
+                ["sin_empezar", "Sin empezar"],
+                ["en_curso", "En curso"],
+                ["completa", "Completa"],
+              ],
+            ],
+            [
+              "contacto_comercial",
+              "Contacto comercial",
+              [
+                ["", "Todos"],
+                ["si", "Acepta"],
+                ["no", "No acepta"],
+              ],
+            ],
+            [
+              "orden",
+              "Orden",
+              [
+                ["recientes", "Más recientes"],
+                ["mayor_indice", "Mayor índice"],
+              ],
+            ],
+          ] as [keyof PersonasFilters, string, [string, string][]][]
+        ).map(([key, label, options]) => (
+          <label key={key} className="flex flex-col gap-1 text-sm font-medium text-gray-700">
+            {label}
+            <select
+              value={filtersDraft[key] ?? ""}
+              onChange={(event) =>
+                setFiltersDraft((current) => ({ ...current, [key]: event.target.value }))
+              }
+              className={filterInput}
+            >
+              {options.map(([value, text]) => (
+                <option key={value} value={value}>
+                  {text}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+        <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
+          Rubro
+          <input
+            value={filtersDraft.rubro ?? ""}
+            onChange={(event) => setFiltersDraft((c) => ({ ...c, rubro: event.target.value }))}
+            maxLength={100}
+            className={`${filterInput} w-40`}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
+          Registro desde
+          <input
+            type="date"
+            value={filtersDraft.desde ?? ""}
+            onChange={(event) => setFiltersDraft((c) => ({ ...c, desde: event.target.value }))}
+            className={filterInput}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
+          Registro hasta
+          <input
+            type="date"
+            value={filtersDraft.hasta ?? ""}
+            onChange={(event) => setFiltersDraft((c) => ({ ...c, hasta: event.target.value }))}
+            className={filterInput}
+          />
+        </label>
         <button type="submit" className="rounded bg-blue-700 px-4 py-2 text-sm text-white">
           Buscar
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setDraft("");
+            setQuery("");
+            setFiltersDraft(EMPTY_FILTERS);
+            setFilters(EMPTY_FILTERS);
+            setOffset(0);
+            setSearchTick((n) => n + 1);
+          }}
+          className="rounded border border-gray-300 px-4 py-2 text-sm text-gray-700"
+        >
+          Quitar filtros
         </button>
       </form>
 
