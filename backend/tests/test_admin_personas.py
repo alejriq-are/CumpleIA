@@ -490,3 +490,55 @@ async def test_organizaciones_solo_superadmin(make_person, act_as):
     person = await make_person()
     async with act_as(person) as c:
         assert (await c.get("/admin/organizaciones")).status_code == 403
+
+
+async def test_historial_de_habilitaciones_muestra_quien_y_cuando(make_person, act_as):
+    admin = await make_person(superadmin=True)
+    other_admin = await make_person(superadmin=True)
+    person = await make_person()
+    url = f"/admin/personas/{person.profile_id}/habilitaciones"
+    async with act_as(admin) as c:
+        assert (await c.get(url)).json() == {"items": []}
+        first = (
+            await c.post(url, json={"payment_reference": "TRF-H1", "notes": "primera"})
+        ).json()
+    async with act_as(other_admin) as c:
+        assert (
+            await c.post(f"/admin/habilitaciones/{first['id']}/revocar")
+        ).status_code == 200
+        second = (await c.post(url, json={"payment_reference": "TRF-H2"})).json()
+    async with act_as(person) as c:
+        r = await c.post("/organizations", json={"name": f"Org {person.token[:6]}"})
+        assert r.status_code == 201, r.text
+    async with act_as(admin) as c:
+        r = await c.get(url)
+        assert r.status_code == 200, r.text
+        items = r.json()["items"]
+        assert [i["payment_reference"] for i in items] == ["TRF-H2", "TRF-H1"]
+        latest, old = items
+        assert latest["status"] == "consumida" and latest["id"] == second["id"]
+        assert latest["organization_name"] == f"Org {person.token[:6]}"
+        assert latest["granted_by_email"] == other_admin.email
+        assert [(e["from_status"], e["to_status"]) for e in latest["events"]] == [
+            (None, "vigente"),
+            ("vigente", "consumida"),
+        ]
+        assert old["status"] == "revocada" and old["notes"] == "primera"
+        assert old["granted_by_email"] == admin.email
+        assert old["revoked_by_email"] == other_admin.email
+        assert [(e["from_status"], e["to_status"]) for e in old["events"]] == [
+            (None, "vigente"),
+            ("vigente", "revocada"),
+        ]
+        assert old["events"][1]["actor_email"] == other_admin.email
+        assert (
+            await c.get(f"/admin/personas/{uuid.uuid4()}/habilitaciones")
+        ).status_code == 404
+
+
+async def test_historial_solo_superadmin(make_person, act_as):
+    person = await make_person()
+    other = await make_person()
+    async with act_as(person) as c:
+        r = await c.get(f"/admin/personas/{other.profile_id}/habilitaciones")
+        assert r.status_code == 403

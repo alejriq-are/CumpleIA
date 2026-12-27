@@ -44,8 +44,32 @@ test.beforeAll(async () => {
       window.demo.ana = {grant_status:"revocada", grant_id:"g1", payment_reference:"TRF-9", granted_at:"2026-12-26T12:00:00Z"};
       return {id};
     };
+    const loadHistory = async (id) => {
+      window.demo.calls.push({kind:"history", id});
+      if (window.demo.fail === "history") throw new Error("No se pudo leer el historial");
+      if (id === "p2") return {items: []};
+      return {items: [
+        {id:"g2", status:"vigente", payment_reference:"TRF-0002", notes:null,
+         granted_at:"2026-12-27T01:30:00Z", consumed_at:null, revoked_at:null,
+         organization_id:null, organization_name:null, granted_by_id:"a1",
+         granted_by_name:"Ale Admin", granted_by_email:"ale@cumplia.test",
+         revoked_by_id:null, revoked_by_name:null, revoked_by_email:null,
+         events:[{from_status:null, to_status:"vigente", created_at:"2026-12-27T01:30:00Z",
+           actor_profile_id:"a1", actor_name:"Ale Admin", actor_email:"ale@cumplia.test"}]},
+        {id:"g1", status:"revocada", payment_reference:"TRF-0001", notes:"pago parcial",
+         granted_at:"2026-12-20T15:00:00Z", consumed_at:null, revoked_at:"2026-12-21T15:00:00Z",
+         organization_id:null, organization_name:null, granted_by_id:"a1",
+         granted_by_name:"Ale Admin", granted_by_email:"ale@cumplia.test",
+         revoked_by_id:"a2", revoked_by_name:null, revoked_by_email:"otra@cumplia.test",
+         events:[
+          {from_status:null, to_status:"vigente", created_at:"2026-12-20T15:00:00Z",
+           actor_profile_id:"a1", actor_name:"Ale Admin", actor_email:"ale@cumplia.test"},
+          {from_status:"vigente", to_status:"revocada", created_at:"2026-12-21T15:00:00Z",
+           actor_profile_id:"a2", actor_name:null, actor_email:"otra@cumplia.test"}]},
+      ]};
+    };
     createRoot(document.getElementById("root")).render(
-      React.createElement(PersonasRegistradas, {loadPeople, grant, revoke}));
+      React.createElement(PersonasRegistradas, {loadPeople, grant, revoke, loadHistory}));
   `);
 });
 
@@ -79,7 +103,9 @@ test("quien ya tiene organización no se puede habilitar", async ({ page }) => {
   await expect(carla).toContainText("Tiene organización");
   await expect(carla).toContainText("Consumida");
   await expect(carla).toContainText("TRF-0001");
-  await expect(carla.getByRole("button")).toHaveCount(0);
+  // Solo puede consultar el historial: ni habilitar ni revocar.
+  await expect(carla.getByRole("button")).toHaveCount(1);
+  await expect(carla.getByRole("button", { name: "Historial" })).toBeVisible();
 });
 
 test("habilitar exige referencia y pide confirmación explícita", async ({ page }) => {
@@ -227,4 +253,33 @@ test("paginación y errores de carga", async ({ page }) => {
   });
   await page.getByRole("button", { name: "Siguiente" }).click();
   await expect(page.getByRole("alert")).toContainText("Requiere rol superadmin");
+});
+
+test("el historial muestra cada habilitación con quién y cuándo, y se cierra", async ({ page }) => {
+  // Solo quien tiene o tuvo una habilitación ofrece «Historial».
+  await expect(
+    row(page, "beto@sinregistro.test").getByRole("button", { name: "Historial" })
+  ).toHaveCount(0);
+  await row(page, "carla@conorg.test").getByRole("button", { name: "Historial" }).click();
+  const dialog = page.getByRole("dialog", { name: /Historial de habilitaciones de Carla Paz/ });
+  await expect(dialog).toBeVisible();
+  const first = dialog.getByLabel("Habilitación TRF-0002");
+  await expect(first).toContainText("Vigente");
+  await expect(first).toContainText("Habilitación otorgada por Ale Admin");
+  const old = dialog.getByLabel("Habilitación TRF-0001");
+  await expect(old).toContainText("Revocada");
+  await expect(old).toContainText("Notas: pago parcial");
+  await expect(old).toContainText("Habilitación revocada por otra@cumplia.test");
+  // 01:30 UTC del 27-dic es la noche del 26-dic en Santiago.
+  await expect(first).toContainText("26-12-2026");
+  await dialog.getByRole("button", { name: "Cerrar" }).click();
+  await expect(dialog).toBeHidden();
+});
+
+test("el historial informa si falla la lectura", async ({ page }) => {
+  await page.evaluate(() => {
+    (window as unknown as { demo: { fail: string } }).demo.fail = "history";
+  });
+  await row(page, "carla@conorg.test").getByRole("button", { name: "Historial" }).click();
+  await expect(page.getByRole("alert")).toContainText("No se pudo leer el historial");
 });

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type {
   GrantBody,
+  HabilitacionHistorial,
   PersonaRegistrada,
   PersonasFilters,
   PersonasPage,
@@ -17,6 +18,7 @@ export type PersonasRegistradasProps = {
   loadPeople: (query: PersonasQuery) => Promise<PersonasPage>;
   grant: (profileId: string, body: GrantBody) => Promise<unknown>;
   revoke: (grantId: string) => Promise<unknown>;
+  loadHistory: (profileId: string) => Promise<{ items: HabilitacionHistorial[] }>;
 };
 
 function displayName(p: PersonaRegistrada) {
@@ -70,7 +72,38 @@ function errorMessage(error: unknown) {
     : "No se pudo completar la acción. Inténtalo de nuevo.";
 }
 
-export function PersonasRegistradas({ loadPeople, grant, revoke }: PersonasRegistradasProps) {
+const EVENT_LABEL: Record<string, string> = {
+  vigente: "Habilitación otorgada",
+  revocada: "Habilitación revocada",
+  consumida: "Se creó la organización",
+};
+
+// Fecha y hora en Chile, para leer el historial sin convertir desde UTC.
+const SANTIAGO_DATETIME = new Intl.DateTimeFormat("es-CL", {
+  timeZone: "America/Santiago",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+function dateTime(iso: string) {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? iso : SANTIAGO_DATETIME.format(date);
+}
+
+function actorName(name: string | null, email: string | null) {
+  return name?.trim() || email || "el sistema";
+}
+
+export function PersonasRegistradas({
+  loadPeople,
+  grant,
+  revoke,
+  loadHistory,
+}: PersonasRegistradasProps) {
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
   const [offset, setOffset] = useState(0);
@@ -86,6 +119,25 @@ export function PersonasRegistradas({ loadPeople, grant, revoke }: PersonasRegis
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
+  const [history, setHistory] = useState<{
+    person: PersonaRegistrada;
+    items: HabilitacionHistorial[] | null;
+    error: string | null;
+  } | null>(null);
+
+  async function openHistory(person: PersonaRegistrada) {
+    setHistory({ person, items: null, error: null });
+    try {
+      const result = await loadHistory(person.id);
+      setHistory((current) =>
+        current?.person.id === person.id ? { person, items: result.items, error: null } : current
+      );
+    } catch (e) {
+      setHistory((current) =>
+        current?.person.id === person.id ? { person, items: null, error: errorMessage(e) } : current
+      );
+    }
+  }
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -374,7 +426,16 @@ export function PersonasRegistradas({ loadPeople, grant, revoke }: PersonasRegis
                       "Sin habilitar"
                     )}
                   </td>
-                  <td className="px-3 py-2">
+                  <td className="space-x-2 px-3 py-2">
+                    {p.grant_status && (
+                      <button
+                        type="button"
+                        onClick={() => void openHistory(p)}
+                        className="rounded border border-gray-300 px-3 py-1 text-gray-700"
+                      >
+                        Historial
+                      </button>
+                    )}
                     {p.has_organization ? (
                       <span className="text-gray-500">Tiene organización</span>
                     ) : p.grant_status === "vigente" ? (
@@ -423,6 +484,65 @@ export function PersonasRegistradas({ loadPeople, grant, revoke }: PersonasRegis
           >
             Siguiente
           </button>
+        </div>
+      )}
+
+      {history && (
+        <div className="fixed inset-0 z-10 flex items-center justify-center bg-black/40 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Historial de habilitaciones de ${displayName(history.person)}`}
+            className="max-h-[85vh] w-full max-w-lg space-y-4 overflow-y-auto rounded bg-white p-6 shadow-lg"
+          >
+            <h2 className="text-lg font-semibold">
+              Historial de habilitaciones de {displayName(history.person)}
+            </h2>
+            {history.error && (
+              <p role="alert" className="rounded border border-red-200 bg-red-50 p-3 text-sm">
+                {history.error}
+              </p>
+            )}
+            {!history.items && !history.error && <p className="text-sm text-gray-500">Cargando…</p>}
+            {history.items?.length === 0 && (
+              <p className="text-sm text-gray-600">Esta persona no tiene habilitaciones.</p>
+            )}
+            {history.items?.map((g) => (
+              <section
+                key={g.id}
+                aria-label={`Habilitación ${g.payment_reference}`}
+                className="space-y-2 rounded border border-gray-200 p-3 text-sm"
+              >
+                <p className="font-medium text-gray-900">
+                  {GRANT_LABEL[g.status]} · {g.payment_reference}
+                </p>
+                {g.notes && <p className="text-gray-700">Notas: {g.notes}</p>}
+                {g.organization_name && (
+                  <p className="text-gray-700">Organización creada: {g.organization_name}</p>
+                )}
+                <ol className="space-y-1 border-l-2 border-gray-200 pl-3">
+                  {g.events.map((e, index) => (
+                    <li key={`${e.created_at}-${index}`}>
+                      <span className="font-medium">{EVENT_LABEL[e.to_status] ?? e.to_status}</span>
+                      {e.to_status !== "consumida" && (
+                        <> por {actorName(e.actor_name, e.actor_email)}</>
+                      )}
+                      <span className="block text-xs text-gray-500">{dateTime(e.created_at)}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            ))}
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setHistory(null)}
+                className="rounded border border-gray-300 px-4 py-2 text-sm"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
