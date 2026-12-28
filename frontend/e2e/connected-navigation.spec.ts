@@ -7019,10 +7019,14 @@ test("Facultades sobre los documentos: el ámbito «Autoevaluación de la organi
     exact: true,
   });
   await expect(block.getByLabel("Ámbito")).toHaveValue("autoevaluacion");
-  await expect(block.getByTestId("funciones-revision")).toContainText("Función de revisión");
-  await expect(block.getByTestId("funciones-decision")).toContainText("Función de decisión");
-  await expect(block.getByTestId("funciones-revision")).toContainText(members[0].full_name ?? "");
+  await expect(block.getByTestId("funciones-matriz")).toContainText(members[0].full_name ?? "");
+  await expect(block.getByTestId("funciones-matriz")).toContainText("Vigente");
+  await block.getByRole("button", { name: "Registro", exact: true }).click();
+  await expect(block.getByTestId("funciones-registro")).toContainText("Otorgada");
+  await expect(block.getByTestId("funciones-registro")).toContainText("Memo ficticio");
+  await block.getByRole("button", { name: "Matriz", exact: true }).click();
   await expect(block.getByTestId("functions-choose")).toHaveCount(0);
+  await block.getByText("Otorgar o revocar facultades").click();
   const rev = block.getByTestId("funciones-revision");
   await expect(block.getByText("marca arriba «Declaro que esta sesión")).toBeVisible();
   await expect(rev.getByLabel("Persona")).toHaveCount(0);
