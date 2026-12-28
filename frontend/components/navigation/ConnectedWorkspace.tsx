@@ -487,6 +487,7 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                     label: connectedDestinations.diagnostico.complementarias,
                   },
                   { id: "resultados", label: connectedDestinations.diagnostico.resultados },
+                  { id: "plan", label: connectedDestinations.diagnostico.plan },
                 ],
               },
             ]

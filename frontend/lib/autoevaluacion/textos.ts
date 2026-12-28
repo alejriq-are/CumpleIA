@@ -37,6 +37,20 @@ export const COMPLETA = {
   etapa3: "Etapa 3 · Obligaciones condicionadas",
   etapa4: "Etapa 4 · Complementarias",
   resultados: "Resultados de avance",
+  plan: "Brechas y plan",
+  planAviso:
+    "Una brecha es una obligación legal que hoy aplica a tu organización y respondiste «No» o «Parcial». El riesgo y la fecha son una orientación inicial: puedes ajustarlos indicando el motivo. No es asesoría legal.",
+  planSinBrechas: "Todavía no hay brechas registradas. Responde las etapas 1 y 3 para ver tu plan.",
+  planOportunidades: "Oportunidades de mejora (voluntarias)",
+  planOportunidadesAyuda:
+    "Son buenas prácticas y compromisos voluntarios: no se consideran brechas ni cambian el riesgo.",
+  planGuardar: "Guardar plan",
+  aplicabilidadTitulo: "Aplicabilidad de esta pregunta",
+  aplicabilidadAyuda:
+    "Por defecto sigue las reglas de la autoevaluación. Si en tu organización esta pregunta no corresponde (o sí corresponde aunque el supuesto no esté marcado), indícalo con su motivo. Tus respuestas y notas no se borran.",
+  aplicabilidadNoAplicable:
+    "Esta pregunta fue marcada como no aplicable y no se cuenta en el avance ni en las brechas.",
+  aplicabilidadGuardar: "Guardar aplicabilidad",
   etapa3Aviso:
     "Las preguntas condicionadas de los supuestos aplicables se responden en la Etapa 3.",
   sinCondicionadas:

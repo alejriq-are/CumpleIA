@@ -63,12 +63,77 @@ export type CompleteProgress = {
   scope_pending_flags: number;
   scope_total_flags: number;
 };
+export type OverrideStatus = "aplicable" | "no_aplicable" | "automatico";
+export type QuestionOverride = {
+  question_id: string;
+  status: OverrideStatus;
+  rationale: string | null;
+  decided_at: string;
+};
+export type OverrideIn = { status: OverrideStatus; rationale: string | null };
+
+export type Risk = "alto" | "medio" | "bajo";
+export type PlanStatus = "pendiente" | "en_curso" | "hecha" | "descartada";
+export type PlanData = {
+  risk_adjusted: Risk | null;
+  risk_reason: string | null;
+  owner: string | null;
+  agreed_due: string | null;
+  agreed_due_reason: string | null;
+  status: PlanStatus;
+  status_reason: string | null;
+  evidence_ref: string | null;
+};
+export type PlanIn = PlanData;
+export type Gap = {
+  question_id: string;
+  section_id: string;
+  article: string;
+  text: string;
+  nature: Nature;
+  answer: AnswerValue;
+  note: string | null;
+  corrective_action: string;
+  base_risk: Risk;
+  risk: Risk;
+  recommended_due: string;
+  plan: PlanData | null;
+};
+export type Opportunity = {
+  question_id: string;
+  article: string;
+  text: string;
+  nature: Nature;
+  answer: AnswerValue;
+  note: string | null;
+  corrective_action: string;
+};
+export type CompleteResults = {
+  catalog_version: string;
+  legal_caveat: string;
+  assessment_date: string;
+  effective_date: string;
+  before_effective: boolean;
+  summary: {
+    gaps_total: number;
+    gaps_by_risk: Record<Risk, number>;
+    opportunities_total: number;
+    unanswered_applicable_questions: number;
+    pending_questions: number;
+    pending_flags: number;
+    declared_compliant_pending_check: number;
+  };
+  gaps: Gap[];
+  opportunities: Opportunity[];
+};
+
 export type CompleteEvaluation = {
   id: string | null;
   catalog_version: string;
   scope: ScopeDecision[];
   answers: CompleteAnswer[];
   progress: CompleteProgress;
+  question_overrides?: QuestionOverride[];
   free_answers_available: number;
 };
 export type ImportResult = { imported: number; evaluation: CompleteEvaluation };
@@ -102,6 +167,39 @@ export const completeApi = {
     body: AnswerIn
   ): Promise<CompleteEvaluation> =>
     apiFetch<CompleteEvaluation>(`${base}/respuestas/${encodeURIComponent(questionId)}`, {
+      token,
+      organizationId,
+      method: "PUT",
+      body,
+    }),
+
+  putOverride: (
+    token: string,
+    organizationId: string,
+    questionId: string,
+    body: OverrideIn
+  ): Promise<CompleteEvaluation> =>
+    apiFetch<CompleteEvaluation>(`${base}/anulaciones/${encodeURIComponent(questionId)}`, {
+      token,
+      organizationId,
+      method: "PUT",
+      body,
+    }),
+
+  getResults: (token: string, organizationId: string): Promise<CompleteResults> =>
+    apiFetch<CompleteResults>(`${base}/resultados`, {
+      token,
+      organizationId,
+      cache: "no-store",
+    }),
+
+  putPlan: (
+    token: string,
+    organizationId: string,
+    questionId: string,
+    body: PlanIn
+  ): Promise<CompleteResults> =>
+    apiFetch<CompleteResults>(`${base}/plan/${encodeURIComponent(questionId)}`, {
       token,
       organizationId,
       method: "PUT",
