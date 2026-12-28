@@ -393,3 +393,41 @@ async def test_la_base_rechaza_responder_una_pregunta_anulada(
                 {"a": row.id, "o": org_a_id, "v": row.catalog_version_id, "q": q["id"]},
             )
             await db.flush()
+
+
+# --- Último motivo de cambio visible (solo lectura) ---------------------------------------------
+
+
+async def test_ultimo_motivo_de_cambio_se_expone_en_evaluacion_y_resultados(
+    owner, official
+):
+    q = _first(official, "obligacion_legal")
+    await _answer(owner, q["id"], "yes")
+    first = (await owner.get(BASE)).json()
+    assert _by_id(first["answers"])[q["id"]]["last_change"] is None
+
+    await _answer(
+        owner, q["id"], "no", change_reason="Se detectó que faltaba la política"
+    )
+    evaluation = (await owner.get(BASE)).json()
+    change = _by_id(evaluation["answers"])[q["id"]]["last_change"]
+    assert change["reason"] == "Se detectó que faltaba la política"
+    assert change["by"] and change["at"]
+
+    gap = _by_id((await owner.get(f"{BASE}/resultados")).json()["gaps"])[q["id"]]
+    assert gap["last_change"]["reason"] == "Se detectó que faltaba la política"
+
+    # Un cambio posterior reemplaza al anterior; editar solo la nota no lo borra.
+    await _answer(owner, q["id"], "partial", change_reason="Se completó a medias")
+    await _answer(owner, q["id"], "partial", note="Solo cambia la nota")
+    change = _by_id((await owner.get(BASE)).json()["answers"])[q["id"]]["last_change"]
+    assert change["reason"] == "Se completó a medias"
+
+
+async def test_complementaria_expone_motivo_en_oportunidades(owner, official):
+    q = _first(official, "buena_practica")
+    await _answer(owner, q["id"], "yes")
+    await _answer(owner, q["id"], "no", change_reason="Ya no se considera")
+    body = (await owner.get(f"{BASE}/resultados")).json()
+    opp = _by_id(body["opportunities"])[q["id"]]
+    assert opp["last_change"]["reason"] == "Ya no se considera"

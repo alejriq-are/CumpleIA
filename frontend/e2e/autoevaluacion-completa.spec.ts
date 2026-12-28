@@ -11,6 +11,7 @@ test.beforeAll(async () => {
     import {createRoot} from "react-dom/client";
     import {ApiError} from ${JSON.stringify(path.resolve("lib/api/client.ts"))};
     import {CompletaWorkspace} from ${JSON.stringify(component)};
+    import {FictionDeclarationProvider, FictionRibbonCheckbox} from ${JSON.stringify(path.resolve("components/navigation/FictionDeclaration.tsx"))};
     const q = (id, nature, flag, text) => ({id, article:"Art. 3", text, nature, applies_if:flag,
       evidence:"Evidencia de " + id, corrective_action:"Acción de " + id, interpretive_note:""});
     const catalog = {
@@ -90,12 +91,12 @@ test.beforeAll(async () => {
         const plan = state.plans[id];
         const risk = plan?.risk_adjusted ?? BASE_RISK[id];
         return {question_id:id, section_id:"s1", article:"Art. 3", text:names[id], nature:id.startsWith("g") ? "obligacion_legal" : "obligacion_condicionada",
-          answer: ans(id).answer, note: ans(id).note, corrective_action:"Acción de " + id,
+          answer: ans(id).answer, note: ans(id).note, last_change: ans(id).last_change ?? null, corrective_action:"Acción de " + id,
           base_risk: BASE_RISK[id], risk, recommended_due: DUE[risk], plan: plan ?? null};
       }).sort((a, b) => ["alto","medio","bajo"].indexOf(a.risk) - ["alto","medio","bajo"].indexOf(b.risk));
       const opportunities = ["k1","k2"].filter(id => ["no","partial"].includes(ans(id)?.answer)).map(id => ({
         question_id:id, article:"Art. 51", text: id === "k1" ? "¿Tienes un programa de mejora continua?" : "¿Te comprometes a publicar tu política?",
-        nature: id === "k1" ? "buena_practica" : "compromiso_voluntario", answer: ans(id).answer, note:null, corrective_action:"Acción de " + id}));
+        nature: id === "k1" ? "buena_practica" : "compromiso_voluntario", answer: ans(id).answer, note:null, last_change: ans(id).last_change ?? null, corrective_action:"Acción de " + id}));
       const by = {alto:0, medio:0, bajo:0}; gaps.forEach(g => by[g.risk]++);
       return {catalog_version: catalog.catalog_version, legal_caveat: catalog.legal_caveat, assessment_date:"2026-12-27",
         effective_date:"2027-10-15", before_effective:true,
@@ -116,7 +117,9 @@ test.beforeAll(async () => {
       putAnswer: async (qid, body) => {
         state.calls.push({kind:"answer", qid, body}); maybeFail();
         state.answers = [...state.answers.filter(x => x.question_id !== qid),
-          {question_id:qid, answer:body.answer, note:body.note, answered_at:"2026-12-27T12:00:00Z"}];
+          {question_id:qid, answer:body.answer, note:body.note, answered_at:"2026-12-27T12:00:00Z",
+            last_change: body.change_reason ? {at:"2026-12-27T15:00:00Z", by:"Pepito Dahm", reason:body.change_reason}
+              : state.answers.find(x => x.question_id === qid)?.last_change ?? null}];
         return evaluation();
       },
       putOverride: async (qid, body) => {
@@ -139,16 +142,22 @@ test.beforeAll(async () => {
     };
     function Harness() {
       const [section, setSection] = useState("generales");
-      return React.createElement(CompletaWorkspace, {api, section, readOnly: !!window.__readOnly, onSection: setSection});
+      const workspace = React.createElement(CompletaWorkspace, {api, section, readOnly: !!window.__readOnly, onSection: setSection});
+      return window.__fiction
+        ? React.createElement(FictionDeclarationProvider, null, React.createElement(FictionRibbonCheckbox), workspace)
+        : workspace;
     }
     createRoot(document.getElementById("root")).render(React.createElement(Harness));
   `);
 });
 
-async function open(page: Page, options: { free?: number; readOnly?: boolean } = {}) {
+async function open(
+  page: Page,
+  options: { free?: number; readOnly?: boolean; fiction?: boolean } = {}
+) {
   await page.setContent('<div id="root"></div>');
   await page.addScriptTag({
-    content: `window.__free = ${options.free ?? 0}; window.__readOnly = ${!!options.readOnly};`,
+    content: `window.__free = ${options.free ?? 0}; window.__readOnly = ${!!options.readOnly}; window.__fiction = ${!!options.fiction};`,
   });
   await page.addScriptTag({ content: script });
 }
@@ -641,4 +650,58 @@ test("anular la aplicabilidad de una pregunta exige motivo y la saca del avance"
   });
   await page.getByRole("button", { name: COMPLETA_PLAN, exact: true }).click();
   await expect(page.getByTestId("brecha-g2")).toHaveCount(0);
+});
+
+test("dentro del espacio conectado, guardar exige la declaración de datos ficticios", async ({
+  page,
+}) => {
+  await open(page, { fiction: true });
+  const card = page.getByTestId("pregunta-g1");
+  await expect(
+    page.getByText("Para guardar cambios, marca arriba", { exact: false })
+  ).toBeVisible();
+  await expect(page.getByText("solo lectura", { exact: false })).toHaveCount(0);
+  await expect(card.getByLabel("Sí")).toBeDisabled();
+  await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
+  await expect(page.getByText("Para guardar cambios, marca arriba", { exact: false })).toHaveCount(
+    0
+  );
+  await card.getByLabel("Sí").check();
+  await expect(page.getByText("1 de 2")).toBeVisible();
+  expect(await calls(page)).toEqual([
+    { kind: "answer", qid: "g1", body: { answer: "yes", note: null } },
+  ]);
+});
+
+test("muestra el último cambio con su motivo en la pregunta, en la brecha y en oportunidades", async ({
+  page,
+}) => {
+  await open(page);
+  const card = page.getByTestId("pregunta-g1");
+  await card.getByLabel("Sí").check();
+  await expect(card.getByText("Último cambio", { exact: false })).toHaveCount(0);
+  await card.getByLabel("No", { exact: true }).check();
+  await card.getByLabel("Motivo del cambio (obligatorio)").fill("Faltaba la política");
+  await card.getByRole("button", { name: "Guardar cambio" }).click();
+  await expect(card.getByTestId("ultimo-cambio-g1")).toContainText("Pepito Dahm");
+  await expect(card.getByTestId("ultimo-cambio-g1")).toContainText("Motivo: Faltaba la política");
+
+  await page.getByRole("button", { name: "Etapa 4 · Complementarias" }).first().click();
+  const extra = page.getByTestId("pregunta-k1");
+  await extra.getByLabel("Sí").check();
+  await extra.getByLabel("No", { exact: true }).check();
+  await extra.getByLabel("Motivo del cambio (obligatorio)").fill("Ya no aplica el programa");
+  await extra.getByRole("button", { name: "Guardar cambio" }).click();
+
+  await page.getByRole("button", { name: "Brechas y plan" }).first().click();
+  await expect(page.getByTestId("ultimo-cambio-g1")).toContainText("Motivo: Faltaba la política");
+  await expect(page.getByTestId("ultimo-cambio-k1")).toContainText(
+    "Motivo: Ya no aplica el programa"
+  );
+});
+
+test("«Ver brechas y plan» es un botón destacado", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Resultados de avance" }).first().click();
+  await expect(page.getByRole("button", { name: "Ver brechas y plan" })).toHaveClass(/bg-blue-700/);
 });

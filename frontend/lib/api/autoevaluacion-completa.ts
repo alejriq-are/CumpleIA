@@ -45,11 +45,14 @@ export type ScopeDecision = {
 export type AnswerIn = { answer: AnswerValue; note: string | null; change_reason?: string };
 export type ScopeIn = { status: ScopeStatus; rationale: string | null; source: string | null };
 
+export type LastChange = { at: string; by: string | null; reason: string };
+
 export type CompleteAnswer = {
   question_id: string;
   answer: AnswerValue;
   note: string | null;
   answered_at: string;
+  last_change?: LastChange | null;
 };
 export type ConditionalProgress = EssentialIndex & {
   catalog_total: number;
@@ -93,6 +96,7 @@ export type Gap = {
   nature: Nature;
   answer: AnswerValue;
   note: string | null;
+  last_change?: LastChange | null;
   corrective_action: string;
   base_risk: Risk;
   risk: Risk;
@@ -106,6 +110,7 @@ export type Opportunity = {
   nature: Nature;
   answer: AnswerValue;
   note: string | null;
+  last_change?: LastChange | null;
   corrective_action: string;
 };
 export type CompleteResults = {

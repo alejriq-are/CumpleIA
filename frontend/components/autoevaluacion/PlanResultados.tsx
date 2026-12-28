@@ -9,6 +9,7 @@ import type {
   Risk,
 } from "@/lib/api/autoevaluacion-completa";
 import { AVISO_INDICE, COMPLETA } from "@/lib/autoevaluacion/textos";
+import { UltimoCambio } from "./UltimoCambio";
 
 export type PlanApi = {
   getResults: () => Promise<CompleteResults>;
@@ -208,6 +209,7 @@ export function PlanResultados({
                   {gap.article} · Respondiste: {ANSWER_LABEL[gap.answer] ?? gap.answer}
                   {gap.note ? ` · Nota: ${gap.note}` : ""}
                 </p>
+                <UltimoCambio change={gap.last_change} testId={`ultimo-cambio-${id}`} />
                 <p className="text-sm text-gray-700">
                   <span className="font-medium">Riesgo: </span>
                   {RISKS.find((r) => r.value === gap.risk)?.label}
@@ -369,6 +371,7 @@ export function PlanResultados({
                 <p className="text-xs text-gray-500">
                   Respondiste: {ANSWER_LABEL[o.answer] ?? o.answer}
                 </p>
+                <UltimoCambio change={o.last_change} testId={`ultimo-cambio-${o.question_id}`} />
                 <p className="text-gray-700">
                   <span className="font-medium">Acción sugerida: </span>
                   {o.corrective_action}
