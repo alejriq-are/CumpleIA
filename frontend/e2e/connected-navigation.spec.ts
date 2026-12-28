@@ -531,6 +531,26 @@ test.beforeEach(async ({ page }) => {
           : detail
       );
     }
+    if (pathname === "/autoevaluacion/completa/funciones/revision")
+      return result(
+        method === "POST"
+          ? {}
+          : [
+              {
+                id: "auth-rev-1",
+                subject_id: members[0].profile_id,
+                subject_id_name: members[0].full_name,
+                created_by_name: members[0].full_name,
+                created_at: "2026-12-28T12:00:00Z",
+                sequence: 1,
+                action: "grant",
+                expires_at: null,
+                reason: "[FICTICIA] Revisión de la autoevaluación",
+                reference: "Memo ficticio",
+              },
+            ]
+      );
+    if (pathname === "/autoevaluacion/completa/funciones/decision") return result([]);
     if (pathname === "/autoevaluacion/completa/catalogo")
       return result({
         catalog_version: "1.1.0-prototipo-dos-etapas",
@@ -1541,7 +1561,7 @@ async function openFunctionsAdmin(page: Page) {
     name: "Facultades sobre los documentos",
     exact: true,
   });
-  await expect(block.getByLabel("Evaluación")).not.toHaveValue("");
+  await expect(block.getByLabel("Evaluación", { exact: true })).not.toHaveValue("");
   return block.getByRole("region", { name: "Facultades de este expediente" });
 }
 test("Facultades de este expediente: matriz vacía y otorgamiento a EIPD y Base en una acción", async ({
@@ -6985,5 +7005,39 @@ test("Autoevaluación para la organización carga la evaluación completa y camb
   );
   expect(calls.filter((v) => v.path.startsWith("/diagnostico"))).toEqual([]);
   expect(calls.filter((v) => v.method !== "GET")).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("Facultades sobre los documentos: el ámbito «Autoevaluación de la organización» reúne las facultades", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await mod(page, "Mi organización");
+  await section(page, "Facultades sobre los documentos");
+  const block = main(page).getByRole("region", {
+    name: "Facultades sobre los documentos",
+    exact: true,
+  });
+  await expect(block.getByLabel("Ámbito")).toHaveValue("autoevaluacion");
+  await expect(block.getByTestId("funciones-revision")).toContainText("Función de revisión");
+  await expect(block.getByTestId("funciones-decision")).toContainText("Función de decisión");
+  await expect(block.getByTestId("funciones-revision")).toContainText(members[0].full_name ?? "");
+  await expect(block.getByTestId("functions-choose")).toHaveCount(0);
+  const rev = block.getByTestId("funciones-revision");
+  await expect(block.getByText("marca arriba «Declaro que esta sesión")).toBeVisible();
+  await expect(rev.getByLabel("Persona")).toHaveCount(0);
+  await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
+  await rev.getByLabel("Persona").selectOption(members[1].profile_id);
+  await rev.getByLabel("Motivo").fill("[FICTICIA] Designación de prueba");
+  await rev.getByLabel("Referencia (acta, correo o ID de documento)").fill("Acta ficticia");
+  await rev.getByRole("button", { name: "Guardar función" }).click();
+  await expect(rev.getByText("Función otorgada.")).toBeVisible();
+  expect(
+    calls.some(
+      (c) => c.path === "/autoevaluacion/completa/funciones/revision" && c.method === "POST"
+    )
+  ).toBe(true);
+  await block.getByLabel("Ámbito").selectOption("tratamiento");
+  await expect(block.getByTestId("functions-choose")).toBeVisible();
   expect(errors).toEqual([]);
 });

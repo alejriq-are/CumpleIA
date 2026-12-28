@@ -533,18 +533,65 @@ function FunctionBlock({
   );
 }
 
-export function FuncionesPanel({
+// Gestión de las funciones de revisión y de decisión de la autoevaluación de la organización.
+// Se usa en «Mi organización › Facultades sobre los documentos»; ahí se otorgan y revocan.
+export function FuncionesEditor({
   api,
-  latestVersionId,
+  canManage,
   readOnly,
 }: {
   api: CircuitApi;
-  latestVersionId: string | null;
+  canManage: boolean;
   readOnly: boolean;
 }) {
+  const [members, setMembers] = useState<MemberDirectoryOut[] | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    api
+      .listMembers()
+      .then((list) => active && setMembers(list))
+      .catch((e) => active && setError(message(e)));
+    return () => {
+      active = false;
+    };
+  }, [api]);
+
+  return (
+    <div className="space-y-4" data-testid="funciones-autoevaluacion">
+      {error && (
+        <p role="alert" className="text-sm text-red-700">
+          {error}
+        </p>
+      )}
+      {members && (
+        <>
+          <FunctionBlock
+            api={api}
+            kind="revision"
+            members={members}
+            canManage={canManage}
+            readOnly={readOnly}
+          />
+          <FunctionBlock
+            api={api}
+            kind="decision"
+            members={members}
+            canManage={canManage}
+            readOnly={readOnly}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
+// En la pestaña «Versiones registradas» solo se consulta quién revisa y quién decide; las
+// facultades se otorgan en «Mi organización».
+export function FuncionesPanel({ api, onManage }: { api: CircuitApi; onManage?: () => void }) {
   const [opened, setOpened] = useState(false);
   const [members, setMembers] = useState<MemberDirectoryOut[]>([]);
-  const [canManage, setCanManage] = useState(false);
   const [error, setError] = useState("");
 
   async function toggle() {
@@ -555,7 +602,6 @@ export function FuncionesPanel({
     setError("");
     try {
       setMembers(await api.listMembers());
-      setCanManage(latestVersionId ? (await api.reviewState(latestVersionId)).may_manage : false);
       setOpened(true);
     } catch (e) {
       setError(message(e));
@@ -579,21 +625,19 @@ export function FuncionesPanel({
       )}
       {opened && (
         <div className="space-y-4 rounded-lg bg-gray-50 p-3">
-          <p className="text-xs text-gray-600">{COMPLETA.funcionesAyuda}</p>
-          <FunctionBlock
-            api={api}
-            kind="revision"
-            members={members}
-            canManage={canManage}
-            readOnly={readOnly}
-          />
-          <FunctionBlock
-            api={api}
-            kind="decision"
-            members={members}
-            canManage={canManage}
-            readOnly={readOnly}
-          />
+          <FunctionBlock api={api} kind="revision" members={members} canManage={false} readOnly />
+          <FunctionBlock api={api} kind="decision" members={members} canManage={false} readOnly />
+          {onManage && (
+            <p className="text-xs text-gray-700">
+              <button
+                type="button"
+                onClick={onManage}
+                className="font-medium text-blue-800 underline"
+              >
+                {COMPLETA.funcionesGestionar}
+              </button>
+            </p>
+          )}
         </div>
       )}
     </div>

@@ -63,10 +63,12 @@ export function VersionesRegistradas({
   readOnly,
   needsDeclaration = false,
   organizationName,
+  onManageFunctions,
 }: {
   api: VersionsApi;
   readOnly: boolean;
   needsDeclaration?: boolean;
+  onManageFunctions?: () => void;
   organizationName: string | null;
 }) {
   const [versions, setVersions] = useState<VersionSummary[] | null>(null);
@@ -349,13 +351,7 @@ export function VersionesRegistradas({
           ))}
         </ul>
       )}
-      {versions && versions.length > 0 && (
-        <FuncionesPanel
-          api={api}
-          latestVersionId={versions[versions.length - 1].id}
-          readOnly={readOnly}
-        />
-      )}
+      {versions && versions.length > 0 && <FuncionesPanel api={api} onManage={onManageFunctions} />}
     </section>
   );
 }

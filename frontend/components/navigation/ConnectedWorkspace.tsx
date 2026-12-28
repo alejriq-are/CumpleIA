@@ -1099,6 +1099,9 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                         organizations.find((item) => item.id === v.organizationId)?.name ?? null
                       }
                       onSection={(section) => go({ ...v, section })}
+                      onManageFunctions={() =>
+                        go({ ...v, module: "organizacion", section: "facultades", step: 0 })
+                      }
                     />
                   )}
                   {v.module === "rat" && (
