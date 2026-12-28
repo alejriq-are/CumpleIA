@@ -12,12 +12,14 @@ export function CompletaConnected({
   readOnly,
   organizationName,
   onSection,
+  onManageFunctions,
 }: {
   organizationId: string;
   section: string;
   readOnly: boolean;
   organizationName?: string | null;
   onSection: (section: string) => void;
+  onManageFunctions?: () => void;
 }) {
   const api = useMemo<CompletaApi>(
     () => ({
@@ -64,6 +66,7 @@ export function CompletaConnected({
       readOnly={readOnly}
       organizationName={organizationName}
       onSection={onSection}
+      onManageFunctions={onManageFunctions}
       showTabs={false}
     />
   );

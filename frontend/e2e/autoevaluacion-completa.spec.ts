@@ -1070,37 +1070,15 @@ test("el Lector ve el estado pero no puede registrar revisión ni decisión", as
   await expect(version.getByRole("button", { name: "Registrar decisión" })).toHaveCount(0);
 });
 
-test("la administración otorga y revoca funciones; sin administración solo se consulta", async ({
+test("en «Versiones registradas» las funciones solo se consultan; se gestionan en Mi organización", async ({
   page,
 }) => {
   await openVersion(page);
   await page.getByRole("button", { name: "Funciones de revisión y decisión" }).click();
   const block = page.getByTestId("funciones-revision");
   await expect(block.getByText("Nadie tiene esta función todavía.")).toBeVisible();
-  await block.getByLabel("Persona").selectOption("p-rev");
-  await expect(block.getByRole("option", { name: "Anita Peréz" })).toHaveCount(0);
-  await block.getByLabel("Motivo").fill("Designada como revisora");
-  await block.getByLabel("Referencia (acta, correo o ID de documento)").fill("Acta 3");
-  await block.getByRole("button", { name: "Guardar función" }).click();
-  await expect(block.getByText("Luis Cordero:")).toContainText("Vigente");
-  await block.getByLabel("Persona").selectOption("p-rev");
-  await block.getByLabel("Acción").selectOption("revoke");
-  await block.getByLabel("Motivo").fill("Ya no revisa");
-  await block.getByLabel("Referencia (acta, correo o ID de documento)").fill("Acta 4");
-  await block.getByRole("button", { name: "Guardar función" }).click();
-  await expect(block.getByText("Luis Cordero:")).toContainText("Revocada");
-  const sent = (await calls(page)) as { kind: string; body: Record<string, unknown> }[];
-  const grants = sent.filter((c) => c.kind === "grant-revision");
-  expect(grants.map((g) => [g.body.action, g.body.expected_sequence])).toEqual([
-    ["grant", 0],
-    ["revoke", 1],
-  ]);
-  await page.getByRole("button", { name: "Funciones de revisión y decisión" }).click();
-  await page.evaluate(() => {
-    (window as unknown as { demo: { can: Record<string, boolean> } }).demo.can.manage = false;
-  });
-  await page.getByRole("button", { name: "Funciones de revisión y decisión" }).click();
-  await expect(page.getByTestId("funciones-revision").getByLabel("Persona")).toHaveCount(0);
+  await expect(block.getByLabel("Persona")).toHaveCount(0);
+  await expect(block.getByRole("button", { name: "Guardar función" })).toHaveCount(0);
 });
 
 test("el informe de la versión agrega revisión y decisión fuera de la huella", async ({ page }) => {

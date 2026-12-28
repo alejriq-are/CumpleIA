@@ -377,6 +377,7 @@ export function CompletaWorkspace({
   readOnly: viewerReadOnly,
   organizationName,
   onSection,
+  onManageFunctions,
   showTabs = true,
 }: {
   api: CompletaApi;
@@ -384,6 +385,7 @@ export function CompletaWorkspace({
   readOnly: boolean;
   organizationName?: string | null;
   onSection: (section: string) => void;
+  onManageFunctions?: () => void;
   /** Falso en el espacio conectado: las etapas ya están en la barra de navegación. */
   showTabs?: boolean;
 }) {
@@ -992,6 +994,7 @@ export function CompletaWorkspace({
           readOnly={readOnly}
           needsDeclaration={needsDeclaration}
           organizationName={organizationName ?? null}
+          onManageFunctions={onManageFunctions}
         />
       )}
     </div>

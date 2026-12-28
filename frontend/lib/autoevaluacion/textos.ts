@@ -77,6 +77,7 @@ export const COMPLETA = {
   funcionesCompat: "Compatibilidad entre revisar y decidir (si la misma persona hace ambas)",
   funcionesGuardar: "Guardar función",
   versionesTitulo: "Versiones registradas",
+  funcionesGestionar: "Gestionar en Mi organización › Facultades sobre los documentos",
   versionesEnlace:
     "Para dejar una fotografía fechada e inalterable de este plan, y revisarla o decidir sobre ella, ve a",
   versionesSinDeclaracion:
