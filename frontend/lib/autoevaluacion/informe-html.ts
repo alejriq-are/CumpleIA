@@ -125,7 +125,11 @@ function summarySection(r: CompleteResults) {
         ? ": pueden aparecer más brechas"
         : ""
     }</li>`,
-    `<li>${s.declared_compliant_pending_check} respuestas «Sí» pendientes de comprobar con su evidencia</li>`,
+    `<li>${
+      s.declared_compliant_pending_check === 1
+        ? "1 respuesta «Sí» pendiente de comprobar con su evidencia"
+        : `${s.declared_compliant_pending_check} respuestas «Sí» pendientes de comprobar con su evidencia`
+    }</li>`,
   ].join("");
   return `<section aria-label="Resumen"><h2>Resumen</h2><ul>${lines}</ul></section>`;
 }

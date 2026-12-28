@@ -233,8 +233,9 @@ export function PlanResultados({
         )}
         {s.declared_compliant_pending_check > 0 && (
           <p className="text-xs text-gray-600">
-            {s.declared_compliant_pending_check} respuestas «Sí» quedan pendientes de comprobar con
-            su evidencia.
+            {s.declared_compliant_pending_check === 1
+              ? "1 respuesta «Sí» queda pendiente de comprobar con su evidencia."
+              : `${s.declared_compliant_pending_check} respuestas «Sí» quedan pendientes de comprobar con su evidencia.`}
           </p>
         )}
         <p className="text-xs text-gray-500">{COMPLETA.planAviso}</p>

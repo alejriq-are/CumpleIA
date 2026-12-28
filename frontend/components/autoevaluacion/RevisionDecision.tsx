@@ -36,6 +36,9 @@ export const OUTCOME_LABEL: Record<string, string> = {
   rechaza: "Rechaza",
 };
 
+// Acción principal: azul lleno si se puede ejecutar; gris si no (el motivo se lee al lado).
+const ACTION =
+  "rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500 disabled:shadow-none";
 const when = (iso: string) => new Date(iso).toLocaleDateString("es-CL");
 const message = (e: unknown) =>
   e instanceof Error && e.message ? e.message : COMPLETA.versionesError;
@@ -220,7 +223,7 @@ export function RevisionDecisionPanel({
               type="button"
               disabled={!review.can_review || busy}
               onClick={() => open("review")}
-              className="rounded-lg border border-blue-700 px-3 py-1.5 text-sm font-medium text-blue-800 disabled:opacity-50"
+              className={ACTION}
             >
               {COMPLETA.revisionRegistrar}
             </button>
@@ -228,7 +231,7 @@ export function RevisionDecisionPanel({
               type="button"
               disabled={!decision.can_decide || busy}
               onClick={() => open("decision")}
-              className="rounded-lg border border-blue-700 px-3 py-1.5 text-sm font-medium text-blue-800 disabled:opacity-50"
+              className={ACTION}
             >
               {COMPLETA.decisionRegistrar}
             </button>

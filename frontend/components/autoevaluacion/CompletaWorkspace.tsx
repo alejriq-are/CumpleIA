@@ -80,6 +80,7 @@ const STAGES = [
   { id: "complementarias", label: COMPLETA.etapa4 },
   { id: "resultados", label: COMPLETA.resultados },
   { id: "plan", label: COMPLETA.plan },
+  { id: "versiones", label: COMPLETA.versionesTitulo },
 ] as const;
 
 const OVERRIDES: { value: OverrideStatus; label: string }[] = [
@@ -376,12 +377,15 @@ export function CompletaWorkspace({
   readOnly: viewerReadOnly,
   organizationName,
   onSection,
+  showTabs = true,
 }: {
   api: CompletaApi;
   section: string;
   readOnly: boolean;
   organizationName?: string | null;
   onSection: (section: string) => void;
+  /** Falso en el espacio conectado: las etapas ya están en la barra de navegación. */
+  showTabs?: boolean;
 }) {
   // Dentro del espacio conectado, guardar exige la declaración de datos ficticios de la sesión.
   const [declared, , declarationShared] = useFictionDeclaration();
@@ -660,7 +664,7 @@ export function CompletaWorkspace({
             {COMPLETA.sinDeclaracion}
           </p>
         )}
-        {tabs}
+        {showTabs && tabs}
       </header>
 
       {!readOnly && evaluation.free_answers_available > 0 && (
@@ -968,12 +972,27 @@ export function CompletaWorkspace({
             organizationName={organizationName ?? null}
             onSection={onSection}
           />
-          <VersionesRegistradas
-            api={api}
-            readOnly={readOnly}
-            organizationName={organizationName ?? null}
-          />
+          <p className="text-sm text-gray-700">
+            {COMPLETA.versionesEnlace}{" "}
+            <button
+              type="button"
+              onClick={() => onSection("versiones")}
+              className="font-medium text-blue-800 underline"
+            >
+              {COMPLETA.versionesTitulo}
+            </button>
+            .
+          </p>
         </>
+      )}
+
+      {stage === "versiones" && (
+        <VersionesRegistradas
+          api={api}
+          readOnly={readOnly}
+          needsDeclaration={needsDeclaration}
+          organizationName={organizationName ?? null}
+        />
       )}
     </div>
   );

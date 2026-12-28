@@ -16,6 +16,7 @@ export const connectedDestinations = {
     complementarias: "Etapa 4 · Complementarias",
     resultados: "Resultados de avance",
     plan: "Brechas y plan",
+    versiones: "Versiones registradas",
   },
   licitud: {
     catalogo: "Actividad y evaluaciones",
