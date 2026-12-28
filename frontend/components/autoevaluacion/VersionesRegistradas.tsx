@@ -14,8 +14,14 @@ import {
 } from "@/lib/autoevaluacion/informe-html";
 import { COMPLETA } from "@/lib/autoevaluacion/textos";
 import { dateLabel } from "./PlanResultados";
+import {
+  CircuitBadges,
+  FuncionesPanel,
+  RevisionDecisionPanel,
+  type CircuitApi,
+} from "./RevisionDecision";
 
-export type VersionsApi = {
+export type VersionsApi = CircuitApi & {
   listVersions: () => Promise<VersionSummary[]>;
   previewVersion: () => Promise<VersionPreview>;
   registerVersion: (body: VersionRegisterIn) => Promise<VersionDetail>;
@@ -69,6 +75,7 @@ export function VersionesRegistradas({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [opened, setOpened] = useState(false);
+  const [expanded, setExpanded] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -135,6 +142,23 @@ export function VersionesRegistradas({
     setError("");
     try {
       const detail = await api.getVersion(summary.id);
+      const [rev, dec] = await Promise.all([
+        api.reviewState(summary.id),
+        api.decisionState(summary.id),
+      ]);
+      const entry = (x: {
+        outcome: string;
+        created_at: string;
+        created_by_name: string | null;
+        reason: string;
+        reference: string;
+      }) => ({
+        outcome: x.outcome,
+        at: x.created_at,
+        by: x.created_by_name,
+        reason: x.reason,
+        reference: x.reference,
+      });
       const html = buildAssessmentReportHtml(
         resultsOf(detail),
         {
@@ -145,6 +169,7 @@ export function VersionesRegistradas({
             registeredAt: detail.created_at,
             registeredBy: detail.registered_by,
             note: detail.note,
+            circuit: { reviews: rev.reviews.map(entry), decisions: dec.decisions.map(entry) },
           },
         },
         detail.bundle_hash
@@ -287,16 +312,42 @@ export function VersionesRegistradas({
                 {v.opportunities_total} oportunidades de mejora
               </p>
               {v.note && <p className="text-xs text-gray-600">Nota: {v.note}</p>}
-              <button
-                type="button"
-                onClick={() => void download(v)}
-                className="rounded-lg border border-blue-700 px-3 py-1.5 text-sm font-medium text-blue-800"
-              >
-                {COMPLETA.versionesVerInforme}
-              </button>
+              <CircuitBadges review={v.review} decision={v.decision} />
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => void download(v)}
+                  className="rounded-lg border border-blue-700 px-3 py-1.5 text-sm font-medium text-blue-800"
+                >
+                  {COMPLETA.versionesVerInforme}
+                </button>
+                <button
+                  type="button"
+                  aria-expanded={expanded === v.id}
+                  onClick={() => setExpanded(expanded === v.id ? null : v.id)}
+                  className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-800"
+                >
+                  {COMPLETA.revisionToggle}
+                </button>
+              </div>
+              {expanded === v.id && (
+                <RevisionDecisionPanel
+                  api={api}
+                  versionId={v.id}
+                  readOnly={readOnly}
+                  onChanged={() => void load()}
+                />
+              )}
             </li>
           ))}
         </ul>
+      )}
+      {versions && versions.length > 0 && (
+        <FuncionesPanel
+          api={api}
+          latestVersionId={versions[versions.length - 1].id}
+          readOnly={readOnly}
+        />
       )}
     </section>
   );

@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { sessionToken } from "@/lib/auth/session";
 import { completeApi } from "@/lib/api/autoevaluacion-completa";
+import { api as apiClient } from "@/lib/api/client";
 import { CompletaWorkspace, type CompletaApi } from "./CompletaWorkspace";
 
 export function CompletaConnected({
@@ -37,6 +38,20 @@ export function CompletaConnected({
         completeApi.registerVersion(await sessionToken(), organizationId, body),
       getVersion: async (versionId) =>
         completeApi.getVersion(await sessionToken(), organizationId, versionId),
+      authorities: async (kind) =>
+        completeApi.authorities(await sessionToken(), organizationId, kind),
+      grantAuthority: async (kind, body) =>
+        completeApi.grantAuthority(await sessionToken(), organizationId, kind, body),
+      reviewState: async (versionId) =>
+        completeApi.reviewState(await sessionToken(), organizationId, versionId),
+      registerReview: async (versionId, body) =>
+        completeApi.registerReview(await sessionToken(), organizationId, versionId, body),
+      decisionState: async (versionId) =>
+        completeApi.decisionState(await sessionToken(), organizationId, versionId),
+      registerDecision: async (versionId, body) =>
+        completeApi.registerDecision(await sessionToken(), organizationId, versionId, body),
+      listMembers: async () =>
+        apiClient.organizations.memberDirectory(await sessionToken(), organizationId),
       importEssential: async () =>
         completeApi.importEssential(await sessionToken(), organizationId),
     }),
