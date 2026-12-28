@@ -10,7 +10,13 @@ import type {
   ScopeIn,
   AnswerIn,
   ScopeStatus,
+  OverrideIn,
+  OverrideStatus,
+  QuestionOverride,
+  CompleteResults,
+  PlanIn,
 } from "@/lib/api/autoevaluacion-completa";
+import { PlanResultados } from "./PlanResultados";
 import { avancePorcentaje } from "@/lib/autoevaluacion/avance";
 import { AVISO_INDICE, COMPLETA } from "@/lib/autoevaluacion/textos";
 
@@ -20,6 +26,9 @@ export type CompletaApi = {
   putScope: (flagCode: string, body: ScopeIn) => Promise<CompleteEvaluation>;
   putAnswer: (questionId: string, body: AnswerIn) => Promise<CompleteEvaluation>;
   importEssential: () => Promise<ImportResult>;
+  putOverride: (questionId: string, body: OverrideIn) => Promise<CompleteEvaluation>;
+  getResults: () => Promise<CompleteResults>;
+  putPlan: (questionId: string, body: PlanIn) => Promise<CompleteResults>;
 };
 
 const ANSWERS: { value: AnswerValue; label: string }[] = [
@@ -41,7 +50,14 @@ const STAGES = [
   { id: "condicionadas", label: COMPLETA.etapa3 },
   { id: "complementarias", label: COMPLETA.etapa4 },
   { id: "resultados", label: COMPLETA.resultados },
+  { id: "plan", label: COMPLETA.plan },
 ] as const;
+
+const OVERRIDES: { value: OverrideStatus; label: string }[] = [
+  { value: "automatico", label: "Según las reglas de la autoevaluación" },
+  { value: "aplicable", label: "Aplicable" },
+  { value: "no_aplicable", label: "No aplicable" },
+];
 
 const inputClass =
   "mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100";
@@ -63,6 +79,96 @@ function draftsFrom(evaluation: CompleteEvaluation): Record<string, ScopeDraft> 
   );
 }
 
+function AplicabilidadPregunta({
+  questionId,
+  override,
+  readOnly,
+  busy,
+  onSave,
+}: {
+  questionId: string;
+  override: QuestionOverride | undefined;
+  readOnly: boolean;
+  busy: boolean;
+  onSave: (body: OverrideIn) => void;
+}) {
+  const savedStatus: OverrideStatus = override?.status ?? "automatico";
+  const [status, setStatus] = useState<OverrideStatus>(savedStatus);
+  const [reason, setReason] = useState(override?.rationale ?? "");
+  useEffect(() => {
+    setStatus(savedStatus);
+    setReason(override?.rationale ?? "");
+  }, [savedStatus, override?.rationale]);
+  const needsReason = status !== "automatico" || savedStatus !== "automatico";
+  const changed =
+    status !== savedStatus ||
+    (status !== "automatico" && reason.trim() !== (override?.rationale ?? ""));
+  return (
+    <details
+      className="rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700"
+      data-testid={`aplicabilidad-${questionId}`}
+    >
+      <summary className="cursor-pointer font-medium text-blue-800">
+        {COMPLETA.aplicabilidadTitulo}
+      </summary>
+      <div className="mt-2 space-y-2">
+        <p className="text-xs text-gray-500">{COMPLETA.aplicabilidadAyuda}</p>
+        <div
+          className="flex flex-wrap gap-4"
+          role="radiogroup"
+          aria-label={COMPLETA.aplicabilidadTitulo}
+        >
+          {OVERRIDES.map((option) => (
+            <label key={option.value} className="flex items-center gap-1 text-sm">
+              <input
+                type="radio"
+                name={`apl-${questionId}`}
+                value={option.value}
+                checked={status === option.value}
+                disabled={busy || readOnly}
+                onChange={() => {
+                  setStatus(option.value);
+                  if (option.value === savedStatus) setReason(override?.rationale ?? "");
+                  else setReason("");
+                }}
+              />
+              {option.label}
+            </label>
+          ))}
+        </div>
+        {needsReason && changed && (
+          <label className="block text-xs font-medium text-gray-600">
+            Motivo (obligatorio)
+            <textarea
+              value={reason}
+              maxLength={1000}
+              rows={2}
+              disabled={busy || readOnly}
+              onChange={(event) => setReason(event.target.value)}
+              className={`${inputClass} font-normal`}
+            />
+          </label>
+        )}
+        {!readOnly && changed && (
+          <button
+            type="button"
+            disabled={busy || (needsReason && !reason.trim())}
+            onClick={() =>
+              onSave({
+                status,
+                rationale: status === "automatico" ? reason.trim() || null : reason.trim(),
+              })
+            }
+            className="rounded-lg bg-blue-700 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-60"
+          >
+            {COMPLETA.aplicabilidadGuardar}
+          </button>
+        )}
+      </div>
+    </details>
+  );
+}
+
 function QuestionCard({
   question,
   catalog,
@@ -75,6 +181,8 @@ function QuestionCard({
   readOnly,
   pending,
   reason,
+  override,
+  onOverride,
   onAnswer,
   onReason,
   onConfirmChange,
@@ -92,12 +200,17 @@ function QuestionCard({
   readOnly: boolean;
   pending: AnswerValue | null;
   reason: string;
+  override?: QuestionOverride;
+  onOverride?: (body: OverrideIn) => void;
   onAnswer: (value: AnswerValue) => void;
   onReason: (value: string) => void;
   onConfirmChange: () => void;
   onNoteChange: (value: string) => void;
   onNoteBlur: () => void;
 }) {
+  const excluded = override?.status === "no_aplicable";
+  const isLegal =
+    question.nature === "obligacion_legal" || question.nature === "obligacion_condicionada";
   return (
     <fieldset
       className="space-y-2 rounded-lg border border-gray-200 bg-white p-3"
@@ -146,6 +259,20 @@ function QuestionCard({
           )}
         </div>
       </details>
+      {excluded && (
+        <p role="status" className="text-xs text-amber-800">
+          {COMPLETA.aplicabilidadNoAplicable}
+        </p>
+      )}
+      {isLegal && onOverride && (
+        <AplicabilidadPregunta
+          questionId={question.id}
+          override={override}
+          readOnly={readOnly}
+          busy={busy}
+          onSave={onOverride}
+        />
+      )}
       <div className="flex flex-wrap gap-4" role="radiogroup" aria-label={question.text}>
         {ANSWERS.map((option) => (
           <label key={option.value} className="flex items-center gap-1 text-sm">
@@ -154,7 +281,7 @@ function QuestionCard({
               name={`resp-${question.id}`}
               value={option.value}
               checked={(pending ?? answer) === option.value}
-              disabled={busy || readOnly}
+              disabled={busy || readOnly || excluded}
               onChange={() => onAnswer(option.value)}
             />
             {option.label}
@@ -195,7 +322,7 @@ function QuestionCard({
           value={note}
           maxLength={1000}
           rows={2}
-          disabled={!answer || !!pending || busy || readOnly}
+          disabled={!answer || !!pending || busy || readOnly || excluded}
           onChange={(event) => onNoteChange(event.target.value)}
           onBlur={onNoteBlur}
           className={`${inputClass} font-normal`}
@@ -291,6 +418,18 @@ export function CompletaWorkspace({
     }
   }
 
+  async function saveOverride(questionId: string, body: OverrideIn) {
+    mark(questionId, { busy: true, saved: false, error: "" });
+    try {
+      setEvaluation(await api.putOverride(questionId, body));
+      mark(questionId, { saved: true });
+    } catch (e) {
+      mark(questionId, { error: failureMessage(e) });
+    } finally {
+      mark(questionId, { busy: false });
+    }
+  }
+
   async function saveScope(flagCode: string, body: ScopeIn) {
     mark(flagCode, { busy: true, saved: false, error: "" });
     try {
@@ -349,8 +488,14 @@ export function CompletaWorkspace({
   const flagLabel = new Map(catalog.flags.map((f) => [f.code, f.label]));
   const isComplementary = (q: CompleteQuestion) =>
     q.nature === "buena_practica" || q.nature === "compromiso_voluntario";
+  const overrides = new Map((evaluation.question_overrides ?? []).map((o) => [o.question_id, o]));
+  const overrideOf = (q: CompleteQuestion) => {
+    const o = overrides.get(q.id);
+    return o && o.status !== "automatico" ? o : undefined;
+  };
   const isApplicableConditional = (q: CompleteQuestion) =>
-    q.nature === "obligacion_condicionada" && flagStatus.get(q.applies_if) === "aplicable";
+    q.nature === "obligacion_condicionada" &&
+    (flagStatus.get(q.applies_if) === "aplicable" || overrideOf(q) !== undefined);
 
   const cat: CompleteCatalog = catalog;
   function renderQuestions(
@@ -382,6 +527,8 @@ export function CompletaWorkspace({
                 saved={!!saved[question.id]}
                 error={errors[question.id] ?? ""}
                 readOnly={readOnly}
+                override={overrideOf(question)}
+                onOverride={(body) => void saveOverride(question.id, body)}
                 pending={pendingAnswers[question.id]?.value ?? null}
                 reason={pendingAnswers[question.id]?.reason ?? ""}
                 onAnswer={(value) => {
@@ -754,7 +901,22 @@ export function CompletaWorkspace({
         </>
       )}
 
-      {stage === "resultados" && <ResultadosAvance progress={progress} onSection={onSection} />}
+      {stage === "resultados" && (
+        <>
+          <ResultadosAvance progress={progress} onSection={onSection} />
+          <div>
+            <button
+              type="button"
+              onClick={() => onSection("plan")}
+              className="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700"
+            >
+              Ver brechas y plan
+            </button>
+          </div>
+        </>
+      )}
+
+      {stage === "plan" && <PlanResultados api={api} readOnly={readOnly} onSection={onSection} />}
     </div>
   );
 }

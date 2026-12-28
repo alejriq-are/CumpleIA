@@ -34,7 +34,10 @@ test.beforeAll(async () => {
     };
     const state = {
       scope: {}, answers: [], calls: [], free: Number(window.__free ?? 0), fail: null,
+      overrides: {}, plans: {},
     };
+    const BASE_RISK = {g1:"alto", g2:"medio", c1:"alto", c2:"medio", c3:"alto"};
+    const DUE = {alto:"2027-10-14", medio:"2027-11-14", bajo:"2027-12-14"};
     window.demo = state;
     const idx = (list, total) => {
       const c = (v) => list.filter(x => x === v).length;
@@ -44,7 +47,8 @@ test.beforeAll(async () => {
     };
     const status = (flag) => state.scope[flag]?.status ?? "pendiente";
     const evaluation = () => {
-      const generalIds = ["g1","g2"];
+      const excluded = (id) => state.overrides[id]?.status === "no_aplicable";
+      const generalIds = ["g1","g2"].filter(id => !excluded(id));
       const conditional = [["c1","consent"],["c2","consent"],["c3","processors"]];
       const applicable = conditional.filter(([, f]) => status(f) === "aplicable");
       const ans = (id) => state.answers.find(a => a.question_id === id)?.answer;
@@ -55,8 +59,9 @@ test.beforeAll(async () => {
           rationale: state.scope[f.code]?.rationale ?? null, source: state.scope[f.code]?.source ?? null,
           decided_at: state.scope[f.code] ? "2026-12-27T12:00:00Z" : null})),
         answers: state.answers.slice(),
+        question_overrides: Object.entries(state.overrides).map(([question_id, o]) => ({question_id, status:o.status, rationale:o.rationale, decided_at:"2026-12-27T12:00:00Z"})),
         progress: {
-          general: idx(generalIds.map(ans).filter(Boolean), 2),
+          general: idx(generalIds.map(ans).filter(Boolean), generalIds.length),
           conditional: {...idx(applicable.map(([id]) => ans(id)).filter(Boolean), applicable.length),
             catalog_total: 3,
             pending_questions: conditional.filter(([, f]) => status(f) === "pendiente").length,
@@ -71,6 +76,35 @@ test.beforeAll(async () => {
     const maybeFail = () => {
       if (state.fail === "402") throw new ApiError(402, "La organización requiere una suscripción activa");
     };
+    const results = () => {
+      const ans = (id) => state.answers.find(a => a.question_id === id);
+      const names = {g1:"¿Informas para qué usas los datos?", g2:"¿Conservas los datos solo el tiempo necesario?",
+        c1:"¿Puedes probar el consentimiento?", c2:"¿Puedes revocar el consentimiento?", c3:"¿Hay contrato con el encargado?"};
+      const flagOf = {c1:"consent", c2:"consent", c3:"processors"};
+      const gaps = Object.keys(BASE_RISK).filter(id => {
+        const o = state.overrides[id]?.status;
+        if (o === "no_aplicable") return false;
+        if (id.startsWith("c") && o !== "aplicable" && status(flagOf[id]) !== "aplicable") return false;
+        return ["no","partial"].includes(ans(id)?.answer);
+      }).map(id => {
+        const plan = state.plans[id];
+        const risk = plan?.risk_adjusted ?? BASE_RISK[id];
+        return {question_id:id, section_id:"s1", article:"Art. 3", text:names[id], nature:id.startsWith("g") ? "obligacion_legal" : "obligacion_condicionada",
+          answer: ans(id).answer, note: ans(id).note, corrective_action:"Acción de " + id,
+          base_risk: BASE_RISK[id], risk, recommended_due: DUE[risk], plan: plan ?? null};
+      }).sort((a, b) => ["alto","medio","bajo"].indexOf(a.risk) - ["alto","medio","bajo"].indexOf(b.risk));
+      const opportunities = ["k1","k2"].filter(id => ["no","partial"].includes(ans(id)?.answer)).map(id => ({
+        question_id:id, article:"Art. 51", text: id === "k1" ? "¿Tienes un programa de mejora continua?" : "¿Te comprometes a publicar tu política?",
+        nature: id === "k1" ? "buena_practica" : "compromiso_voluntario", answer: ans(id).answer, note:null, corrective_action:"Acción de " + id}));
+      const by = {alto:0, medio:0, bajo:0}; gaps.forEach(g => by[g.risk]++);
+      return {catalog_version: catalog.catalog_version, legal_caveat: catalog.legal_caveat, assessment_date:"2026-12-27",
+        effective_date:"2027-10-15", before_effective:true,
+        summary:{gaps_total:gaps.length, gaps_by_risk:by, opportunities_total:opportunities.length,
+          unanswered_applicable_questions:0, pending_questions:0,
+          pending_flags: catalog.flags.filter(f => status(f.code) === "pendiente").length,
+          declared_compliant_pending_check: state.answers.filter(a => a.answer === "yes").length},
+        gaps, opportunities};
+    };
     const api = {
       getCatalog: async () => catalog,
       getEvaluation: async () => evaluation(),
@@ -84,6 +118,17 @@ test.beforeAll(async () => {
         state.answers = [...state.answers.filter(x => x.question_id !== qid),
           {question_id:qid, answer:body.answer, note:body.note, answered_at:"2026-12-27T12:00:00Z"}];
         return evaluation();
+      },
+      putOverride: async (qid, body) => {
+        state.calls.push({kind:"override", qid, body}); maybeFail();
+        state.overrides[qid] = body;
+        return evaluation();
+      },
+      getResults: async () => results(),
+      putPlan: async (qid, body) => {
+        state.calls.push({kind:"plan", qid, body}); maybeFail();
+        state.plans[qid] = body;
+        return results();
       },
       importEssential: async () => {
         state.calls.push({kind:"import"});
@@ -469,4 +514,131 @@ test("el Lector consulta las etapas 3 y 4 sin poder responder", async ({ page })
   await open(page, { readOnly: true });
   await page.getByRole("button", { name: COMPLETA_ETAPA4 }).click();
   await expect(page.getByTestId("pregunta-k1").getByLabel("Sí", { exact: true })).toBeDisabled();
+});
+
+// --- F5b: aplicabilidad por pregunta, brechas y plan ------------------------------------------
+
+const COMPLETA_PLAN = "Brechas y plan";
+
+async function answer(page: Page, id: string, label: string) {
+  await page.getByTestId(`pregunta-${id}`).getByLabel(label, { exact: true }).check();
+  await expect(page.getByTestId(`pregunta-${id}`).getByText("Guardado")).toBeVisible();
+}
+
+test("Brechas y plan lista las brechas por riesgo con fecha recomendada y oportunidades", async ({
+  page,
+}) => {
+  await open(page);
+  await answer(page, "g1", "No");
+  await answer(page, "g2", "Parcial");
+  await page.getByRole("button", { name: COMPLETA_ETAPA4 }).click();
+  await answer(page, "k1", "No");
+  await page.getByRole("button", { name: COMPLETA_PLAN, exact: true }).click();
+  const view = page.getByTestId("brechas-plan");
+  await expect(view.getByText("2 brechas")).toBeVisible();
+  await expect(view.getByText("Alto 1 · Medio 1 · Bajo 0")).toBeVisible();
+  await expect(view.getByText("15-10-2027")).toBeVisible();
+  const items = view.locator("[data-testid^='brecha-']");
+  await expect(items.nth(0)).toHaveAttribute("data-testid", "brecha-g1");
+  await expect(items.nth(0).getByText("14-10-2027")).toBeVisible();
+  await expect(items.nth(1).getByText("14-11-2027")).toBeVisible();
+  await expect(page.getByTestId("oportunidad-k1")).toBeVisible();
+  await expect(view.getByText("no se consideran brechas", { exact: false })).toBeVisible();
+});
+
+test("Brechas y plan guarda responsable y estado sin pedir motivos innecesarios", async ({
+  page,
+}) => {
+  await open(page);
+  await answer(page, "g1", "No");
+  await page.getByRole("button", { name: COMPLETA_PLAN, exact: true }).click();
+  const gap = page.getByTestId("brecha-g1");
+  await gap.getByLabel("Responsable").fill("Gerencia");
+  await gap.getByLabel("Estado").selectOption("en_curso");
+  await gap.getByLabel("Respaldo (referencia en texto, opcional)").fill("Política v2");
+  await gap.getByRole("button", { name: "Guardar plan" }).click();
+  await expect(gap.getByText("Guardado")).toBeVisible();
+  const plan = (await calls(page)).filter((c) => (c as { kind: string }).kind === "plan");
+  expect(plan).toEqual([
+    {
+      kind: "plan",
+      qid: "g1",
+      body: {
+        risk_adjusted: null,
+        risk_reason: null,
+        owner: "Gerencia",
+        agreed_due: null,
+        agreed_due_reason: null,
+        status: "en_curso",
+        status_reason: null,
+        evidence_ref: "Política v2",
+      },
+    },
+  ]);
+});
+
+test("Brechas y plan exige motivo al cambiar riesgo, fecha o descartar", async ({ page }) => {
+  await open(page);
+  await answer(page, "g1", "No");
+  await page.getByRole("button", { name: COMPLETA_PLAN, exact: true }).click();
+  const gap = page.getByTestId("brecha-g1");
+  const save = gap.getByRole("button", { name: "Guardar plan" });
+  await gap.getByLabel("Riesgo", { exact: true }).selectOption("medio");
+  await expect(save).toBeDisabled();
+  await expect(gap.getByText("Falta indicar el motivo del cambio de riesgo")).toBeVisible();
+  await gap.getByLabel("Motivo del cambio de riesgo (obligatorio)").fill("Pocos titulares");
+  await expect(save).toBeEnabled();
+  await gap.getByLabel("Fecha acordada").fill("2027-06-30");
+  await expect(save).toBeDisabled();
+  await gap.getByLabel("Motivo de la fecha distinta (obligatorio)").fill("Adelantamos");
+  await gap.getByLabel("Estado").selectOption("descartada");
+  await expect(save).toBeDisabled();
+  await gap.getByLabel("Motivo para descartar (obligatorio)").fill("Ya no corresponde");
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(gap.getByText("Guardado")).toBeVisible();
+  const body = (
+    (await calls(page)).find((c) => (c as { kind: string }).kind === "plan") as {
+      body: Record<string, unknown>;
+    }
+  ).body;
+  expect(body).toMatchObject({
+    risk_adjusted: "medio",
+    risk_reason: "Pocos titulares",
+    agreed_due: "2027-06-30",
+    agreed_due_reason: "Adelantamos",
+    status: "descartada",
+    status_reason: "Ya no corresponde",
+  });
+});
+
+test("el Lector consulta brechas y plan sin poder guardar", async ({ page }) => {
+  await open(page, { readOnly: true });
+  await page.getByRole("button", { name: COMPLETA_PLAN, exact: true }).click();
+  await expect(page.getByTestId("brechas-plan")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Guardar plan" })).toHaveCount(0);
+});
+
+test("anular la aplicabilidad de una pregunta exige motivo y la saca del avance", async ({
+  page,
+}) => {
+  await open(page);
+  await answer(page, "g2", "No");
+  const card = page.getByTestId("pregunta-g2");
+  await card.getByText("Aplicabilidad de esta pregunta").click();
+  await card.getByLabel("No aplicable", { exact: true }).check();
+  const save = card.getByRole("button", { name: "Guardar aplicabilidad" });
+  await expect(save).toBeDisabled();
+  await card.getByLabel("Motivo (obligatorio)").fill("No tratamos datos de clientes");
+  await save.click();
+  await expect(card.getByText("marcada como no aplicable", { exact: false })).toBeVisible();
+  await expect(card.getByLabel("Sí", { exact: true })).toBeDisabled();
+  await expect(page.getByText("0 de 1")).toBeVisible();
+  expect(await calls(page)).toContainEqual({
+    kind: "override",
+    qid: "g2",
+    body: { status: "no_aplicable", rationale: "No tratamos datos de clientes" },
+  });
+  await page.getByRole("button", { name: COMPLETA_PLAN, exact: true }).click();
+  await expect(page.getByTestId("brecha-g2")).toHaveCount(0);
 });

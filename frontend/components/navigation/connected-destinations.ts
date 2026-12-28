@@ -15,6 +15,7 @@ export const connectedDestinations = {
     condicionadas: "Etapa 3 · Obligaciones condicionadas",
     complementarias: "Etapa 4 · Complementarias",
     resultados: "Resultados de avance",
+    plan: "Brechas y plan",
   },
   licitud: {
     catalogo: "Actividad y evaluaciones",

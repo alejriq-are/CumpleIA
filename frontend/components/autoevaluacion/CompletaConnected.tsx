@@ -24,6 +24,11 @@ export function CompletaConnected({
         completeApi.putScope(await sessionToken(), organizationId, flagCode, body),
       putAnswer: async (questionId, body) =>
         completeApi.putAnswer(await sessionToken(), organizationId, questionId, body),
+      putOverride: async (questionId, body) =>
+        completeApi.putOverride(await sessionToken(), organizationId, questionId, body),
+      getResults: async () => completeApi.getResults(await sessionToken(), organizationId),
+      putPlan: async (questionId, body) =>
+        completeApi.putPlan(await sessionToken(), organizationId, questionId, body),
       importEssential: async () =>
         completeApi.importEssential(await sessionToken(), organizationId),
     }),

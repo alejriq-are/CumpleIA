@@ -558,6 +558,25 @@ test.beforeEach(async ({ page }) => {
           },
         ],
       });
+    if (pathname === "/autoevaluacion/completa/resultados")
+      return result({
+        catalog_version: "1.1.0-prototipo-dos-etapas",
+        legal_caveat: "Catálogo en borrador.",
+        assessment_date: "2026-12-27",
+        effective_date: "2027-10-15",
+        before_effective: true,
+        summary: {
+          gaps_total: 0,
+          gaps_by_risk: { alto: 0, medio: 0, bajo: 0 },
+          opportunities_total: 0,
+          unanswered_applicable_questions: 1,
+          pending_questions: 1,
+          pending_flags: 1,
+          declared_compliant_pending_check: 0,
+        },
+        gaps: [],
+        opportunities: [],
+      });
     if (pathname === "/autoevaluacion/completa")
       return result({
         id: null,
@@ -6954,6 +6973,11 @@ test("Autoevaluación para la organización carga la evaluación completa y camb
   );
   await section(page, "Resultados de avance");
   await expect(main(page).getByTestId("resultados-avance")).toBeVisible();
+  await section(page, "Brechas y plan");
+  await expect(main(page).getByTestId("brechas-plan")).toBeVisible();
+  await expect(page.getByTestId("connected-destination")).toHaveText(
+    "Autoevaluación › Brechas y plan"
+  );
   expect(calls.filter((v) => v.path.startsWith("/diagnostico"))).toEqual([]);
   expect(calls.filter((v) => v.method !== "GET")).toEqual([]);
   expect(errors).toEqual([]);
