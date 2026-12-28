@@ -24,6 +24,9 @@ export const COMPLETA = {
   etapa1: "Etapa 1 · Obligaciones generales",
   etapa2: "Etapa 2 · Definición de supuestos",
   lectura: "Tienes acceso de solo lectura: puedes consultar las respuestas, pero no modificarlas.",
+  ultimoCambio: "Último cambio",
+  sinDeclaracion:
+    "Para guardar cambios, marca arriba «Declaro que esta sesión usa solo datos ficticios». Mientras tanto puedes consultar, pero no modificar.",
   importarTitulo: "Trae tus respuestas de la autoevaluación gratuita",
   importarDetalle:
     "Se copian una sola vez a la evaluación de tu organización. Tu autoevaluación gratuita no cambia.",

@@ -20,6 +20,7 @@ from app.db.assessment_catalog import (
     AssessmentCatalogSection,
     AssessmentCatalogVersion,
 )
+from app.db.models import Profile
 from app.db.org_self_assessment import (
     OrgSelfAssessment,
     OrgSelfAssessmentAnswer,
@@ -426,6 +427,44 @@ async def import_essential(
     return len(rows)
 
 
+async def last_changes(db: AsyncSession, assessment_id: uuid.UUID) -> dict[str, dict]:
+    """Último cambio de respuesta con motivo, por pregunta (solo lectura, desde la auditoría).
+
+    Devuelve {question_id: {at, by, reason}}; `by` es el nombre (o el correo) de quien lo hizo.
+    """
+    events = (
+        await db.scalars(
+            select(OrgSelfAssessmentEvent)
+            .where(
+                OrgSelfAssessmentEvent.assessment_id == assessment_id,
+                OrgSelfAssessmentEvent.event_type == "respuesta",
+                OrgSelfAssessmentEvent.new_value["change_reason"].astext.is_not(None),
+            )
+            .order_by(OrgSelfAssessmentEvent.created_at.desc())
+        )
+    ).all()
+    latest: dict[str, OrgSelfAssessmentEvent] = {}
+    for ev in events:
+        latest.setdefault(ev.subject, ev)
+    ids = {ev.actor_id for ev in latest.values()}
+    names: dict[uuid.UUID, str] = {}
+    if ids:
+        rows = await db.execute(
+            select(Profile.id, Profile.full_name, Profile.email).where(
+                Profile.id.in_(ids)
+            )
+        )
+        names = {r.id: ((r.full_name or "").strip() or r.email) for r in rows}
+    return {
+        q: {
+            "at": ev.created_at,
+            "by": names.get(ev.actor_id),
+            "reason": ev.new_value["change_reason"],
+        }
+        for q, ev in latest.items()
+    }
+
+
 async def build_evaluation(
     db: AsyncSession,
     organization_id: uuid.UUID,
@@ -458,8 +497,10 @@ async def build_evaluation(
     answers: list[OrgSelfAssessmentAnswer] = []
     scopes: dict[str, OrgSelfAssessmentScope] = {}
     overrides: dict[str, OrgSelfAssessmentQuestionOverride] = {}
+    changes: dict[str, dict] = {}
     if assessment is not None:
         overrides = await _overrides(db, assessment.id)
+        changes = await last_changes(db, assessment.id)
         answers = list(
             (
                 await db.scalars(
@@ -519,6 +560,7 @@ async def build_evaluation(
                 "answer": a.answer,
                 "note": a.note,
                 "answered_at": a.answered_at,
+                "last_change": changes.get(a.question_id),
             }
             for a in answers
         ],
@@ -823,7 +865,9 @@ async def build_results(
     scopes: dict[str, str] = {}
     overrides: dict[str, OrgSelfAssessmentQuestionOverride] = {}
     plans: dict[str, OrgSelfAssessmentRemediation] = {}
+    changes: dict[str, dict] = {}
     if assessment is not None:
+        changes = await last_changes(db, assessment.id)
         answers = {
             a.question_id: a
             for a in (
@@ -876,6 +920,7 @@ async def build_results(
                         "answer": answer.answer,
                         "note": answer.note,
                         "corrective_action": q.corrective_action,
+                        "last_change": changes.get(q.id),
                     }
                 )
             continue
@@ -903,6 +948,7 @@ async def build_results(
                 "nature": q.nature,
                 "answer": answer.answer,
                 "note": answer.note,
+                "last_change": changes.get(q.id),
                 "corrective_action": q.corrective_action,
                 "base_risk": q.base_risk,
                 "risk": risk,

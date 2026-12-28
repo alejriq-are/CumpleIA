@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useFictionDeclaration } from "@/components/navigation/FictionDeclaration";
 import type { AnswerValue } from "@/lib/api/autoevaluacion-esencial";
 import type {
   CompleteCatalog,
@@ -15,8 +16,10 @@ import type {
   QuestionOverride,
   CompleteResults,
   PlanIn,
+  LastChange,
 } from "@/lib/api/autoevaluacion-completa";
 import { PlanResultados } from "./PlanResultados";
+import { UltimoCambio } from "./UltimoCambio";
 import { avancePorcentaje } from "@/lib/autoevaluacion/avance";
 import { AVISO_INDICE, COMPLETA } from "@/lib/autoevaluacion/textos";
 
@@ -175,6 +178,7 @@ function QuestionCard({
   context,
   answer,
   note,
+  lastChange,
   busy,
   saved,
   error,
@@ -194,6 +198,7 @@ function QuestionCard({
   context?: string;
   answer: AnswerValue | undefined;
   note: string;
+  lastChange?: LastChange | null;
   busy: boolean;
   saved: boolean;
   error: string;
@@ -328,6 +333,7 @@ function QuestionCard({
           className={`${inputClass} font-normal`}
         />
       </label>
+      <UltimoCambio change={lastChange} testId={`ultimo-cambio-${question.id}`} />
       {saved && !busy && !pending && <p className="text-xs text-green-700">Guardado</p>}
       {error && (
         <p role="alert" className="text-xs text-red-700">
@@ -341,7 +347,7 @@ function QuestionCard({
 export function CompletaWorkspace({
   api,
   section,
-  readOnly,
+  readOnly: viewerReadOnly,
   onSection,
 }: {
   api: CompletaApi;
@@ -349,6 +355,10 @@ export function CompletaWorkspace({
   readOnly: boolean;
   onSection: (section: string) => void;
 }) {
+  // Dentro del espacio conectado, guardar exige la declaración de datos ficticios de la sesión.
+  const [declared, , declarationShared] = useFictionDeclaration();
+  const needsDeclaration = !viewerReadOnly && declarationShared && !declared;
+  const readOnly = viewerReadOnly || needsDeclaration;
   const [phase, setPhase] = useState<"loading" | "error" | "ready">("loading");
   const [loadError, setLoadError] = useState("");
   const [catalog, setCatalog] = useState<CompleteCatalog | null>(null);
@@ -523,6 +533,7 @@ export function CompletaWorkspace({
                 context={context?.(question)}
                 answer={answer?.answer}
                 note={notes[question.id] ?? ""}
+                lastChange={answer?.last_change}
                 busy={!!busy[question.id]}
                 saved={!!saved[question.id]}
                 error={errors[question.id] ?? ""}
@@ -611,9 +622,14 @@ export function CompletaWorkspace({
         <p className="text-sm text-gray-600">
           {catalog.legal_caveat} Cada respuesta se guarda al instante.
         </p>
-        {readOnly && (
+        {viewerReadOnly && (
           <p role="status" className="rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-700">
             {COMPLETA.lectura}
+          </p>
+        )}
+        {needsDeclaration && (
+          <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            {COMPLETA.sinDeclaracion}
           </p>
         )}
         {tabs}
@@ -908,7 +924,7 @@ export function CompletaWorkspace({
             <button
               type="button"
               onClick={() => onSection("plan")}
-              className="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700"
+              className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
             >
               Ver brechas y plan
             </button>

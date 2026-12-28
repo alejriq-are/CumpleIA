@@ -73,11 +73,18 @@ class ScopeOut(BaseModel):
     decided_at: datetime | None
 
 
+class LastChangeOut(BaseModel):
+    at: datetime
+    by: str | None
+    reason: str
+
+
 class AnswerOut(BaseModel):
     question_id: str
     answer: str
     note: str | None
     answered_at: datetime
+    last_change: LastChangeOut | None = None
 
 
 class OverrideOut(BaseModel):
@@ -263,6 +270,7 @@ class GapOut(BaseModel):
     answer: str
     note: str | None
     corrective_action: str
+    last_change: LastChangeOut | None = None
     base_risk: str
     risk: str
     recommended_due: date
@@ -277,6 +285,7 @@ class OpportunityOut(BaseModel):
     answer: str
     note: str | None
     corrective_action: str
+    last_change: LastChangeOut | None = None
 
 
 class ResultsSummaryOut(BaseModel):
