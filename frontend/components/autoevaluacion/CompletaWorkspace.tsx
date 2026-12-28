@@ -348,11 +348,13 @@ export function CompletaWorkspace({
   api,
   section,
   readOnly: viewerReadOnly,
+  organizationName,
   onSection,
 }: {
   api: CompletaApi;
   section: string;
   readOnly: boolean;
+  organizationName?: string | null;
   onSection: (section: string) => void;
 }) {
   // Dentro del espacio conectado, guardar exige la declaración de datos ficticios de la sesión.
@@ -932,7 +934,14 @@ export function CompletaWorkspace({
         </>
       )}
 
-      {stage === "plan" && <PlanResultados api={api} readOnly={readOnly} onSection={onSection} />}
+      {stage === "plan" && (
+        <PlanResultados
+          api={api}
+          readOnly={readOnly}
+          organizationName={organizationName ?? null}
+          onSection={onSection}
+        />
+      )}
     </div>
   );
 }

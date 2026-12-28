@@ -1,6 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
 import path from "node:path";
+import fs from "node:fs";
 import { browserBundle } from "./helpers/browser-bundle";
+import { buildAssessmentReportHtml } from "../lib/autoevaluacion/informe-html";
+import type { CompleteResults } from "../lib/api/autoevaluacion-completa";
 
 let script: string;
 
@@ -142,7 +145,7 @@ test.beforeAll(async () => {
     };
     function Harness() {
       const [section, setSection] = useState("generales");
-      const workspace = React.createElement(CompletaWorkspace, {api, section, readOnly: !!window.__readOnly, onSection: setSection});
+      const workspace = React.createElement(CompletaWorkspace, {api, section, readOnly: !!window.__readOnly, organizationName: window.__org ?? null, onSection: setSection});
       return window.__fiction
         ? React.createElement(FictionDeclarationProvider, null, React.createElement(FictionRibbonCheckbox), workspace)
         : workspace;
@@ -704,4 +707,82 @@ test("«Ver brechas y plan» es un botón destacado", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Resultados de avance" }).first().click();
   await expect(page.getByRole("button", { name: "Ver brechas y plan" })).toHaveClass(/bg-blue-700/);
+});
+
+test("descarga el informe de brechas y plan con la organización, el plan y los avisos", async ({
+  page,
+}) => {
+  await open(page);
+  await page.evaluate(() => {
+    (window as unknown as { __org: string }).__org = "Academia <Horizonte> SpA";
+  });
+  await page.getByTestId("pregunta-g1").getByLabel("No", { exact: true }).check();
+  await page.getByRole("button", { name: COMPLETA_PLAN }).first().click();
+  await page.getByLabel("Responsable").fill("Gerencia General");
+  await page.getByRole("button", { name: "Guardar plan" }).click();
+  await expect(page.getByText("Guardado")).toBeVisible();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Descargar informe (HTML)" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe(
+    "informe-autoevaluacion-academia-horizonte-spa-2026-12-27.html"
+  );
+  const html = fs.readFileSync((await download.path())!, "utf8");
+  expect(html).toContain("Informe de autoevaluación: brechas y plan");
+  expect(html).toContain("¿Informas para qué usas los datos?");
+  expect(html).toContain("Gerencia General");
+  expect(html).toContain("14-10-2027");
+  expect(html).toContain("Esto no acredita cumplimiento");
+  expect(html).toContain("Huella del contenido");
+  expect(html).not.toContain("<script");
+});
+
+test("el informe escapa los textos y no depende de la red", () => {
+  const results = {
+    catalog_version: "1.1.0",
+    legal_caveat: "Aviso <b>legal</b>",
+    assessment_date: "2026-12-27",
+    effective_date: "2027-10-15",
+    before_effective: true,
+    summary: {
+      gaps_total: 1,
+      gaps_by_risk: { alto: 1, medio: 0, bajo: 0 },
+      opportunities_total: 0,
+      unanswered_applicable_questions: 0,
+      pending_questions: 0,
+      pending_flags: 0,
+      declared_compliant_pending_check: 0,
+    },
+    gaps: [
+      {
+        question_id: "g1",
+        section_id: "s1",
+        article: "Art. 3",
+        text: "<img src=x onerror=alert(1)>",
+        nature: "obligacion_legal",
+        answer: "no",
+        note: "nota <script>x</script>",
+        last_change: { at: "2026-12-27T12:00:00Z", by: "A & B", reason: "porque <i>sí</i>" },
+        corrective_action: "Acción",
+        base_risk: "alto",
+        risk: "alto",
+        recommended_due: "2027-10-14",
+        plan: null,
+      },
+    ],
+    opportunities: [],
+  } as unknown as CompleteResults;
+  const html = buildAssessmentReportHtml(
+    results,
+    { organizationName: '"Org" & Cía', generatedAt: new Date("2026-12-27T12:00:00Z") },
+    null
+  );
+  expect(html).not.toContain("<img");
+  expect(html).not.toContain("<script");
+  expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
+  expect(html).toContain("&quot;Org&quot; &amp; Cía");
+  expect(html).toContain("A &amp; B");
+  expect(html).toContain("default-src 'none'");
+  expect(html).toContain("Huella del contenido no disponible");
+  expect(html).toContain("Sin asignar");
 });

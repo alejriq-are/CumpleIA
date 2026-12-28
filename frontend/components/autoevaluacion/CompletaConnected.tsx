@@ -9,11 +9,13 @@ export function CompletaConnected({
   organizationId,
   section,
   readOnly,
+  organizationName,
   onSection,
 }: {
   organizationId: string;
   section: string;
   readOnly: boolean;
+  organizationName?: string | null;
   onSection: (section: string) => void;
 }) {
   const api = useMemo<CompletaApi>(
@@ -35,6 +37,12 @@ export function CompletaConnected({
     [organizationId]
   );
   return (
-    <CompletaWorkspace api={api} section={section} readOnly={readOnly} onSection={onSection} />
+    <CompletaWorkspace
+      api={api}
+      section={section}
+      readOnly={readOnly}
+      organizationName={organizationName}
+      onSection={onSection}
+    />
   );
 }
