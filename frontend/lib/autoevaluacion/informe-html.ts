@@ -5,7 +5,18 @@
 import type { CompleteResults, Gap, Risk } from "@/lib/api/autoevaluacion-completa";
 import { AVISO_INDICE, COMPLETA } from "./textos";
 
-export type ReportMeta = { organizationName: string | null; generatedAt: Date };
+export type RegisteredMeta = {
+  version: number;
+  registeredAt: string;
+  registeredBy: string | null;
+  note: string | null;
+};
+export type ReportMeta = {
+  organizationName: string | null;
+  generatedAt: Date;
+  /** Si es una versión registrada: número, fecha, persona y nota (la huella la entrega el servidor). */
+  registered?: RegisteredMeta;
+};
 
 const RISK_LABEL: Record<Risk, string> = { alto: "Alto", medio: "Medio", bajo: "Bajo" };
 const STATUS_LABEL: Record<string, string> = {
@@ -54,6 +65,14 @@ ul{padding-left:1.2rem}.small{font-size:.85rem;color:#334155}
 footer{margin-top:2rem;border-top:1px solid #cbd5e1;padding-top:.8rem}
 @media print{.banner,.note{break-inside:avoid}main{padding:0}}
 `;
+
+function registeredBlock(r?: RegisteredMeta) {
+  if (!r) return "";
+  const when = new Date(r.registeredAt).toLocaleDateString("es-CL");
+  return `<div class="note" role="note"><strong>Versión ${r.version}</strong> · registrada el ${e(when)}${
+    r.registeredBy ? ` por ${e(r.registeredBy)}` : ""
+  }${r.note ? `<br>Nota: ${e(r.note)}` : ""}<br><span class="small">Es una fotografía inalterable de lo declarado ese día; no cambia aunque la evaluación se siga trabajando.</span></div>`;
+}
 
 function summarySection(r: CompleteResults) {
   const s = r.summary;
@@ -151,6 +170,7 @@ export function buildAssessmentReportHtml(
 <div class="banner" role="note">Datos declarados por la organización · Esto no acredita cumplimiento</div>
 <h1>Informe de autoevaluación: brechas y plan</h1>
 ${org ? `<p><strong>${e(org)}</strong></p>` : ""}
+${registeredBlock(meta.registered)}
 <p class="small">Catálogo ${e(results.catalog_version)} · Entrada en vigencia de la ley: ${e(
     dateLabel(results.effective_date)
   )} · Fecha de la evaluación: ${e(dateLabel(results.assessment_date))} · Informe generado el ${e(
@@ -164,7 +184,9 @@ ${opportunitiesSection(results)}
 <p class="small">${e(COMPLETA.planAviso)} ${e(AVISO_INDICE)}</p>
 <p class="small">${
     digest
-      ? `Huella del contenido (SHA-256): <code>${e(digest)}</code>. Identifica el contenido de este informe; no registra su emisión.`
+      ? meta.registered
+        ? `Huella de la versión registrada (SHA-256): <code>${e(digest)}</code>. La calculó el servidor al registrar la versión y no cambia.`
+        : `Huella del contenido (SHA-256): <code>${e(digest)}</code>. Identifica el contenido de este informe; no registra su emisión.`
       : "Huella del contenido no disponible en este navegador. Este informe no registra su emisión."
   }</p>
 </footer>
@@ -177,7 +199,8 @@ ${opportunitiesSection(results)}
 /** Nombre de archivo seguro: organización y fecha de la evaluación. */
 export function assessmentReportFileName(
   results: CompleteResults,
-  organizationName: string | null
+  organizationName: string | null,
+  version?: number
 ) {
   const full = (organizationName ?? "")
     .normalize("NFD")
@@ -188,5 +211,5 @@ export function assessmentReportFileName(
   const cut = full.slice(0, 41).lastIndexOf("-");
   const slug =
     (full.length <= 40 ? full : cut > 0 ? full.slice(0, cut) : full.slice(0, 40)) || "organizacion";
-  return `informe-autoevaluacion-${slug}-${results.assessment_date}.html`;
+  return `informe-autoevaluacion-${slug}${version ? `-v${version}` : ""}-${results.assessment_date}.html`;
 }

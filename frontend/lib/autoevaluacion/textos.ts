@@ -51,6 +51,21 @@ export const COMPLETA = {
   informeAyuda:
     "Un solo archivo que se abre sin conexión y se imprime desde el navegador. No registra quién lo emitió ni cuándo.",
   informeError: "No se pudo preparar la descarga. Inténtalo de nuevo.",
+  versionesTitulo: "Versiones registradas",
+  versionesAyuda:
+    "Una versión es una fotografía fechada e inalterable de lo que declaraste y de tu plan, con las reglas de plazo de ese día. Puedes seguir trabajando después: la próxima será la versión siguiente.",
+  versionesVacio: "Todavía no hay versiones registradas.",
+  versionesRegistrar: "Registrar versión",
+  versionesGuardarAntes:
+    "Se registra solo lo ya guardado: guarda antes los cambios del plan que tengas en pantalla.",
+  versionesNota: "Nota de la versión (opcional)",
+  versionesConfirmar: "Confirmar registro",
+  versionesCancelar: "Cancelar",
+  versionesVerInforme: "Descargar informe de esta versión",
+  versionesSinEvaluacion: "Todavía no hay respuestas guardadas: no hay nada que registrar.",
+  versionesCambio:
+    "La evaluación cambió mientras preparabas el registro. Revisa la vista previa actualizada y confirma de nuevo.",
+  versionesError: "No se pudo completar la acción. Inténtalo de nuevo.",
   planGuardar: "Guardar plan",
   aplicabilidadTitulo: "Aplicabilidad de esta pregunta",
   aplicabilidadAyuda:

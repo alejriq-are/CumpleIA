@@ -38,7 +38,7 @@ test.beforeAll(async () => {
     };
     const state = {
       scope: {}, answers: [], calls: [], free: Number(window.__free ?? 0), fail: null,
-      overrides: {}, plans: {},
+      overrides: {}, plans: {}, versions: [], conflictOnce: false, hashSalt: 0,
     };
     const BASE_RISK = {g1:"alto", g2:"medio", c1:"alto", c2:"medio", c3:"alto"};
     const DUE = {alto:"2027-10-14", medio:"2027-11-14", bajo:"2027-12-14"};
@@ -136,6 +136,28 @@ test.beforeAll(async () => {
         state.plans[qid] = body;
         return results();
       },
+      listVersions: async () => state.versions.map(({bundle, request_id, source_hash, ...rest}) => rest),
+      previewVersion: async () => {
+        const r = await results();
+        return {can_register: state.answers.length > 0, source_hash: "src-" + JSON.stringify([state.answers, state.plans]).length + "-" + state.hashSalt,
+          latest_version: state.versions.length,
+          bundle: {catalog_version: r.catalog_version, rules: {effective_date: r.effective_date, assessment_date: r.assessment_date, before_effective: r.before_effective, company_size: null},
+            results: {legal_caveat: r.legal_caveat, summary: r.summary, gaps: r.gaps, opportunities: r.opportunities}}};
+      },
+      registerVersion: async (body) => {
+        state.calls.push({kind:"register", body});
+        if (state.conflictOnce) { state.conflictOnce = false; state.hashSalt += 1; throw Object.assign(new Error("La evaluación cambió"), {status: 409}); }
+        const r = await results();
+        const version = state.versions.length + 1;
+        const detail = {id: "v" + version, version, created_at: "2026-12-28T10:00:00Z", note: body.note, bundle_hash: "SERVERHASH" + version,
+          gaps_total: r.summary.gaps_total, gaps_by_risk: r.summary.gaps_by_risk, opportunities_total: r.summary.opportunities_total,
+          assessment_date: r.assessment_date, registered_by: "Juan Vergara", request_id: body.request_id, source_hash: body.expected_source_hash,
+          bundle: {catalog_version: r.catalog_version, version, rules: {effective_date: r.effective_date, assessment_date: r.assessment_date, before_effective: r.before_effective, company_size: null},
+            results: {legal_caveat: r.legal_caveat, summary: r.summary, gaps: r.gaps, opportunities: r.opportunities}}};
+        state.versions.push(detail);
+        return detail;
+      },
+      getVersion: async (id) => state.versions.find(v => v.id === id),
       importEssential: async () => {
         state.calls.push({kind:"import"});
         state.answers = [{question_id:"g1", answer:"yes", note:null, answered_at:"2026-12-27T12:00:00Z"}];
@@ -720,7 +742,7 @@ test("descarga el informe de brechas y plan con la organización, el plan y los 
   await page.getByRole("button", { name: COMPLETA_PLAN }).first().click();
   await page.getByLabel("Responsable").fill("Gerencia General");
   await page.getByRole("button", { name: "Guardar plan" }).click();
-  await expect(page.getByText("Guardado")).toBeVisible();
+  await expect(page.getByTestId("brecha-g1").getByText("Guardado")).toBeVisible();
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Descargar informe (HTML)" }).click();
   const download = await downloadPromise;
@@ -734,6 +756,99 @@ test("descarga el informe de brechas y plan con la organización, el plan y los 
   expect(html).toContain("14-10-2027");
   expect(html).toContain("Esto no acredita cumplimiento");
   expect(html).toContain("Huella del contenido");
+  expect(html).not.toContain("<script");
+});
+
+async function openPlan(page: Page, options: Parameters<typeof open>[1] = {}) {
+  await open(page, options);
+  await page.getByTestId("pregunta-g1").getByLabel("No", { exact: true }).check();
+  await page.getByRole("button", { name: "Resultados de avance" }).first().click();
+  await page.getByRole("button", { name: "Ver brechas y plan" }).click();
+}
+
+test("registra una versión con nota y la muestra en «Versiones registradas»", async ({ page }) => {
+  await open(page);
+  await page.getByTestId("pregunta-g1").getByLabel("No", { exact: true }).check();
+  await page.getByRole("button", { name: "Resultados de avance" }).first().click();
+  await page.getByRole("button", { name: "Ver brechas y plan" }).click();
+  const panel = page.getByTestId("versiones-registradas");
+  await expect(panel.getByText("Todavía no hay versiones registradas.")).toBeVisible();
+  await panel.getByRole("button", { name: "Registrar versión" }).click();
+  await expect(panel.getByText("Se registrará la versión 1")).toBeVisible();
+  await panel.getByLabel("Nota de la versión (opcional)").fill("Cierre de diciembre");
+  await panel.getByRole("button", { name: "Confirmar registro" }).click();
+  await expect(panel.getByText("Versión 1 registrada.")).toBeVisible();
+  await expect(page.getByTestId("version-1")).toContainText("Nota: Cierre de diciembre");
+  await expect(page.getByTestId("version-1")).toContainText("Juan Vergara");
+  const sent = (await calls(page)) as { kind: string; body: Record<string, unknown> }[];
+  const reg = sent.find((c) => c.kind === "register")!;
+  expect(reg.body.data_kind).toBe("ficticios");
+  expect(reg.body.note).toBe("Cierre de diciembre");
+  expect(reg.body.expected_latest_version).toBe(0);
+  expect(String(reg.body.request_id)).toMatch(/[0-9a-f-]{36}/);
+});
+
+test("si la evaluación cambió (409) muestra el aviso y deja confirmar de nuevo", async ({
+  page,
+}) => {
+  await openPlan(page);
+  await page.evaluate(() => {
+    (window as unknown as { demo: { conflictOnce: boolean } }).demo.conflictOnce = true;
+  });
+  const panel = page.getByTestId("versiones-registradas");
+  await panel.getByRole("button", { name: "Registrar versión" }).click();
+  await panel.getByRole("button", { name: "Confirmar registro" }).click();
+  await expect(panel.getByRole("alert")).toContainText("La evaluación cambió mientras preparabas");
+  await panel.getByRole("button", { name: "Confirmar registro" }).click();
+  await expect(panel.getByText("Versión 1 registrada.")).toBeVisible();
+  const sent = (await calls(page)) as { kind: string; body: { request_id: string } }[];
+  const regs = sent.filter((c) => c.kind === "register");
+  expect(regs).toHaveLength(2);
+  expect(regs[0].body.request_id).not.toBe(regs[1].body.request_id);
+});
+
+test("el Lector ve la lista pero no el botón «Registrar versión»", async ({ page }) => {
+  await open(page, { readOnly: true });
+  await page.getByRole("button", { name: "Resultados de avance" }).first().click();
+  await page.getByRole("button", { name: "Ver brechas y plan" }).click();
+  const panel = page.getByTestId("versiones-registradas");
+  await expect(panel.getByText("Todavía no hay versiones registradas.")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Registrar versión" })).toHaveCount(0);
+});
+
+test("sin la declaración de datos ficticios no se puede registrar", async ({ page }) => {
+  await open(page, { fiction: true });
+  await page.getByRole("button", { name: "Resultados de avance" }).first().click();
+  await page.getByRole("button", { name: "Ver brechas y plan" }).click();
+  const panel = page.getByTestId("versiones-registradas");
+  await expect(panel.getByRole("button", { name: "Registrar versión" })).toHaveCount(0);
+  await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
+  await expect(panel.getByRole("button", { name: "Registrar versión" })).toBeVisible();
+});
+
+test("el informe de una versión lleva su número y la huella del servidor", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    (window as unknown as { __org: string }).__org = "Academia Horizonte SpA";
+  });
+  await page.getByTestId("pregunta-g1").getByLabel("No", { exact: true }).check();
+  await page.getByRole("button", { name: "Resultados de avance" }).first().click();
+  await page.getByRole("button", { name: "Ver brechas y plan" }).click();
+  const panel = page.getByTestId("versiones-registradas");
+  await panel.getByRole("button", { name: "Registrar versión" }).click();
+  await panel.getByLabel("Nota de la versión (opcional)").fill("Nota <b>x</b>");
+  await panel.getByRole("button", { name: "Confirmar registro" }).click();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Descargar informe de esta versión" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe(
+    "informe-autoevaluacion-academia-horizonte-spa-v1-2026-12-27.html"
+  );
+  const html = fs.readFileSync((await download.path())!, "utf8");
+  expect(html).toContain("Versión 1");
+  expect(html).toContain("Nota: Nota &lt;b&gt;x&lt;/b&gt;");
+  expect(html).toContain("Huella de la versión registrada");
+  expect(html).toContain("SERVERHASH1");
   expect(html).not.toContain("<script");
 });
 
