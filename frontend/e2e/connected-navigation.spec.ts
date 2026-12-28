@@ -884,8 +884,8 @@ async function mod(page: Page, name: string) {
     .getByRole("button", { name, exact: true })
     .click();
 }
-async function section(page: Page, name: string) {
-  if (name === "Versiones registradas") name = "Versiones EIPD";
+async function section(page: Page, name: string, literal = false) {
+  if (name === "Versiones registradas" && !literal) name = "Versiones EIPD";
   const trigger = page.locator("header").getByRole("button", { name: "Secciones", exact: true });
   if (await trigger.isVisible()) {
     await trigger.click();
@@ -6977,6 +6977,11 @@ test("Autoevaluación para la organización carga la evaluación completa y camb
   await expect(main(page).getByTestId("brechas-plan")).toBeVisible();
   await expect(page.getByTestId("connected-destination")).toHaveText(
     "Autoevaluación › Brechas y plan"
+  );
+  await section(page, "Versiones registradas", true);
+  await expect(main(page).getByTestId("versiones-registradas")).toBeVisible();
+  await expect(page.getByTestId("connected-destination")).toHaveText(
+    "Autoevaluación › Versiones registradas"
   );
   expect(calls.filter((v) => v.path.startsWith("/diagnostico"))).toEqual([]);
   expect(calls.filter((v) => v.method !== "GET")).toEqual([]);

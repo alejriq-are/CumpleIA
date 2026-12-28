@@ -77,6 +77,10 @@ export const COMPLETA = {
   funcionesCompat: "Compatibilidad entre revisar y decidir (si la misma persona hace ambas)",
   funcionesGuardar: "Guardar función",
   versionesTitulo: "Versiones registradas",
+  versionesEnlace:
+    "Para dejar una fotografía fechada e inalterable de este plan, y revisarla o decidir sobre ella, ve a",
+  versionesSinDeclaracion:
+    "Para registrar versiones, revisar o decidir, marca arriba «Declaro que esta sesión usa solo datos ficticios». Mientras tanto solo puedes consultar.",
   versionesAyuda:
     "Una versión es una fotografía fechada e inalterable de lo que declaraste y de tu plan, con las reglas de plazo de ese día. Puedes seguir trabajando después: la próxima será la versión siguiente.",
   versionesVacio: "Todavía no hay versiones registradas.",

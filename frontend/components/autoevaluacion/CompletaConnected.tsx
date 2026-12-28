@@ -64,6 +64,7 @@ export function CompletaConnected({
       readOnly={readOnly}
       organizationName={organizationName}
       onSection={onSection}
+      showTabs={false}
     />
   );
 }

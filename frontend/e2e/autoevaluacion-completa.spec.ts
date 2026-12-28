@@ -816,6 +816,10 @@ async function openPlan(page: Page, options: Parameters<typeof open>[1] = {}) {
   await page.getByTestId("pregunta-g1").getByLabel("No", { exact: true }).check();
   await page.getByRole("button", { name: "Resultados de avance" }).first().click();
   await page.getByRole("button", { name: "Ver brechas y plan" }).click();
+  await page
+    .getByRole("navigation", { name: "Etapas de la autoevaluación" })
+    .getByRole("button", { name: "Versiones registradas" })
+    .click();
 }
 
 test("registra una versión con nota y la muestra en «Versiones registradas»", async ({ page }) => {
@@ -823,6 +827,10 @@ test("registra una versión con nota y la muestra en «Versiones registradas»",
   await page.getByTestId("pregunta-g1").getByLabel("No", { exact: true }).check();
   await page.getByRole("button", { name: "Resultados de avance" }).first().click();
   await page.getByRole("button", { name: "Ver brechas y plan" }).click();
+  await page
+    .getByRole("navigation", { name: "Etapas de la autoevaluación" })
+    .getByRole("button", { name: "Versiones registradas" })
+    .click();
   const panel = page.getByTestId("versiones-registradas");
   await expect(panel.getByText("Todavía no hay versiones registradas.")).toBeVisible();
   await panel.getByRole("button", { name: "Registrar versión" }).click();
@@ -863,6 +871,10 @@ test("el Lector ve la lista pero no el botón «Registrar versión»", async ({ 
   await open(page, { readOnly: true });
   await page.getByRole("button", { name: "Resultados de avance" }).first().click();
   await page.getByRole("button", { name: "Ver brechas y plan" }).click();
+  await page
+    .getByRole("navigation", { name: "Etapas de la autoevaluación" })
+    .getByRole("button", { name: "Versiones registradas" })
+    .click();
   const panel = page.getByTestId("versiones-registradas");
   await expect(panel.getByText("Todavía no hay versiones registradas.")).toBeVisible();
   await expect(panel.getByRole("button", { name: "Registrar versión" })).toHaveCount(0);
@@ -872,6 +884,10 @@ test("sin la declaración de datos ficticios no se puede registrar", async ({ pa
   await open(page, { fiction: true });
   await page.getByRole("button", { name: "Resultados de avance" }).first().click();
   await page.getByRole("button", { name: "Ver brechas y plan" }).click();
+  await page
+    .getByRole("navigation", { name: "Etapas de la autoevaluación" })
+    .getByRole("button", { name: "Versiones registradas" })
+    .click();
   const panel = page.getByTestId("versiones-registradas");
   await expect(panel.getByRole("button", { name: "Registrar versión" })).toHaveCount(0);
   await page.getByLabel("Declaro que esta sesión usa solo datos ficticios").check();
@@ -886,6 +902,10 @@ test("el informe de una versión lleva su número y la huella del servidor", asy
   await page.getByTestId("pregunta-g1").getByLabel("No", { exact: true }).check();
   await page.getByRole("button", { name: "Resultados de avance" }).first().click();
   await page.getByRole("button", { name: "Ver brechas y plan" }).click();
+  await page
+    .getByRole("navigation", { name: "Etapas de la autoevaluación" })
+    .getByRole("button", { name: "Versiones registradas" })
+    .click();
   const panel = page.getByTestId("versiones-registradas");
   await panel.getByRole("button", { name: "Registrar versión" }).click();
   await panel.getByLabel("Nota de la versión (opcional)").fill("Nota <b>x</b>");
@@ -909,6 +929,10 @@ async function openVersion(page: Page, options: Parameters<typeof open>[1] = {})
   await page.getByTestId("pregunta-g1").getByLabel("No", { exact: true }).check();
   await page.getByRole("button", { name: "Resultados de avance" }).first().click();
   await page.getByRole("button", { name: "Ver brechas y plan" }).click();
+  await page
+    .getByRole("navigation", { name: "Etapas de la autoevaluación" })
+    .getByRole("button", { name: "Versiones registradas" })
+    .click();
   const panel = page.getByTestId("versiones-registradas");
   await panel.getByRole("button", { name: "Registrar versión" }).click();
   await panel.getByRole("button", { name: "Confirmar registro" }).click();
@@ -977,6 +1001,10 @@ test("una versión incompleta no admite revisión favorable pero sí pedir cambi
   await page.getByTestId("pregunta-g1").getByLabel("No", { exact: true }).check();
   await page.getByRole("button", { name: "Resultados de avance" }).first().click();
   await page.getByRole("button", { name: "Ver brechas y plan" }).click();
+  await page
+    .getByRole("navigation", { name: "Etapas de la autoevaluación" })
+    .getByRole("button", { name: "Versiones registradas" })
+    .click();
   const panel = page.getByTestId("versiones-registradas");
   await panel.getByRole("button", { name: "Registrar versión" }).click();
   await panel.getByRole("button", { name: "Confirmar registro" }).click();
@@ -1031,6 +1059,10 @@ test("el Lector ve el estado pero no puede registrar revisión ni decisión", as
   });
   await page.getByRole("button", { name: "Resultados de avance" }).first().click();
   await page.getByRole("button", { name: "Ver brechas y plan" }).click();
+  await page
+    .getByRole("navigation", { name: "Etapas de la autoevaluación" })
+    .getByRole("button", { name: "Versiones registradas" })
+    .click();
   const version = page.getByTestId("version-1");
   await version.getByRole("button", { name: "Revisión y decisión" }).click();
   await expect(version.getByTestId("revision-decision")).toBeVisible();
@@ -1135,4 +1167,16 @@ test("el informe escapa los textos y no depende de la red", () => {
   expect(html).toContain("default-src 'none'");
   expect(html).toContain("Huella del contenido no disponible");
   expect(html).toContain("Sin asignar");
+});
+
+test("«Brechas y plan» enlaza a «Versiones registradas», que es su propia etapa", async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByTestId("pregunta-g1").getByLabel("No", { exact: true }).check();
+  await page.getByRole("button", { name: "Resultados de avance" }).first().click();
+  await page.getByRole("button", { name: "Ver brechas y plan" }).click();
+  await expect(page.getByTestId("versiones-registradas")).toHaveCount(0);
+  await page.getByRole("paragraph").getByRole("button", { name: "Versiones registradas" }).click();
+  await expect(page.getByTestId("versiones-registradas")).toBeVisible();
 });

@@ -61,10 +61,12 @@ function resultsOf(detail: VersionDetail): CompleteResults {
 export function VersionesRegistradas({
   api,
   readOnly,
+  needsDeclaration = false,
   organizationName,
 }: {
   api: VersionsApi;
   readOnly: boolean;
+  needsDeclaration?: boolean;
   organizationName: string | null;
 }) {
   const [versions, setVersions] = useState<VersionSummary[] | null>(null);
@@ -198,6 +200,11 @@ export function VersionesRegistradas({
         {COMPLETA.versionesTitulo}
       </h2>
       <p className="text-xs text-gray-500">{COMPLETA.versionesAyuda}</p>
+      {needsDeclaration && (
+        <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          {COMPLETA.versionesSinDeclaracion}
+        </p>
+      )}
 
       {!readOnly && !opened && (
         <div className="space-y-1">
