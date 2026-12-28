@@ -51,6 +51,31 @@ export const COMPLETA = {
   informeAyuda:
     "Un solo archivo que se abre sin conexión y se imprime desde el navegador. No registra quién lo emitió ni cuándo.",
   informeError: "No se pudo preparar la descarga. Inténtalo de nuevo.",
+  revisionToggle: "Revisión y decisión",
+  revisionSin: "Sin revisión",
+  decisionSin: "Sin decisión",
+  revisionEstado: "Revisión",
+  decisionEstado: "Decisión",
+  revisionRegistrar: "Registrar revisión",
+  decisionRegistrar: "Registrar decisión",
+  revisionConfirmar: "Confirmar revisión",
+  decisionConfirmar: "Confirmar decisión",
+  revisionResultado: "Resultado de la revisión",
+  decisionResultado: "Resultado de la decisión",
+  revisionMotivo: "Motivo",
+  revisionReferencia: "Referencia (acta, correo o ID de documento)",
+  revisionCambio:
+    "El estado cambió mientras preparabas el registro. Se actualizó la información: revisa y confirma de nuevo.",
+  decisionAviso:
+    "«Acepta» es la aceptación documental de la organización sobre esta versión exacta. No acredita cumplimiento ni licitud, y no se hereda a las versiones siguientes.",
+  funcionesTitulo: "Funciones de revisión y decisión",
+  funcionesAyuda:
+    "Revisar y decidir requieren una función otorgada por la administración. Ser Administrador o Propietario no la concede. Quien registró una versión no puede revisarla ni decidir sobre ella.",
+  funcionesPersona: "Persona",
+  funcionesAccion: "Acción",
+  funcionesVence: "Vence (opcional)",
+  funcionesCompat: "Compatibilidad entre revisar y decidir (si la misma persona hace ambas)",
+  funcionesGuardar: "Guardar función",
   versionesTitulo: "Versiones registradas",
   versionesAyuda:
     "Una versión es una fotografía fechada e inalterable de lo que declaraste y de tu plan, con las reglas de plazo de ese día. Puedes seguir trabajando después: la próxima será la versión siguiente.",

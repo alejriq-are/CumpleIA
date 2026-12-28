@@ -5,11 +5,28 @@
 import type { CompleteResults, Gap, Risk } from "@/lib/api/autoevaluacion-completa";
 import { AVISO_INDICE, COMPLETA } from "./textos";
 
+export type CircuitEntry = {
+  outcome: string;
+  at: string;
+  by: string | null;
+  reason: string;
+  reference: string;
+};
+export type CircuitMeta = { reviews: CircuitEntry[]; decisions: CircuitEntry[] };
+const OUTCOME: Record<string, string> = {
+  favorable: "Favorable",
+  requiere_cambios: "Requiere cambios",
+  desfavorable: "Desfavorable",
+  acepta: "Acepta",
+  rechaza: "Rechaza",
+};
 export type RegisteredMeta = {
   version: number;
   registeredAt: string;
   registeredBy: string | null;
   note: string | null;
+  /** Revisión y decisión a la fecha de descarga: queda fuera de la huella de la versión. */
+  circuit?: CircuitMeta;
 };
 export type ReportMeta = {
   organizationName: string | null;
@@ -72,6 +89,30 @@ function registeredBlock(r?: RegisteredMeta) {
   return `<div class="note" role="note"><strong>Versión ${r.version}</strong> · registrada el ${e(when)}${
     r.registeredBy ? ` por ${e(r.registeredBy)}` : ""
   }${r.note ? `<br>Nota: ${e(r.note)}` : ""}<br><span class="small">Es una fotografía inalterable de lo declarado ese día; no cambia aunque la evaluación se siga trabajando.</span></div>`;
+}
+
+function circuitSection(meta: ReportMeta) {
+  const c = meta.registered?.circuit;
+  if (!c) return "";
+  const rows = (title: string, entries: CircuitEntry[], empty: string) =>
+    `<h3>${e(title)}</h3>${
+      entries.length === 0
+        ? `<p class="small">${e(empty)}</p>`
+        : `<ul>${entries
+            .map(
+              (x) =>
+                `<li><strong>${e(OUTCOME[x.outcome] ?? x.outcome)}</strong> · ${e(
+                  new Date(x.at).toLocaleDateString("es-CL")
+                )}${x.by ? ` · ${e(x.by)}` : ""}<br>Motivo: ${e(x.reason)} · Referencia: ${e(x.reference)}</li>`
+            )
+            .join("")}</ul>`
+    }`;
+  return `<section>
+<h2>Revisión y decisión a la fecha de descarga</h2>
+<p class="small">Estado al ${e(meta.generatedAt.toLocaleDateString("es-CL"))}. Este bloque no forma parte de la fotografía de la versión ni de su huella: los registros se agregan después. «Acepta» es la aceptación documental de la organización sobre esta versión exacta; no acredita cumplimiento ni licitud.</p>
+${rows("Revisiones", c.reviews, "Sin revisión")}
+${rows("Decisiones", c.decisions, "Sin decisión")}
+</section>`;
 }
 
 function summarySection(r: CompleteResults) {
@@ -179,6 +220,7 @@ ${registeredBlock(meta.registered)}
 ${summarySection(results)}
 ${gapsSection(results)}
 ${opportunitiesSection(results)}
+${circuitSection(meta)}
 <footer>
 <div class="note" role="note">${e(results.legal_caveat)}</div>
 <p class="small">${e(COMPLETA.planAviso)} ${e(AVISO_INDICE)}</p>

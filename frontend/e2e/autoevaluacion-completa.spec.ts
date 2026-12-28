@@ -39,6 +39,8 @@ test.beforeAll(async () => {
     const state = {
       scope: {}, answers: [], calls: [], free: Number(window.__free ?? 0), fail: null,
       overrides: {}, plans: {}, versions: [], conflictOnce: false, hashSalt: 0,
+      auth: {revision: [], decision: []}, reviews: {}, decisions: {},
+      can: {review: true, decide: true, manage: true}, incomplete: false,
     };
     const BASE_RISK = {g1:"alto", g2:"medio", c1:"alto", c2:"medio", c3:"alto"};
     const DUE = {alto:"2027-10-14", medio:"2027-11-14", bajo:"2027-12-14"};
@@ -136,7 +138,57 @@ test.beforeAll(async () => {
         state.plans[qid] = body;
         return results();
       },
-      listVersions: async () => state.versions.map(({bundle, request_id, source_hash, ...rest}) => rest),
+      listVersions: async () => state.versions.map(({bundle, request_id, source_hash, ...rest}) => {
+        const rv = state.reviews[rest.id] ?? [], dc = state.decisions[rest.id] ?? [];
+        const brief = (x) => x ? {outcome: x.outcome, at: x.created_at, by: x.created_by_name} : null;
+        return {...rest, review: brief(rv[rv.length - 1]), decision: brief(dc[dc.length - 1])};
+      }),
+      listMembers: async () => [
+        {profile_id:"p-rev", full_name:"Luis Cordero", role:"editor", job_title:null, area:null},
+        {profile_id:"p-dec", full_name:"Juan Vergara", role:"admin", job_title:null, area:null},
+        {profile_id:"p-view", full_name:"Anita Peréz", role:"viewer", job_title:null, area:null},
+      ],
+      authorities: async (kind) => state.auth[kind],
+      grantAuthority: async (kind, body) => {
+        state.calls.push({kind:"grant-" + kind, body});
+        const names = {"p-rev":"Luis Cordero", "p-dec":"Juan Vergara"};
+        const event = {id:"a" + (state.auth[kind].length + 1), subject_id: body.subject_id, subject_id_name: names[body.subject_id] ?? null,
+          created_by_name:"Juan Vergara", created_at:"2026-12-28T10:00:00Z", sequence: body.expected_sequence + 1, action: body.action,
+          expires_at: body.expires_at ?? null, reason: body.reason, reference: body.reference, compatibility_reason: body.compatibility_reason ?? null};
+        state.auth[kind].push(event);
+        return event;
+      },
+      reviewState: async (vid) => {
+        const list = state.reviews[vid] ?? [];
+        return {version_id: vid, reviews: list, authority_id: "auth-r", blocked_reason: state.can.review ? null : "Se requiere una función de revisión vigente",
+          can_review: state.can.review, favorable_blocked_reason: state.incomplete ? "La versión está incompleta: quedan supuestos o preguntas aplicables sin responder" : null,
+          may_manage: state.can.manage};
+      },
+      registerReview: async (vid, body) => {
+        state.calls.push({kind:"review", vid, body});
+        const list = state.reviews[vid] ?? (state.reviews[vid] = []);
+        const entry = {id:"r" + (list.length + 1), sequence: list.length + 1, outcome: body.outcome, reason: body.reason, reference: body.reference,
+          created_at:"2026-12-28T11:00:00Z", created_by_name:"Luis Cordero"};
+        list.push(entry);
+        return entry;
+      },
+      decisionState: async (vid) => {
+        const list = state.decisions[vid] ?? [], rv = state.reviews[vid] ?? [];
+        const lastRv = rv[rv.length - 1];
+        const accept = !state.can.decide ? "Se requiere una función de decisión vigente"
+          : !lastRv || lastRv.outcome !== "favorable" ? "La última revisión de esta versión debe ser Favorable" : null;
+        return {version_id: vid, decisions: list, latest_review_id: lastRv?.id ?? null, authority_id: "auth-d",
+          blocked_reason: state.can.decide ? null : "Se requiere una función de decisión vigente", can_decide: state.can.decide,
+          acceptance_blocked_reason: accept, can_accept: accept === null, may_manage: state.can.manage};
+      },
+      registerDecision: async (vid, body) => {
+        state.calls.push({kind:"decision", vid, body});
+        const list = state.decisions[vid] ?? (state.decisions[vid] = []);
+        const entry = {id:"d" + (list.length + 1), sequence: list.length + 1, outcome: body.outcome, reason: body.reason, reference: body.reference,
+          created_at:"2026-12-28T12:00:00Z", created_by_name:"Juan Vergara"};
+        list.push(entry);
+        return entry;
+      },
       previewVersion: async () => {
         const r = await results();
         return {can_register: state.answers.length > 0, source_hash: "src-" + JSON.stringify([state.answers, state.plans]).length + "-" + state.hashSalt,
@@ -850,6 +902,189 @@ test("el informe de una versión lleva su número y la huella del servidor", asy
   expect(html).toContain("Huella de la versión registrada");
   expect(html).toContain("SERVERHASH1");
   expect(html).not.toContain("<script");
+});
+
+async function openVersion(page: Page, options: Parameters<typeof open>[1] = {}) {
+  await open(page, options);
+  await page.getByTestId("pregunta-g1").getByLabel("No", { exact: true }).check();
+  await page.getByRole("button", { name: "Resultados de avance" }).first().click();
+  await page.getByRole("button", { name: "Ver brechas y plan" }).click();
+  const panel = page.getByTestId("versiones-registradas");
+  await panel.getByRole("button", { name: "Registrar versión" }).click();
+  await panel.getByRole("button", { name: "Confirmar registro" }).click();
+  await expect(page.getByTestId("version-1")).toBeVisible();
+  return page.getByTestId("version-1");
+}
+
+async function fillForm(page: Page, reason: string, reference: string) {
+  await page.getByLabel("Motivo").fill(reason);
+  await page.getByLabel("Referencia (acta, correo o ID de documento)").fill(reference);
+}
+
+test("registra una revisión favorable y luego la aceptación sobre esa versión", async ({
+  page,
+}) => {
+  const version = await openVersion(page);
+  await expect(version.getByTestId("estado-circuito")).toContainText("Sin revisión");
+  await expect(version.getByTestId("estado-circuito")).toContainText("Sin decisión");
+  await version.getByRole("button", { name: "Revisión y decisión" }).click();
+  await expect(version.getByRole("button", { name: "Registrar decisión" })).toBeEnabled();
+  await version.getByRole("button", { name: "Registrar revisión" }).click();
+  await fillForm(page, "Revisé el plan", "Correo 28-12");
+  await version.getByRole("button", { name: "Confirmar revisión" }).click();
+  await expect(version.getByText("Revisión registrada.")).toBeVisible();
+  await expect(version.getByTestId("estado-circuito")).toContainText("Favorable");
+  await version.getByRole("button", { name: "Registrar decisión" }).click();
+  await expect(version.getByText("No acredita cumplimiento ni licitud")).toBeVisible();
+  await fillForm(page, "La gerencia acepta", "Acta 12");
+  await version.getByRole("button", { name: "Confirmar decisión" }).click();
+  await expect(version.getByText("Decisión registrada.")).toBeVisible();
+  await expect(version.getByTestId("estado-circuito")).toContainText("Acepta");
+  const sent = (await calls(page)) as { kind: string; body: Record<string, unknown> }[];
+  const review = sent.find((c) => c.kind === "review")!;
+  expect(review.body).toMatchObject({
+    outcome: "favorable",
+    data_kind: "ficticios",
+    authority_id: "auth-r",
+    expected_previous_id: null,
+  });
+  const decision = sent.find((c) => c.kind === "decision")!;
+  expect(decision.body).toMatchObject({
+    outcome: "acepta",
+    expected_review_id: "r1",
+    expected_decision_id: null,
+  });
+});
+
+test("aceptar queda bloqueado mientras la última revisión no sea favorable", async ({ page }) => {
+  const version = await openVersion(page);
+  await version.getByRole("button", { name: "Revisión y decisión" }).click();
+  await version.getByRole("button", { name: "Registrar decisión" }).click();
+  await expect(version.getByRole("status").filter({ hasText: "debe ser Favorable" })).toBeVisible();
+  await fillForm(page, "Falta revisar", "Acta 1");
+  await expect(version.getByRole("button", { name: "Confirmar decisión" })).toBeDisabled();
+  await version.getByLabel("Resultado de la decisión").selectOption("requiere_cambios");
+  await expect(version.getByRole("button", { name: "Confirmar decisión" })).toBeEnabled();
+});
+
+test("una versión incompleta no admite revisión favorable pero sí pedir cambios", async ({
+  page,
+}) => {
+  await open(page);
+  await page.evaluate(() => {
+    (window as unknown as { demo: { incomplete: boolean } }).demo.incomplete = true;
+  });
+  await page.getByTestId("pregunta-g1").getByLabel("No", { exact: true }).check();
+  await page.getByRole("button", { name: "Resultados de avance" }).first().click();
+  await page.getByRole("button", { name: "Ver brechas y plan" }).click();
+  const panel = page.getByTestId("versiones-registradas");
+  await panel.getByRole("button", { name: "Registrar versión" }).click();
+  await panel.getByRole("button", { name: "Confirmar registro" }).click();
+  const version = page.getByTestId("version-1");
+  await version.getByRole("button", { name: "Revisión y decisión" }).click();
+  await version.getByRole("button", { name: "Registrar revisión" }).click();
+  await fillForm(page, "Faltan datos", "Correo");
+  await expect(version.getByRole("status").filter({ hasText: "incompleta" })).toBeVisible();
+  await expect(version.getByRole("button", { name: "Confirmar revisión" })).toBeDisabled();
+  await version.getByLabel("Resultado de la revisión").selectOption("requiere_cambios");
+  await expect(version.getByRole("button", { name: "Confirmar revisión" })).toBeEnabled();
+});
+
+test("sin función vigente los botones quedan deshabilitados con su motivo", async ({ page }) => {
+  const version = await openVersion(page);
+  await page.evaluate(() => {
+    const d = (window as unknown as { demo: { can: Record<string, boolean> } }).demo;
+    d.can.review = false;
+    d.can.decide = false;
+  });
+  await version.getByRole("button", { name: "Revisión y decisión" }).click();
+  await expect(version.getByRole("button", { name: "Registrar revisión" })).toBeDisabled();
+  await expect(version.getByRole("button", { name: "Registrar decisión" })).toBeDisabled();
+  await expect(
+    version.getByText("Revisar: Se requiere una función de revisión vigente")
+  ).toBeVisible();
+  await expect(
+    version.getByText("Decidir: Se requiere una función de decisión vigente")
+  ).toBeVisible();
+});
+
+test("el Lector ve el estado pero no puede registrar revisión ni decisión", async ({ page }) => {
+  await open(page, { readOnly: true });
+  await page.evaluate(() => {
+    const d = (
+      window as unknown as {
+        demo: { versions: unknown[] };
+      }
+    ).demo;
+    d.versions.push({
+      id: "v1",
+      version: 1,
+      created_at: "2026-12-28T10:00:00Z",
+      note: null,
+      bundle_hash: "H",
+      gaps_total: 0,
+      gaps_by_risk: { alto: 0, medio: 0, bajo: 0 },
+      opportunities_total: 0,
+      assessment_date: "2026-12-28",
+      registered_by: "Juan Vergara",
+    });
+  });
+  await page.getByRole("button", { name: "Resultados de avance" }).first().click();
+  await page.getByRole("button", { name: "Ver brechas y plan" }).click();
+  const version = page.getByTestId("version-1");
+  await version.getByRole("button", { name: "Revisión y decisión" }).click();
+  await expect(version.getByTestId("revision-decision")).toBeVisible();
+  await expect(version.getByRole("button", { name: "Registrar revisión" })).toHaveCount(0);
+  await expect(version.getByRole("button", { name: "Registrar decisión" })).toHaveCount(0);
+});
+
+test("la administración otorga y revoca funciones; sin administración solo se consulta", async ({
+  page,
+}) => {
+  await openVersion(page);
+  await page.getByRole("button", { name: "Funciones de revisión y decisión" }).click();
+  const block = page.getByTestId("funciones-revision");
+  await expect(block.getByText("Nadie tiene esta función todavía.")).toBeVisible();
+  await block.getByLabel("Persona").selectOption("p-rev");
+  await expect(block.getByRole("option", { name: "Anita Peréz" })).toHaveCount(0);
+  await block.getByLabel("Motivo").fill("Designada como revisora");
+  await block.getByLabel("Referencia (acta, correo o ID de documento)").fill("Acta 3");
+  await block.getByRole("button", { name: "Guardar función" }).click();
+  await expect(block.getByText("Luis Cordero:")).toContainText("Vigente");
+  await block.getByLabel("Persona").selectOption("p-rev");
+  await block.getByLabel("Acción").selectOption("revoke");
+  await block.getByLabel("Motivo").fill("Ya no revisa");
+  await block.getByLabel("Referencia (acta, correo o ID de documento)").fill("Acta 4");
+  await block.getByRole("button", { name: "Guardar función" }).click();
+  await expect(block.getByText("Luis Cordero:")).toContainText("Revocada");
+  const sent = (await calls(page)) as { kind: string; body: Record<string, unknown> }[];
+  const grants = sent.filter((c) => c.kind === "grant-revision");
+  expect(grants.map((g) => [g.body.action, g.body.expected_sequence])).toEqual([
+    ["grant", 0],
+    ["revoke", 1],
+  ]);
+  await page.getByRole("button", { name: "Funciones de revisión y decisión" }).click();
+  await page.evaluate(() => {
+    (window as unknown as { demo: { can: Record<string, boolean> } }).demo.can.manage = false;
+  });
+  await page.getByRole("button", { name: "Funciones de revisión y decisión" }).click();
+  await expect(page.getByTestId("funciones-revision").getByLabel("Persona")).toHaveCount(0);
+});
+
+test("el informe de la versión agrega revisión y decisión fuera de la huella", async ({ page }) => {
+  const version = await openVersion(page);
+  await version.getByRole("button", { name: "Revisión y decisión" }).click();
+  await version.getByRole("button", { name: "Registrar revisión" }).click();
+  await fillForm(page, "Todo en orden", "Correo 1");
+  await version.getByRole("button", { name: "Confirmar revisión" }).click();
+  await expect(version.getByText("Revisión registrada.")).toBeVisible();
+  const downloadPromise = page.waitForEvent("download");
+  await version.getByRole("button", { name: "Descargar informe de esta versión" }).click();
+  const html = fs.readFileSync((await (await downloadPromise).path())!, "utf8");
+  expect(html).toContain("Revisión y decisión a la fecha de descarga");
+  expect(html).toContain("Todo en orden");
+  expect(html).toContain("Sin decisión");
+  expect(html).toContain("no forma parte de la fotografía");
 });
 
 test("el informe escapa los textos y no depende de la red", () => {

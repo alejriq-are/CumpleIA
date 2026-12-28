@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useFictionDeclaration } from "@/components/navigation/FictionDeclaration";
 import type { AnswerValue } from "@/lib/api/autoevaluacion-esencial";
+import type { MemberDirectoryOut } from "@/lib/api/client";
 import type {
   CompleteCatalog,
   CompleteEvaluation,
@@ -21,6 +22,15 @@ import type {
   VersionPreview,
   VersionRegisterIn,
   VersionDetail,
+  Authority,
+  AuthorityIn,
+  FunctionKind,
+  ReviewState,
+  ReviewEntry,
+  ReviewRegisterIn,
+  DecisionState,
+  DecisionEntry,
+  DecisionRegisterIn,
 } from "@/lib/api/autoevaluacion-completa";
 import { PlanResultados } from "./PlanResultados";
 import { UltimoCambio } from "./UltimoCambio";
@@ -41,6 +51,13 @@ export type CompletaApi = {
   previewVersion: () => Promise<VersionPreview>;
   registerVersion: (body: VersionRegisterIn) => Promise<VersionDetail>;
   getVersion: (versionId: string) => Promise<VersionDetail>;
+  authorities: (kind: FunctionKind) => Promise<Authority[]>;
+  grantAuthority: (kind: FunctionKind, body: AuthorityIn) => Promise<Authority>;
+  reviewState: (versionId: string) => Promise<ReviewState>;
+  registerReview: (versionId: string, body: ReviewRegisterIn) => Promise<ReviewEntry>;
+  decisionState: (versionId: string) => Promise<DecisionState>;
+  registerDecision: (versionId: string, body: DecisionRegisterIn) => Promise<DecisionEntry>;
+  listMembers: () => Promise<MemberDirectoryOut[]>;
 };
 
 const ANSWERS: { value: AnswerValue; label: string }[] = [

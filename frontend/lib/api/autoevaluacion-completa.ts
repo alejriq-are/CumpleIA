@@ -143,6 +143,90 @@ export type CompleteEvaluation = {
 };
 export type ImportResult = { imported: number; evaluation: CompleteEvaluation };
 
+export type CircuitBrief = { outcome: string; at: string; by: string | null } | null;
+export type ReviewOutcome = "favorable" | "requiere_cambios" | "desfavorable";
+export type DecisionOutcome = "acepta" | "requiere_cambios" | "rechaza";
+export type FunctionKind = "revision" | "decision";
+export type Authority = {
+  id: string;
+  subject_id: string;
+  subject_id_name: string | null;
+  created_by_name: string | null;
+  created_at: string;
+  sequence: number;
+  action: "grant" | "revoke";
+  expires_at: string | null;
+  reason: string;
+  reference: string;
+  compatibility_reason?: string | null;
+};
+export type AuthorityIn = {
+  subject_id: string;
+  action: "grant" | "revoke";
+  expected_sequence: number;
+  expires_at?: string | null;
+  reason: string;
+  reference: string;
+  compatibility_reason?: string | null;
+};
+export type ReviewEntry = {
+  id: string;
+  sequence: number;
+  outcome: ReviewOutcome;
+  reason: string;
+  reference: string;
+  created_at: string;
+  created_by_name: string | null;
+};
+export type DecisionEntry = {
+  id: string;
+  sequence: number;
+  outcome: DecisionOutcome;
+  reason: string;
+  reference: string;
+  created_at: string;
+  created_by_name: string | null;
+};
+export type ReviewState = {
+  version_id: string;
+  reviews: ReviewEntry[];
+  authority_id: string | null;
+  blocked_reason: string | null;
+  can_review: boolean;
+  favorable_blocked_reason: string | null;
+  may_manage: boolean;
+};
+export type DecisionState = {
+  version_id: string;
+  decisions: DecisionEntry[];
+  latest_review_id: string | null;
+  authority_id: string | null;
+  blocked_reason: string | null;
+  can_decide: boolean;
+  acceptance_blocked_reason: string | null;
+  can_accept: boolean;
+  may_manage: boolean;
+};
+export type ReviewRegisterIn = {
+  request_id: string;
+  data_kind: "ficticios";
+  authority_id: string;
+  expected_previous_id: string | null;
+  outcome: ReviewOutcome;
+  reason: string;
+  reference: string;
+};
+export type DecisionRegisterIn = {
+  request_id: string;
+  data_kind: "ficticios";
+  expected_authority_id: string;
+  expected_review_id: string | null;
+  expected_decision_id: string | null;
+  outcome: DecisionOutcome;
+  reason: string;
+  reference: string;
+};
+
 export type VersionSummary = {
   id: string;
   version: number;
@@ -154,6 +238,8 @@ export type VersionSummary = {
   opportunities_total: number;
   assessment_date: string;
   registered_by: string | null;
+  review?: CircuitBrief;
+  decision?: CircuitBrief;
 };
 export type VersionBundle = {
   catalog_version: string;
@@ -296,5 +382,69 @@ export const completeApi = {
       token,
       organizationId,
       cache: "no-store",
+    }),
+
+  authorities: (token: string, organizationId: string, kind: FunctionKind): Promise<Authority[]> =>
+    apiFetch<Authority[]>(`${base}/funciones/${kind}`, {
+      token,
+      organizationId,
+      cache: "no-store",
+    }),
+
+  grantAuthority: (
+    token: string,
+    organizationId: string,
+    kind: FunctionKind,
+    body: AuthorityIn
+  ): Promise<Authority> =>
+    apiFetch<Authority>(`${base}/funciones/${kind}`, {
+      token,
+      organizationId,
+      method: "POST",
+      body,
+    }),
+
+  reviewState: (token: string, organizationId: string, versionId: string): Promise<ReviewState> =>
+    apiFetch<ReviewState>(`${base}/versiones/${encodeURIComponent(versionId)}/estado-revision`, {
+      token,
+      organizationId,
+      cache: "no-store",
+    }),
+
+  registerReview: (
+    token: string,
+    organizationId: string,
+    versionId: string,
+    body: ReviewRegisterIn
+  ): Promise<ReviewEntry> =>
+    apiFetch<ReviewEntry>(`${base}/versiones/${encodeURIComponent(versionId)}/revisiones`, {
+      token,
+      organizationId,
+      method: "POST",
+      body,
+    }),
+
+  decisionState: (
+    token: string,
+    organizationId: string,
+    versionId: string
+  ): Promise<DecisionState> =>
+    apiFetch<DecisionState>(`${base}/versiones/${encodeURIComponent(versionId)}/estado-decision`, {
+      token,
+      organizationId,
+      cache: "no-store",
+    }),
+
+  registerDecision: (
+    token: string,
+    organizationId: string,
+    versionId: string,
+    body: DecisionRegisterIn
+  ): Promise<DecisionEntry> =>
+    apiFetch<DecisionEntry>(`${base}/versiones/${encodeURIComponent(versionId)}/decisiones`, {
+      token,
+      organizationId,
+      method: "POST",
+      body,
     }),
 };
