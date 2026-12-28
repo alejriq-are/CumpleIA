@@ -9,6 +9,11 @@ import type {
   Risk,
 } from "@/lib/api/autoevaluacion-completa";
 import { AVISO_INDICE, COMPLETA } from "@/lib/autoevaluacion/textos";
+import {
+  assessmentReportFileName,
+  buildAssessmentReportHtml,
+  resultsDigest,
+} from "@/lib/autoevaluacion/informe-html";
 import { UltimoCambio } from "./UltimoCambio";
 
 export type PlanApi = {
@@ -78,13 +83,62 @@ function failureMessage(error: unknown) {
     : "No se pudo completar la acción. Inténtalo de nuevo.";
 }
 
+function DescargarInforme({
+  results,
+  organizationName,
+}: {
+  results: CompleteResults;
+  organizationName: string | null;
+}) {
+  const [failed, setFailed] = useState(false);
+  async function download() {
+    setFailed(false);
+    try {
+      const html = buildAssessmentReportHtml(
+        results,
+        { organizationName, generatedAt: new Date() },
+        await resultsDigest(results)
+      );
+      const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = assessmentReportFileName(results, organizationName);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setFailed(true);
+    }
+  }
+  return (
+    <div className="space-y-1">
+      <button
+        type="button"
+        onClick={() => void download()}
+        className="rounded-lg border border-blue-700 px-4 py-2 text-sm font-medium text-blue-800"
+      >
+        {COMPLETA.informeBoton}
+      </button>
+      <p className="text-xs text-gray-500">{COMPLETA.informeAyuda}</p>
+      {failed && (
+        <p role="alert" className="text-xs text-red-700">
+          {COMPLETA.informeError}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function PlanResultados({
   api,
   readOnly,
+  organizationName = null,
   onSection,
 }: {
   api: PlanApi;
   readOnly: boolean;
+  organizationName?: string | null;
   onSection: (section: string) => void;
 }) {
   const [results, setResults] = useState<CompleteResults | null>(null);
@@ -186,6 +240,8 @@ export function PlanResultados({
         <p className="text-xs text-gray-500">{COMPLETA.planAviso}</p>
         <p className="text-xs text-gray-500">{AVISO_INDICE}</p>
       </div>
+
+      <DescargarInforme results={results} organizationName={organizationName} />
 
       {results.gaps.length === 0 ? (
         <p className="rounded-lg border border-dashed border-gray-300 bg-white p-4 text-sm text-gray-600">

@@ -1094,6 +1094,9 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                       organizationId={v.organizationId}
                       section={v.section}
                       readOnly={readOnly}
+                      organizationName={
+                        organizations.find((item) => item.id === v.organizationId)?.name ?? null
+                      }
                       onSection={(section) => go({ ...v, section })}
                     />
                   )}

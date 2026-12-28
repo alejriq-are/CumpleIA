@@ -47,6 +47,10 @@ export const COMPLETA = {
   planOportunidades: "Oportunidades de mejora (voluntarias)",
   planOportunidadesAyuda:
     "Son buenas prácticas y compromisos voluntarios: no se consideran brechas ni cambian el riesgo.",
+  informeBoton: "Descargar informe (HTML)",
+  informeAyuda:
+    "Un solo archivo que se abre sin conexión y se imprime desde el navegador. No registra quién lo emitió ni cuándo.",
+  informeError: "No se pudo preparar la descarga. Inténtalo de nuevo.",
   planGuardar: "Guardar plan",
   aplicabilidadTitulo: "Aplicabilidad de esta pregunta",
   aplicabilidadAyuda:
