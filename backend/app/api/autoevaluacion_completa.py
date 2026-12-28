@@ -17,8 +17,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import require_active_subscription, require_permission
 from app.db.models import Profile
 from app.db.session import get_db
+from app.schemas.org_self_assessment_circuit import (
+    OrgSelfAssessmentDecisionAuthority,
+    OrgSelfAssessmentDecisionRegister,
+    OrgSelfAssessmentReviewAuthority,
+    OrgSelfAssessmentReviewRegister,
+)
 from app.schemas.org_self_assessment_versions import OrgSelfAssessmentVersionRegister
 from app.services import org_self_assessment as svc
+from app.services import org_self_assessment_circuit as circuit_svc
 from app.services import org_self_assessment_versions as versions_svc
 from app.services import self_assessment as essential
 from app.services.authorization import Permission
@@ -593,9 +600,12 @@ async def list_versions(
     """Historial de versiones registradas de esta organización (más antigua primero)."""
     version = await _version(db)
     assessment = await svc.find_assessment(db, x_organization_id, version.id)
-    return await versions_svc.history(
+    items = await versions_svc.history(
         db, x_organization_id, None if assessment is None else assessment.id
     )
+    if assessment is None:
+        return items
+    return await circuit_svc.enrich(db, x_organization_id, assessment.id, items)
 
 
 @router.get("/versiones/vista-previa")
@@ -638,3 +648,158 @@ async def get_version(
 ):
     """Una versión registrada con su contenido; el servidor verifica la huella al leer."""
     return await versions_svc.detail(db, x_organization_id, version_id)
+
+
+# --- F5d: revisión y decisión sobre una versión registrada ---------------------------------------
+
+
+async def _assessment_id(db: AsyncSession, org: uuid.UUID) -> uuid.UUID:
+    version = await _version(db)
+    assessment = await svc.find_assessment(db, org, version.id)
+    if assessment is None:
+        raise HTTPException(status_code=404, detail="Todavía no hay evaluación")
+    return assessment.id
+
+
+@router.get("/funciones/revision")
+async def review_authorities(
+    x_organization_id: OrgHeader,
+    profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    aid = await _assessment_id(db, x_organization_id)
+    return await circuit_svc.authorities(db, x_organization_id, aid, "review")
+
+
+@router.post(
+    "/funciones/revision",
+    status_code=201,
+    dependencies=[Depends(require_active_subscription)],
+)
+async def grant_review_authority(
+    body: OrgSelfAssessmentReviewAuthority,
+    x_organization_id: OrgHeader,
+    profile: Profile = Depends(require_permission(Permission.manage_members)),
+    db: AsyncSession = Depends(get_db),
+):
+    aid = await _assessment_id(db, x_organization_id)
+    return await circuit_svc.designate(
+        db, x_organization_id, aid, profile.id, "review", body
+    )
+
+
+@router.get("/funciones/decision")
+async def decision_authorities(
+    x_organization_id: OrgHeader,
+    profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    aid = await _assessment_id(db, x_organization_id)
+    return await circuit_svc.authorities(db, x_organization_id, aid, "decision")
+
+
+@router.post(
+    "/funciones/decision",
+    status_code=201,
+    dependencies=[Depends(require_active_subscription)],
+)
+async def grant_decision_authority(
+    body: OrgSelfAssessmentDecisionAuthority,
+    x_organization_id: OrgHeader,
+    profile: Profile = Depends(require_permission(Permission.manage_members)),
+    db: AsyncSession = Depends(get_db),
+):
+    aid = await _assessment_id(db, x_organization_id)
+    return await circuit_svc.designate(
+        db, x_organization_id, aid, profile.id, "decision", body
+    )
+
+
+@router.get("/versiones/{version_id}/estado-revision")
+async def review_state(
+    version_id: uuid.UUID,
+    x_organization_id: OrgHeader,
+    profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    aid = await _assessment_id(db, x_organization_id)
+    return await circuit_svc.review_state(
+        db, x_organization_id, aid, version_id, profile.id
+    )
+
+
+@router.post(
+    "/versiones/{version_id}/revisiones",
+    status_code=201,
+    dependencies=[Depends(require_active_subscription)],
+)
+async def register_review(
+    version_id: uuid.UUID,
+    body: OrgSelfAssessmentReviewRegister,
+    x_organization_id: OrgHeader,
+    profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    aid = await _assessment_id(db, x_organization_id)
+    return await circuit_svc.record_review(
+        db, x_organization_id, aid, version_id, profile.id, body
+    )
+
+
+@router.get("/versiones/{version_id}/revisiones/{request_id}")
+async def lookup_review(
+    version_id: uuid.UUID,
+    request_id: uuid.UUID,
+    x_organization_id: OrgHeader,
+    profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    aid = await _assessment_id(db, x_organization_id)
+    return await circuit_svc.lookup(
+        db, x_organization_id, aid, version_id, profile.id, request_id, "review"
+    )
+
+
+@router.get("/versiones/{version_id}/estado-decision")
+async def decision_state(
+    version_id: uuid.UUID,
+    x_organization_id: OrgHeader,
+    profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    aid = await _assessment_id(db, x_organization_id)
+    return await circuit_svc.decision_state(
+        db, x_organization_id, aid, version_id, profile.id
+    )
+
+
+@router.post(
+    "/versiones/{version_id}/decisiones",
+    status_code=201,
+    dependencies=[Depends(require_active_subscription)],
+)
+async def register_decision(
+    version_id: uuid.UUID,
+    body: OrgSelfAssessmentDecisionRegister,
+    x_organization_id: OrgHeader,
+    profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    aid = await _assessment_id(db, x_organization_id)
+    return await circuit_svc.record_decision(
+        db, x_organization_id, aid, version_id, profile.id, body
+    )
+
+
+@router.get("/versiones/{version_id}/decisiones/{request_id}")
+async def lookup_decision(
+    version_id: uuid.UUID,
+    request_id: uuid.UUID,
+    x_organization_id: OrgHeader,
+    profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    aid = await _assessment_id(db, x_organization_id)
+    return await circuit_svc.lookup(
+        db, x_organization_id, aid, version_id, profile.id, request_id, "decision"
+    )
