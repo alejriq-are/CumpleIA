@@ -140,6 +140,21 @@ async def test_catalogo_completo_con_evidencia_y_27_supuestos(owner, official):
     assert "base_risk" not in r.text
 
 
+async def test_las_86_preguntas_tienen_ayuda_orientativa(owner, official):
+    body = (await owner.get(f"{BASE}/catalogo")).json()
+    assert "no es asesoría legal" in body["help_disclaimer"].lower()
+    questions = [q for s in body["sections"] for q in s["questions"]]
+    assert len(questions) == 86
+    for q in questions:
+        h = q["help"]
+        assert h, q["id"]
+        assert h["meaning"].startswith("Pregunta si"), q["id"]
+        assert len(h["examples"]) == 2 and all(h["examples"]), q["id"]
+        assert h["partial"].startswith("Parcial si"), q["id"]
+        # La ayuda no copia la evidencia esperada del catálogo.
+        assert q["evidence"] not in json.dumps(h, ensure_ascii=False), q["id"]
+
+
 # --- Lectura sin crear ------------------------------------------------------------------------
 
 
