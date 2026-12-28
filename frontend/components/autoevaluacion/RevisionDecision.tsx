@@ -350,12 +350,17 @@ function FunctionBlock({
   members,
   canManage,
   readOnly,
+  compact = false,
+  onChanged,
 }: {
   api: CircuitApi;
   kind: FunctionKind;
   members: MemberDirectoryOut[];
   canManage: boolean;
   readOnly: boolean;
+  /** Oculta la lista de quienes tienen la función (la muestra la matriz de la pantalla). */
+  compact?: boolean;
+  onChanged?: () => void;
 }) {
   const [events, setEvents] = useState<Authority[] | null>(null);
   const [subject, setSubject] = useState("");
@@ -404,6 +409,7 @@ function FunctionBlock({
           : {}),
       });
       setDone(action === "grant" ? "Función otorgada." : "Función revocada.");
+      onChanged?.();
       setReason("");
       setReference("");
       setCompat("");
@@ -420,7 +426,7 @@ function FunctionBlock({
   return (
     <div className="space-y-2" data-testid={`funciones-${kind}`}>
       <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
-      {events === null ? (
+      {compact ? null : events === null ? (
         <p className="text-xs text-gray-500">Cargando…</p>
       ) : current.length === 0 ? (
         <p className="text-xs text-gray-600">Nadie tiene esta función todavía.</p>
@@ -533,8 +539,9 @@ function FunctionBlock({
   );
 }
 
-// Gestión de las funciones de revisión y de decisión de la autoevaluación de la organización.
-// Se usa en «Mi organización › Facultades sobre los documentos»; ahí se otorgan y revocan.
+// Gestión de las funciones de revisión y de decisión de la autoevaluación.
+// Se usa en «Mi organización › Facultades sobre los documentos»: matriz de quién tiene cada
+// función, registro de cada acto y formulario para otorgar o revocar.
 export function FuncionesEditor({
   api,
   canManage,
@@ -545,7 +552,21 @@ export function FuncionesEditor({
   readOnly: boolean;
 }) {
   const [members, setMembers] = useState<MemberDirectoryOut[] | null>(null);
+  const [events, setEvents] = useState<Record<FunctionKind, Authority[]> | null>(null);
+  const [view, setView] = useState<"matriz" | "registro">("matriz");
   const [error, setError] = useState("");
+
+  const loadEvents = useCallback(async () => {
+    try {
+      const [revision, decision] = await Promise.all([
+        api.authorities("revision"),
+        api.authorities("decision"),
+      ]);
+      setEvents({ revision, decision });
+    } catch (e) {
+      setError(message(e));
+    }
+  }, [api]);
 
   useEffect(() => {
     let active = true;
@@ -553,10 +574,26 @@ export function FuncionesEditor({
       .listMembers()
       .then((list) => active && setMembers(list))
       .catch((e) => active && setError(message(e)));
+    void loadEvents();
     return () => {
       active = false;
     };
-  }, [api]);
+  }, [api, loadEvents]);
+
+  const kinds: { kind: FunctionKind; label: string }[] = [
+    { kind: "revision", label: "Revisión" },
+    { kind: "decision", label: "Decisión" },
+  ];
+  const state = (kind: FunctionKind, subject: string) => {
+    const h = holders(events?.[kind] ?? []).find((x) => x.subject === subject);
+    return h ? holderState(h) : "—";
+  };
+  const people = new Map<string, string>();
+  for (const { kind } of kinds)
+    for (const h of holders(events?.[kind] ?? [])) people.set(h.subject, h.name ?? h.subject);
+  const log = kinds
+    .flatMap(({ kind, label }) => (events?.[kind] ?? []).map((e) => ({ e, label })))
+    .sort((a, b) => b.e.created_at.localeCompare(a.e.created_at));
 
   return (
     <div className="space-y-4" data-testid="funciones-autoevaluacion">
@@ -565,23 +602,104 @@ export function FuncionesEditor({
           {error}
         </p>
       )}
-      {members && (
-        <>
-          <FunctionBlock
-            api={api}
-            kind="revision"
-            members={members}
-            canManage={canManage}
-            readOnly={readOnly}
-          />
-          <FunctionBlock
-            api={api}
-            kind="decision"
-            members={members}
-            canManage={canManage}
-            readOnly={readOnly}
-          />
-        </>
+      <div role="group" aria-label="Vista de las facultades" className="flex gap-0">
+        {(["matriz", "registro"] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={view === v}
+            onClick={() => setView(v)}
+            className={`border px-4 py-1.5 text-sm first:rounded-l-lg last:rounded-r-lg ${
+              view === v
+                ? "border-blue-700 bg-blue-700 font-medium text-white"
+                : "border-gray-300 bg-white text-gray-800"
+            }`}
+          >
+            {v === "matriz" ? "Matriz" : "Registro"}
+          </button>
+        ))}
+      </div>
+      {events === null ? (
+        <p className="text-sm text-gray-500">Cargando…</p>
+      ) : view === "matriz" ? (
+        people.size === 0 ? (
+          <p className="text-sm text-gray-700" data-testid="funciones-vacio">
+            Nadie tiene todavía facultades sobre la autoevaluación.
+          </p>
+        ) : (
+          <table className="w-full text-left text-sm" data-testid="funciones-matriz">
+            <thead>
+              <tr className="bg-gray-100">
+                <th className="p-2">Persona</th>
+                <th className="p-2">Revisión</th>
+                <th className="p-2">Decisión</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...people].map(([id, name]) => (
+                <tr key={id} className="border-b">
+                  <td className="p-2">{name}</td>
+                  <td className="p-2">{state("revision", id)}</td>
+                  <td className="p-2">{state("decision", id)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )
+      ) : log.length === 0 ? (
+        <p className="text-sm text-gray-700">Todavía no hay actos registrados.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm" data-testid="funciones-registro">
+            <thead>
+              <tr className="bg-gray-100">
+                <th className="p-2">Fecha</th>
+                <th className="p-2">Persona</th>
+                <th className="p-2">Facultad</th>
+                <th className="p-2">Acto</th>
+                <th className="p-2">Vence</th>
+                <th className="p-2">Referencia</th>
+              </tr>
+            </thead>
+            <tbody>
+              {log.map(({ e, label }) => (
+                <tr key={`${label}:${e.id}`} className="border-b">
+                  <td className="p-2">{new Date(e.created_at).toLocaleString("es-CL")}</td>
+                  <td className="p-2">{e.subject_id_name ?? e.subject_id}</td>
+                  <td className="p-2">{label}</td>
+                  <td className="p-2">{e.action === "grant" ? "Otorgada" : "Revocada"}</td>
+                  <td className="p-2">{e.expires_at ? when(e.expires_at) : "—"}</td>
+                  <td className="p-2">{e.reference}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-2 text-xs text-gray-600">
+            Cada fila es un hecho registrado y no se edita: para cambiar algo se otorga o revoca de
+            nuevo y queda otra fila.
+          </p>
+        </div>
+      )}
+      {members && canManage && (
+        <details className="rounded-lg border border-gray-200 p-3">
+          <summary className="cursor-pointer text-sm font-medium">
+            Otorgar o revocar facultades
+          </summary>
+          <div className="mt-3 space-y-4">
+            {kinds.map(({ kind }) => (
+              <FunctionBlock
+                key={kind}
+                api={api}
+                kind={kind}
+                members={members}
+                canManage={canManage}
+                readOnly={readOnly}
+                compact
+                onChanged={() => void loadEvents()}
+              />
+            ))}
+          </div>
+        </details>
       )}
     </div>
   );
