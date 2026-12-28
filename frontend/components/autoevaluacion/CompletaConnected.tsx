@@ -31,6 +31,12 @@ export function CompletaConnected({
       getResults: async () => completeApi.getResults(await sessionToken(), organizationId),
       putPlan: async (questionId, body) =>
         completeApi.putPlan(await sessionToken(), organizationId, questionId, body),
+      listVersions: async () => completeApi.listVersions(await sessionToken(), organizationId),
+      previewVersion: async () => completeApi.previewVersion(await sessionToken(), organizationId),
+      registerVersion: async (body) =>
+        completeApi.registerVersion(await sessionToken(), organizationId, body),
+      getVersion: async (versionId) =>
+        completeApi.getVersion(await sessionToken(), organizationId, versionId),
       importEssential: async () =>
         completeApi.importEssential(await sessionToken(), organizationId),
     }),

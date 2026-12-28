@@ -17,9 +17,14 @@ import type {
   CompleteResults,
   PlanIn,
   LastChange,
+  VersionSummary,
+  VersionPreview,
+  VersionRegisterIn,
+  VersionDetail,
 } from "@/lib/api/autoevaluacion-completa";
 import { PlanResultados } from "./PlanResultados";
 import { UltimoCambio } from "./UltimoCambio";
+import { VersionesRegistradas } from "./VersionesRegistradas";
 import { avancePorcentaje } from "@/lib/autoevaluacion/avance";
 import { AVISO_INDICE, COMPLETA } from "@/lib/autoevaluacion/textos";
 
@@ -32,6 +37,10 @@ export type CompletaApi = {
   putOverride: (questionId: string, body: OverrideIn) => Promise<CompleteEvaluation>;
   getResults: () => Promise<CompleteResults>;
   putPlan: (questionId: string, body: PlanIn) => Promise<CompleteResults>;
+  listVersions: () => Promise<VersionSummary[]>;
+  previewVersion: () => Promise<VersionPreview>;
+  registerVersion: (body: VersionRegisterIn) => Promise<VersionDetail>;
+  getVersion: (versionId: string) => Promise<VersionDetail>;
 };
 
 const ANSWERS: { value: AnswerValue; label: string }[] = [
@@ -935,12 +944,19 @@ export function CompletaWorkspace({
       )}
 
       {stage === "plan" && (
-        <PlanResultados
-          api={api}
-          readOnly={readOnly}
-          organizationName={organizationName ?? null}
-          onSection={onSection}
-        />
+        <>
+          <PlanResultados
+            api={api}
+            readOnly={readOnly}
+            organizationName={organizationName ?? null}
+            onSection={onSection}
+          />
+          <VersionesRegistradas
+            api={api}
+            readOnly={readOnly}
+            organizationName={organizationName ?? null}
+          />
+        </>
       )}
     </div>
   );

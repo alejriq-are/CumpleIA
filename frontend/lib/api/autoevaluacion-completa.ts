@@ -143,6 +143,53 @@ export type CompleteEvaluation = {
 };
 export type ImportResult = { imported: number; evaluation: CompleteEvaluation };
 
+export type VersionSummary = {
+  id: string;
+  version: number;
+  created_at: string;
+  note: string | null;
+  bundle_hash: string;
+  gaps_total: number;
+  gaps_by_risk: Record<Risk, number>;
+  opportunities_total: number;
+  assessment_date: string;
+  registered_by: string | null;
+};
+export type VersionBundle = {
+  catalog_version: string;
+  version?: number;
+  rules: {
+    effective_date: string;
+    assessment_date: string;
+    before_effective: boolean;
+    company_size: string | null;
+  };
+  results: {
+    legal_caveat: string;
+    summary: CompleteResults["summary"];
+    gaps: Gap[];
+    opportunities: Opportunity[];
+  };
+};
+export type VersionDetail = VersionSummary & {
+  request_id: string;
+  source_hash: string;
+  bundle: VersionBundle;
+};
+export type VersionPreview = {
+  can_register: boolean;
+  source_hash: string;
+  latest_version: number;
+  bundle: VersionBundle;
+};
+export type VersionRegisterIn = {
+  request_id: string;
+  data_kind: "ficticios";
+  expected_source_hash: string;
+  expected_latest_version: number;
+  note: string | null;
+};
+
 const base = "/autoevaluacion/completa";
 
 export const completeApi = {
@@ -216,5 +263,38 @@ export const completeApi = {
       token,
       organizationId,
       method: "POST",
+    }),
+
+  listVersions: (token: string, organizationId: string): Promise<VersionSummary[]> =>
+    apiFetch<VersionSummary[]>(`${base}/versiones`, {
+      token,
+      organizationId,
+      cache: "no-store",
+    }),
+
+  previewVersion: (token: string, organizationId: string): Promise<VersionPreview> =>
+    apiFetch<VersionPreview>(`${base}/versiones/vista-previa`, {
+      token,
+      organizationId,
+      cache: "no-store",
+    }),
+
+  registerVersion: (
+    token: string,
+    organizationId: string,
+    body: VersionRegisterIn
+  ): Promise<VersionDetail> =>
+    apiFetch<VersionDetail>(`${base}/versiones`, {
+      token,
+      organizationId,
+      method: "POST",
+      body,
+    }),
+
+  getVersion: (token: string, organizationId: string, versionId: string): Promise<VersionDetail> =>
+    apiFetch<VersionDetail>(`${base}/versiones/${encodeURIComponent(versionId)}`, {
+      token,
+      organizationId,
+      cache: "no-store",
     }),
 };
