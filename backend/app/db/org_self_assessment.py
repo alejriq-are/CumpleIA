@@ -153,3 +153,37 @@ class OrgSelfAssessmentRemediation(Base):
     updated_at: Mapped[datetime] = mapped_column(
         sa.TIMESTAMP(timezone=True), nullable=False, server_default=sa.func.now()
     )
+
+
+class OrgSelfAssessmentVersion(Base):
+    """F5c: fotografía inmutable de la evaluación (solo agregado; el servidor numera y firma)."""
+
+    __tablename__ = "org_self_assessment_versions"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=sa.text("gen_random_uuid()"),
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), nullable=False
+    )
+    assessment_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    catalog_version_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), nullable=False
+    )
+    version: Mapped[int] = mapped_column(sa.Integer, nullable=False)
+    created_by: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        sa.TIMESTAMP(timezone=True),
+        nullable=False,
+        server_default=sa.func.clock_timestamp(),
+    )
+    request_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    data_kind: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    note: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    source_hash: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    input_hash: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    bundle_hash: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    bundle: Mapped[dict] = mapped_column(JSONB, nullable=False)

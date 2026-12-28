@@ -17,7 +17,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import require_active_subscription, require_permission
 from app.db.models import Profile
 from app.db.session import get_db
+from app.schemas.org_self_assessment_versions import OrgSelfAssessmentVersionRegister
 from app.services import org_self_assessment as svc
+from app.services import org_self_assessment_versions as versions_svc
 from app.services import self_assessment as essential
 from app.services.authorization import Permission
 
@@ -577,3 +579,62 @@ async def import_essential(
             )
         ),
     )
+
+
+# --- F5c: versiones registradas (inmutables) ----------------------------------------------------
+
+
+@router.get("/versiones")
+async def list_versions(
+    x_organization_id: OrgHeader,
+    profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    """Historial de versiones registradas de esta organización (más antigua primero)."""
+    version = await _version(db)
+    assessment = await svc.find_assessment(db, x_organization_id, version.id)
+    return await versions_svc.history(
+        db, x_organization_id, None if assessment is None else assessment.id
+    )
+
+
+@router.get("/versiones/vista-previa")
+async def preview_version(
+    x_organization_id: OrgHeader,
+    profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    """Lo que se congelaría hoy, con la huella y el número vigente para registrar. No escribe."""
+    version = await _version(db)
+    return await versions_svc.preview(
+        db, x_organization_id, version, _today(), profile.id
+    )
+
+
+@router.post(
+    "/versiones",
+    status_code=201,
+    dependencies=[Depends(require_active_subscription)],
+)
+async def register_version(
+    body: OrgSelfAssessmentVersionRegister,
+    x_organization_id: OrgHeader,
+    profile: Profile = Depends(require_permission(Permission.register_document)),
+    db: AsyncSession = Depends(get_db),
+):
+    """Registra una versión inmutable de lo ya guardado. Idempotente por `request_id`."""
+    version = await _version(db)
+    return await versions_svc.register(
+        db, x_organization_id, version, _today(), profile.id, body
+    )
+
+
+@router.get("/versiones/{version_id}")
+async def get_version(
+    version_id: uuid.UUID,
+    x_organization_id: OrgHeader,
+    profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+):
+    """Una versión registrada con su contenido; el servidor verifica la huella al leer."""
+    return await versions_svc.detail(db, x_organization_id, version_id)
