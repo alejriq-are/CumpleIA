@@ -7,6 +7,7 @@ respuestas ni notas. Este nivel no calcula riesgo, plazos ni plan (F5).
 """
 
 import uuid
+from datetime import date, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -23,6 +24,8 @@ from app.db.org_self_assessment import (
     OrgSelfAssessment,
     OrgSelfAssessmentAnswer,
     OrgSelfAssessmentEvent,
+    OrgSelfAssessmentQuestionOverride,
+    OrgSelfAssessmentRemediation,
     OrgSelfAssessmentScope,
 )
 from app.db.self_assessment import SelfAssessment, SelfAssessmentAnswer
@@ -32,6 +35,9 @@ GENERAL = "obligacion_legal"
 CONDITIONAL = "obligacion_condicionada"
 EXTRA = ("buena_practica", "compromiso_voluntario")
 SCOPE_STATUSES = ("aplicable", "no_aplicable", "pendiente")
+LEGAL = (GENERAL, CONDITIONAL)
+RISKS = ("alto", "medio", "bajo")
+PLAN_STATUSES = ("pendiente", "en_curso", "hecha", "descartada")
 
 
 class UnknownFlag(LookupError):
@@ -48,6 +54,14 @@ class ScopeNotApplicable(RuntimeError):
 
 class ChangeReasonRequired(ValueError):
     """Cambiar una decisión ya tomada exige explicar el motivo."""
+
+
+class NotLegalQuestion(ValueError):
+    """Solo las preguntas legales (generales y condicionadas) tienen anulación y plan."""
+
+
+class PlanInvalid(ValueError):
+    """El plan de remediación no cumple las reglas (motivos, riesgo o estado)."""
 
 
 class ImportNotAllowed(RuntimeError):
@@ -253,7 +267,15 @@ async def save_answer(
     )
     if question is None:
         raise UnknownQuestion(question_id)
-    if question.nature == CONDITIONAL:
+    override = await db.scalar(
+        select(OrgSelfAssessmentQuestionOverride.status).where(
+            OrgSelfAssessmentQuestionOverride.assessment_id == assessment.id,
+            OrgSelfAssessmentQuestionOverride.question_id == question_id,
+        )
+    )
+    if override == "no_aplicable":
+        raise ScopeNotApplicable(question_id)
+    if question.nature == CONDITIONAL and override != "aplicable":
         status = await db.scalar(
             select(OrgSelfAssessmentScope.status).where(
                 OrgSelfAssessmentScope.assessment_id == assessment.id,
@@ -435,7 +457,9 @@ async def build_evaluation(
     ).all()
     answers: list[OrgSelfAssessmentAnswer] = []
     scopes: dict[str, OrgSelfAssessmentScope] = {}
+    overrides: dict[str, OrgSelfAssessmentQuestionOverride] = {}
     if assessment is not None:
+        overrides = await _overrides(db, assessment.id)
         answers = list(
             (
                 await db.scalars(
@@ -459,10 +483,16 @@ async def build_evaluation(
         flag: (scopes[flag].status if flag in scopes else "pendiente") for flag in flags
     }
     answer_of = {a.question_id: a.answer for a in answers}
-    general_ids = [q.id for q in questions if q.nature == GENERAL]
     extra_ids = [q.id for q in questions if q.nature in EXTRA]
+    effective = {
+        q.id: effective_status(q.nature, q.applies_if, status_of, overrides, q.id)
+        for q in questions
+        if q.nature in LEGAL
+    }
+    general_all = [q for q in questions if q.nature == GENERAL]
+    general_ids = [q.id for q in general_all if effective[q.id] == "aplicable"]
     conditional = [q for q in questions if q.nature == CONDITIONAL]
-    applicable = [q for q in conditional if status_of.get(q.applies_if) == "aplicable"]
+    applicable = [q for q in conditional if effective[q.id] == "aplicable"]
     general_idx = essential.compute_index(
         [answer_of[i] for i in general_ids if i in answer_of], len(general_ids)
     )
@@ -498,16 +528,15 @@ async def build_evaluation(
                 **cond_idx.__dict__,
                 "catalog_total": len(conditional),
                 "pending_questions": sum(
-                    1
-                    for q in conditional
-                    if status_of.get(q.applies_if, "pendiente") == "pendiente"
+                    1 for q in conditional if effective[q.id] == "pendiente"
                 ),
                 "not_applicable_questions": sum(
-                    1
-                    for q in conditional
-                    if status_of.get(q.applies_if) == "no_aplicable"
+                    1 for q in conditional if effective[q.id] == "no_aplicable"
                 ),
             },
+            "general_not_applicable_questions": sum(
+                1 for q in general_all if effective[q.id] == "no_aplicable"
+            ),
             "complementary": {
                 "total": len(extra_ids),
                 "answered": len(extra_answers),
@@ -517,7 +546,401 @@ async def build_evaluation(
             ),
             "scope_total_flags": len(flags),
         },
+        "question_overrides": [
+            {
+                "question_id": o.question_id,
+                "status": o.status,
+                "rationale": o.rationale,
+                "decided_at": o.decided_at,
+            }
+            for o in sorted(overrides.values(), key=lambda row: row.question_id)
+        ],
         "free_answers_available": await free_answers_available(
             db, assessment, version.id, profile_id
         ),
+    }
+
+
+# --- Aplicabilidad efectiva, anulación por pregunta y plan (F5a) -----------------------------
+
+
+async def _overrides(
+    db: AsyncSession, assessment_id: uuid.UUID
+) -> dict[str, OrgSelfAssessmentQuestionOverride]:
+    rows = await db.scalars(
+        select(OrgSelfAssessmentQuestionOverride).where(
+            OrgSelfAssessmentQuestionOverride.assessment_id == assessment_id
+        )
+    )
+    return {row.question_id: row for row in rows.all()}
+
+
+def effective_status(
+    nature: str,
+    applies_if: str,
+    status_of: dict[str, str],
+    overrides: dict[str, OrgSelfAssessmentQuestionOverride],
+    question_id: str | None = None,
+) -> str:
+    """Aplicabilidad de una pregunta legal: la anulación explícita si existe; si no, las
+    generales aplican y las condicionadas siguen a su supuesto (sin decisión = pendiente).
+    """
+    if question_id is not None:
+        override = overrides.get(question_id)
+        if override is not None and override.status != "automatico":
+            return override.status
+    if nature == GENERAL:
+        return "aplicable"
+    return status_of.get(applies_if, "pendiente")
+
+
+async def save_override(
+    db: AsyncSession,
+    assessment: OrgSelfAssessment,
+    question_id: str,
+    status: str,
+    rationale: str | None,
+    profile_id: uuid.UUID,
+) -> None:
+    question = await db.scalar(
+        select(AssessmentCatalogQuestion).where(
+            AssessmentCatalogQuestion.version_id == assessment.catalog_version_id,
+            AssessmentCatalogQuestion.id == question_id,
+        )
+    )
+    if question is None:
+        raise UnknownQuestion(question_id)
+    if question.nature not in LEGAL:
+        raise NotLegalQuestion(question_id)
+    current = await db.scalar(
+        select(OrgSelfAssessmentQuestionOverride).where(
+            OrgSelfAssessmentQuestionOverride.assessment_id == assessment.id,
+            OrgSelfAssessmentQuestionOverride.question_id == question_id,
+        )
+    )
+    if current is None and status == "automatico":
+        return
+    if (
+        current is not None
+        and current.status == status
+        and (current.rationale or None) == (rationale or None)
+    ):
+        return
+    if status == "automatico" and not rationale:
+        raise ChangeReasonRequired(question_id)
+    new = {"status": status, "rationale": rationale}
+    stmt = pg_insert(OrgSelfAssessmentQuestionOverride).values(
+        assessment_id=assessment.id,
+        organization_id=assessment.organization_id,
+        catalog_version_id=assessment.catalog_version_id,
+        question_id=question_id,
+        status=status,
+        rationale=rationale,
+        decided_by=profile_id,
+    )
+    await db.execute(
+        stmt.on_conflict_do_update(
+            index_elements=["assessment_id", "question_id"],
+            set_={
+                "status": stmt.excluded.status,
+                "rationale": stmt.excluded.rationale,
+                "decided_by": stmt.excluded.decided_by,
+                "decided_at": func.now(),
+            },
+        )
+    )
+    await _add_event(
+        db,
+        assessment,
+        "anulacion",
+        question_id,
+        (
+            None
+            if current is None
+            else {"status": current.status, "rationale": current.rationale}
+        ),
+        new,
+        profile_id,
+    )
+    assessment.updated_at = func.now()
+
+
+def recommended_due(
+    risk: str, assessment_date: date, effective_date: date, policy: dict
+) -> date:
+    """Fecha recomendada según la política del catálogo (`default_schedule`, días corridos)."""
+    if assessment_date < effective_date:
+        rule = policy["before_effective"][risk]
+        return effective_date + timedelta(days=rule["offset_days"])
+    return assessment_date + timedelta(days=policy["after_effective"][risk])
+
+
+def _plan_json(row: OrgSelfAssessmentRemediation | None) -> dict | None:
+    if row is None:
+        return None
+    return {
+        "risk_adjusted": row.risk_adjusted,
+        "risk_reason": row.risk_reason,
+        "owner": row.owner,
+        "agreed_due": None if row.agreed_due is None else row.agreed_due.isoformat(),
+        "agreed_due_reason": row.agreed_due_reason,
+        "status": row.status,
+        "status_reason": row.status_reason,
+        "evidence_ref": row.evidence_ref,
+    }
+
+
+async def save_plan(
+    db: AsyncSession,
+    assessment: OrgSelfAssessment,
+    version: AssessmentCatalogVersion,
+    question_id: str,
+    fields: dict,
+    profile_id: uuid.UUID,
+    today: date,
+) -> None:
+    """Guarda el plan de una pregunta legal. Reglas: un riesgo distinto del base exige motivo; una
+    fecha distinta de la recomendada exige motivo; «descartada» exige motivo."""
+    question = await db.scalar(
+        select(AssessmentCatalogQuestion).where(
+            AssessmentCatalogQuestion.version_id == version.id,
+            AssessmentCatalogQuestion.id == question_id,
+        )
+    )
+    if question is None:
+        raise UnknownQuestion(question_id)
+    if question.nature not in LEGAL:
+        raise NotLegalQuestion(question_id)
+    risk = fields["risk_adjusted"]
+    if risk is not None and risk not in RISKS:
+        raise PlanInvalid("El riesgo debe ser alto, medio o bajo.")
+    if risk == question.base_risk:
+        risk = None
+    risk_reason = fields["risk_reason"] if risk is not None else None
+    if risk is not None and not risk_reason:
+        raise PlanInvalid(
+            "Cambiar el riesgo respecto del base exige indicar el motivo."
+        )
+    status = fields["status"]
+    if status not in PLAN_STATUSES:
+        raise PlanInvalid("Estado no válido.")
+    status_reason = fields["status_reason"] if status == "descartada" else None
+    if status == "descartada" and not status_reason:
+        raise PlanInvalid("Descartar una acción exige indicar el motivo.")
+    agreed_due = fields["agreed_due"]
+    agreed_due_reason = fields["agreed_due_reason"] if agreed_due is not None else None
+    if agreed_due is not None:
+        policy = version.catalog_json["default_schedule"]
+        suggested = recommended_due(
+            risk or question.base_risk, today, version.legal_effective_date, policy
+        )
+        if agreed_due != suggested and not agreed_due_reason:
+            raise PlanInvalid(
+                "Una fecha distinta de la recomendada exige indicar el motivo."
+            )
+        if agreed_due == suggested:
+            agreed_due_reason = None
+    values = {
+        "risk_adjusted": risk,
+        "risk_reason": risk_reason,
+        "owner": fields["owner"],
+        "agreed_due": agreed_due,
+        "agreed_due_reason": agreed_due_reason,
+        "status": status,
+        "status_reason": status_reason,
+        "evidence_ref": fields["evidence_ref"],
+    }
+    current = await db.scalar(
+        select(OrgSelfAssessmentRemediation).where(
+            OrgSelfAssessmentRemediation.assessment_id == assessment.id,
+            OrgSelfAssessmentRemediation.question_id == question_id,
+        )
+    )
+    new_json = {
+        **values,
+        "agreed_due": None if agreed_due is None else agreed_due.isoformat(),
+    }
+    if (
+        current is None
+        and not any(v is not None for k, v in values.items() if k != "status")
+        and status == "pendiente"
+    ):
+        return
+    if current is not None and _plan_json(current) == new_json:
+        return
+    stmt = pg_insert(OrgSelfAssessmentRemediation).values(
+        assessment_id=assessment.id,
+        organization_id=assessment.organization_id,
+        catalog_version_id=assessment.catalog_version_id,
+        question_id=question_id,
+        updated_by=profile_id,
+        **values,
+    )
+    await db.execute(
+        stmt.on_conflict_do_update(
+            index_elements=["assessment_id", "question_id"],
+            set_={
+                **{key: getattr(stmt.excluded, key) for key in values},
+                "updated_by": stmt.excluded.updated_by,
+                "updated_at": func.now(),
+            },
+        )
+    )
+    await _add_event(
+        db, assessment, "plan", question_id, _plan_json(current), new_json, profile_id
+    )
+    assessment.updated_at = func.now()
+
+
+async def build_results(
+    db: AsyncSession,
+    organization_id: uuid.UUID,
+    version: AssessmentCatalogVersion,
+    today: date,
+    assessment: OrgSelfAssessment | None = None,
+) -> dict:
+    """Resultados: brechas legales confirmadas con riesgo y plazo, oportunidades de mejora y
+    pendientes. Brecha = pregunta legal efectivamente aplicable respondida «No» o «Parcial».
+    Las complementarias se informan aparte y no puntúan. No crea nada."""
+    if assessment is None:
+        assessment = await find_assessment(db, organization_id, version.id)
+    questions = (
+        await db.scalars(
+            select(AssessmentCatalogQuestion)
+            .where(AssessmentCatalogQuestion.version_id == version.id)
+            .order_by(AssessmentCatalogQuestion.position)
+        )
+    ).all()
+    flags = (
+        await db.scalars(
+            select(AssessmentCatalogFlag.code).where(
+                AssessmentCatalogFlag.version_id == version.id,
+                AssessmentCatalogFlag.code != essential.GENERAL_FLAG,
+            )
+        )
+    ).all()
+    answers: dict[str, OrgSelfAssessmentAnswer] = {}
+    scopes: dict[str, str] = {}
+    overrides: dict[str, OrgSelfAssessmentQuestionOverride] = {}
+    plans: dict[str, OrgSelfAssessmentRemediation] = {}
+    if assessment is not None:
+        answers = {
+            a.question_id: a
+            for a in (
+                await db.scalars(
+                    select(OrgSelfAssessmentAnswer).where(
+                        OrgSelfAssessmentAnswer.assessment_id == assessment.id
+                    )
+                )
+            ).all()
+        }
+        scopes = {
+            sc.flag_code: sc.status
+            for sc in (
+                await db.scalars(
+                    select(OrgSelfAssessmentScope).where(
+                        OrgSelfAssessmentScope.assessment_id == assessment.id
+                    )
+                )
+            ).all()
+        }
+        overrides = await _overrides(db, assessment.id)
+        plans = {
+            p.question_id: p
+            for p in (
+                await db.scalars(
+                    select(OrgSelfAssessmentRemediation).where(
+                        OrgSelfAssessmentRemediation.assessment_id == assessment.id
+                    )
+                )
+            ).all()
+        }
+    status_of = {flag: scopes.get(flag, "pendiente") for flag in flags}
+    policy = version.catalog_json["default_schedule"]
+    effective_date = version.legal_effective_date
+    gaps: list[dict] = []
+    opportunities: list[dict] = []
+    unanswered = 0
+    pending_questions = 0
+    verified_pending = 0
+    for q in questions:
+        answer = answers.get(q.id)
+        if q.nature in EXTRA:
+            if answer is not None and answer.answer in ("no", "partial"):
+                opportunities.append(
+                    {
+                        "question_id": q.id,
+                        "article": q.article,
+                        "text": q.text,
+                        "nature": q.nature,
+                        "answer": answer.answer,
+                        "note": answer.note,
+                        "corrective_action": q.corrective_action,
+                    }
+                )
+            continue
+        eff = effective_status(q.nature, q.applies_if, status_of, overrides, q.id)
+        if eff == "pendiente":
+            pending_questions += 1
+            continue
+        if eff != "aplicable":
+            continue
+        if answer is None:
+            unanswered += 1
+            continue
+        if answer.answer == "yes":
+            verified_pending += 1
+        if answer.answer not in ("no", "partial"):
+            continue
+        plan = plans.get(q.id)
+        risk = (plan.risk_adjusted if plan is not None else None) or q.base_risk
+        gaps.append(
+            {
+                "question_id": q.id,
+                "section_id": q.section_id,
+                "article": q.article,
+                "text": q.text,
+                "nature": q.nature,
+                "answer": answer.answer,
+                "note": answer.note,
+                "corrective_action": q.corrective_action,
+                "base_risk": q.base_risk,
+                "risk": risk,
+                "recommended_due": recommended_due(risk, today, effective_date, policy),
+                "plan": (
+                    None
+                    if plan is None
+                    else {
+                        "risk_adjusted": plan.risk_adjusted,
+                        "risk_reason": plan.risk_reason,
+                        "owner": plan.owner,
+                        "agreed_due": plan.agreed_due,
+                        "agreed_due_reason": plan.agreed_due_reason,
+                        "status": plan.status,
+                        "status_reason": plan.status_reason,
+                        "evidence_ref": plan.evidence_ref,
+                    }
+                ),
+            }
+        )
+    order = {risk: i for i, risk in enumerate(RISKS)}
+    gaps.sort(key=lambda g: (order[g["risk"]], g["question_id"]))
+    return {
+        "catalog_version": version.version,
+        "legal_caveat": version.legal_caveat,
+        "assessment_date": today,
+        "effective_date": effective_date,
+        "before_effective": today < effective_date,
+        "deadline_policy": policy,
+        "summary": {
+            "gaps_total": len(gaps),
+            "gaps_by_risk": {r: sum(1 for g in gaps if g["risk"] == r) for r in RISKS},
+            "opportunities_total": len(opportunities),
+            "unanswered_applicable_questions": unanswered,
+            "pending_questions": pending_questions,
+            "pending_flags": sum(1 for f in flags if status_of[f] == "pendiente"),
+            "declared_compliant_pending_check": verified_pending,
+        },
+        "gaps": gaps,
+        "opportunities": opportunities,
     }

@@ -5,8 +5,9 @@ leen); escribir exige `edit_content` y suscripción activa o en gracia. El Lecto
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, field_validator, model_validator
@@ -79,6 +80,13 @@ class AnswerOut(BaseModel):
     answered_at: datetime
 
 
+class OverrideOut(BaseModel):
+    question_id: str
+    status: str
+    rationale: str | None
+    decided_at: datetime
+
+
 class IndexOut(BaseModel):
     total: int
     answered: int
@@ -105,6 +113,7 @@ class ProgressOut(BaseModel):
     general: IndexOut
     conditional: ConditionalProgressOut
     complementary: ComplementaryOut
+    general_not_applicable_questions: int = 0
     scope_pending_flags: int
     scope_total_flags: int
 
@@ -115,6 +124,7 @@ class EvaluationOut(BaseModel):
     scope: list[ScopeOut]
     answers: list[AnswerOut]
     progress: ProgressOut
+    question_overrides: list[OverrideOut] = []
     free_answers_available: int
 
 
@@ -171,6 +181,128 @@ class AnswerIn(BaseModel):
         if len(value) > 1000:
             raise ValueError("Máximo 1000 caracteres.")
         return value or None
+
+
+class OverrideIn(BaseModel):
+    status: Literal["aplicable", "no_aplicable", "automatico"]
+    rationale: str | None = None
+
+    @field_validator("rationale", mode="before")
+    @classmethod
+    def _clean(cls, value):
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            raise ValueError("Debe ser texto.")
+        value = value.strip()
+        if len(value) > 1000:
+            raise ValueError("El motivo admite hasta 1000 caracteres.")
+        return value or None
+
+    @model_validator(mode="after")
+    def _validate(self):
+        if self.status != "automatico" and not self.rationale:
+            raise ValueError("La anulación exige indicar el motivo.")
+        return self
+
+
+def _clean_text(value, limit: int):
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError("Debe ser texto.")
+    value = value.strip()
+    if len(value) > limit:
+        raise ValueError(f"Máximo {limit} caracteres.")
+    return value or None
+
+
+class PlanIn(BaseModel):
+    risk_adjusted: Literal["alto", "medio", "bajo"] | None = None
+    risk_reason: str | None = None
+    owner: str | None = None
+    agreed_due: date | None = None
+    agreed_due_reason: str | None = None
+    status: Literal["pendiente", "en_curso", "hecha", "descartada"] = "pendiente"
+    status_reason: str | None = None
+    evidence_ref: str | None = None
+
+    @field_validator("risk_reason", "agreed_due_reason", "status_reason", mode="before")
+    @classmethod
+    def _clean_reasons(cls, value):
+        return _clean_text(value, 1000)
+
+    @field_validator("owner", mode="before")
+    @classmethod
+    def _clean_owner(cls, value):
+        return _clean_text(value, 200)
+
+    @field_validator("evidence_ref", mode="before")
+    @classmethod
+    def _clean_evidence(cls, value):
+        return _clean_text(value, 500)
+
+
+class PlanOut(BaseModel):
+    risk_adjusted: str | None
+    risk_reason: str | None
+    owner: str | None
+    agreed_due: date | None
+    agreed_due_reason: str | None
+    status: str
+    status_reason: str | None
+    evidence_ref: str | None
+
+
+class GapOut(BaseModel):
+    question_id: str
+    section_id: str
+    article: str
+    text: str
+    nature: str
+    answer: str
+    note: str | None
+    corrective_action: str
+    base_risk: str
+    risk: str
+    recommended_due: date
+    plan: PlanOut | None
+
+
+class OpportunityOut(BaseModel):
+    question_id: str
+    article: str
+    text: str
+    nature: str
+    answer: str
+    note: str | None
+    corrective_action: str
+
+
+class ResultsSummaryOut(BaseModel):
+    gaps_total: int
+    gaps_by_risk: dict[str, int]
+    opportunities_total: int
+    unanswered_applicable_questions: int
+    pending_questions: int
+    pending_flags: int
+    declared_compliant_pending_check: int
+
+
+class ResultsOut(BaseModel):
+    catalog_version: str
+    legal_caveat: str
+    assessment_date: date
+    effective_date: date
+    before_effective: bool
+    deadline_policy: dict
+    summary: ResultsSummaryOut
+    gaps: list[GapOut]
+    opportunities: list[OpportunityOut]
+
+
+def _today() -> date:
+    return datetime.now(ZoneInfo("America/Santiago")).date()
 
 
 class ImportOut(BaseModel):
@@ -295,13 +427,113 @@ async def put_answer(
     except svc.ScopeNotApplicable as exc:
         raise HTTPException(
             status_code=409,
-            detail="Primero define el supuesto de esta pregunta como «Aplicable».",
+            detail="Esta pregunta no está aplicable: define su supuesto como «Aplicable» "
+            "o revisa la anulación de la pregunta.",
         ) from exc
     await db.flush()
     return EvaluationOut(
         **await svc.build_evaluation(
             db, x_organization_id, version, profile.id, assessment
         )
+    )
+
+
+@router.put(
+    "/anulaciones/{question_id}",
+    response_model=EvaluationOut,
+    dependencies=[Depends(require_active_subscription)],
+)
+async def put_override(
+    question_id: str,
+    body: OverrideIn,
+    x_organization_id: OrgHeader,
+    profile: Profile = Depends(require_permission(Permission.edit_content)),
+    db: AsyncSession = Depends(get_db),
+) -> EvaluationOut:
+    """Anula la aplicabilidad de una pregunta legal (con motivo). «automatico» vuelve a la
+    regla normal. Nunca borra respuestas ni notas."""
+    version = await _version(db)
+    assessment = await svc.get_or_create_assessment(
+        db, x_organization_id, version.id, profile.id
+    )
+    try:
+        await svc.save_override(
+            db, assessment, question_id, body.status, body.rationale, profile.id
+        )
+    except svc.UnknownQuestion as exc:
+        raise HTTPException(status_code=404, detail="Esa pregunta no existe.") from exc
+    except svc.NotLegalQuestion as exc:
+        raise HTTPException(
+            status_code=422,
+            detail="Solo las preguntas legales admiten anular su aplicabilidad.",
+        ) from exc
+    except svc.ChangeReasonRequired as exc:
+        raise HTTPException(
+            status_code=422,
+            detail="Para volver a la regla normal indica el motivo del cambio.",
+        ) from exc
+    await db.flush()
+    return EvaluationOut(
+        **await svc.build_evaluation(
+            db, x_organization_id, version, profile.id, assessment
+        )
+    )
+
+
+@router.get("/resultados", response_model=ResultsOut)
+async def get_results(
+    x_organization_id: OrgHeader,
+    profile: Profile = Depends(require_permission(Permission.view_content)),
+    db: AsyncSession = Depends(get_db),
+) -> ResultsOut:
+    """Brechas legales confirmadas (con riesgo y fecha recomendada), oportunidades de mejora y
+    pendientes. No crea nada."""
+    version = await _version(db)
+    return ResultsOut(
+        **await svc.build_results(db, x_organization_id, version, _today())
+    )
+
+
+@router.put(
+    "/plan/{question_id}",
+    response_model=ResultsOut,
+    dependencies=[Depends(require_active_subscription)],
+)
+async def put_plan(
+    question_id: str,
+    body: PlanIn,
+    x_organization_id: OrgHeader,
+    profile: Profile = Depends(require_permission(Permission.edit_content)),
+    db: AsyncSession = Depends(get_db),
+) -> ResultsOut:
+    """Guarda el plan de remediación de una pregunta legal."""
+    version = await _version(db)
+    assessment = await svc.get_or_create_assessment(
+        db, x_organization_id, version.id, profile.id
+    )
+    today = _today()
+    try:
+        await svc.save_plan(
+            db,
+            assessment,
+            version,
+            question_id,
+            body.model_dump(),
+            profile.id,
+            today,
+        )
+    except svc.UnknownQuestion as exc:
+        raise HTTPException(status_code=404, detail="Esa pregunta no existe.") from exc
+    except svc.NotLegalQuestion as exc:
+        raise HTTPException(
+            status_code=422,
+            detail="Solo las preguntas legales tienen plan de remediación.",
+        ) from exc
+    except svc.PlanInvalid as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    await db.flush()
+    return ResultsOut(
+        **await svc.build_results(db, x_organization_id, version, today, assessment)
     )
 
 
