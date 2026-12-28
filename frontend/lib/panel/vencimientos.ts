@@ -1,0 +1,99 @@
+// Novedades y vencimientos del Panel principal: arma, con datos que la aplicación ya guarda, la
+// lista de compromisos con fecha (plan de la autoevaluación y funciones que vencen) y los clasifica
+// por cercanía. Las fechas se comparan como días calendario locales, sin horas.
+import type { Authority, CompleteResults } from "@/lib/api/autoevaluacion-completa";
+
+export type DueKind = "plan" | "funcion";
+export type Bucket = "vencidos" | "hoy" | "semana" | "mes" | "despues";
+export type DueItem = {
+  id: string;
+  kind: DueKind;
+  /** Día calendario local, AAAA-MM-DD. */
+  date: string;
+  title: string;
+  detail: string;
+  /** La fecha es la recomendada por el catálogo y no una acordada por la organización. */
+  recommended?: boolean;
+};
+
+const pad = (n: number) => String(n).padStart(2, "0");
+export const localDay = (d: Date) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const dayNumber = (iso: string) => {
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  return Math.round(Date.UTC(y, m - 1, d) / 86_400_000);
+};
+
+/** Días desde `today` hasta `date`: negativo si ya pasó. */
+export const daysUntil = (date: string, today: string) => dayNumber(date) - dayNumber(today);
+
+export function bucketOf(date: string, today: string): Bucket {
+  const n = daysUntil(date, today);
+  if (n < 0) return "vencidos";
+  if (n === 0) return "hoy";
+  if (n <= 7) return "semana";
+  if (n <= 30) return "mes";
+  return "despues";
+}
+
+export function whenLabel(date: string, today: string): string {
+  const n = daysUntil(date, today);
+  if (n < -1) return `Venció hace ${-n} días`;
+  if (n === -1) return "Venció ayer";
+  if (n === 0) return "Vence hoy";
+  if (n === 1) return "Vence mañana";
+  return `Vence en ${n} días`;
+}
+
+const OPEN = new Set(["pendiente", "en_curso"]);
+
+export function itemsFromResults(results: CompleteResults | null): DueItem[] {
+  const items: DueItem[] = [];
+  for (const gap of results?.gaps ?? []) {
+    if (gap.plan && !OPEN.has(gap.plan.status)) continue;
+    const agreed = gap.plan?.agreed_due ?? null;
+    const date = agreed ?? gap.recommended_due;
+    if (!date) continue;
+    items.push({
+      id: `plan:${gap.question_id}`,
+      kind: "plan",
+      date: date.slice(0, 10),
+      title: gap.text,
+      detail: [gap.article, gap.plan?.owner ? `Responsable: ${gap.plan.owner}` : "Sin responsable"]
+        .filter(Boolean)
+        .join(" · "),
+      recommended: !agreed,
+    });
+  }
+  return items;
+}
+
+const FUNCTION_NAME = { revision: "revisión", decision: "decisión" } as const;
+
+/** Funciones vigentes con fecha de término: la última acción de cada persona decide. */
+export function itemsFromAuthorities(
+  kind: keyof typeof FUNCTION_NAME,
+  events: Authority[]
+): DueItem[] {
+  const last = new Map<string, Authority>();
+  for (const e of events) {
+    const current = last.get(e.subject_id);
+    if (!current || e.sequence > current.sequence) last.set(e.subject_id, e);
+  }
+  const items: DueItem[] = [];
+  for (const e of last.values()) {
+    if (e.action !== "grant" || !e.expires_at) continue;
+    items.push({
+      id: `funcion:${kind}:${e.subject_id}`,
+      kind: "funcion",
+      date: localDay(new Date(e.expires_at)),
+      title: `Función de ${FUNCTION_NAME[kind]} de la autoevaluación: ${e.subject_id_name ?? e.subject_id}`,
+      detail: "Al vencer, la persona deja de poder ejercerla",
+    });
+  }
+  return items;
+}
+
+export function sortByDate(items: DueItem[]): DueItem[] {
+  return [...items].sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+}
