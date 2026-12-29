@@ -1,5 +1,5 @@
-import { consentQuestions } from "./LegalBasisForms";
-import { liaFields } from "@/lib/licitud/lia-fields";
+import { consentCode, consentQuestions } from "./LegalBasisForms";
+import { liaFieldCode, liaFields } from "@/lib/licitud/lia-fields";
 import { documentDisclosureClass } from "./document-focus";
 import type { BaseMaterial, Requirement } from "./BaseFundamentoVersionTypes";
 
@@ -30,11 +30,10 @@ const generalFields: Record<string, string> = {
 // expectativas de los titulares»): el título añade la pregunta para distinguirlos.
 export function requirementTitle(item: Requirement, material: BaseMaterial) {
   const question = consentQuestions.find(([key]) => item.field === `answers.${key}`);
-  if (question) return question[1];
+  if (question) return `${consentCode(question[0])} · ${question[1]}`;
   const criterion = material.diagnostic.criteria.find((c) => c.id === item.criterion_id)?.label;
-  const field =
-    liaFields.find(([group, key]) => item.field === `${group}.${key}`)?.[2] ??
-    generalFields[item.field];
+  const lia = liaFields.find(([group, key]) => item.field === `${group}.${key}`);
+  const field = lia ? `${liaFieldCode(lia[0], lia[1])} · ${lia[2]}` : generalFields[item.field];
   if (criterion && field && field !== criterion) return `${criterion} · ${field}`;
   return criterion ?? field ?? "Requisito por aclarar";
 }

@@ -1,5 +1,6 @@
 "use client";
-import { liaGroups, type LegalField } from "@/lib/licitud/lia-fields";
+import { Fragment } from "react";
+import { liaFieldCode, liaGroups, liaSectionCode, type LegalField } from "@/lib/licitud/lia-fields";
 export type LegalDocument = Record<string, unknown>;
 export function object(value: unknown): LegalDocument {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -33,6 +34,63 @@ export const consentQuestions = [
     "¿El tratamiento es necesario para el contrato o servicio?",
   ],
 ] as const;
+// Numeración del formulario de consentimiento. Es solo de presentación: no se guarda ni cambia las
+// claves de los datos. Cada sección agrupa preguntas del contrato v1 en el orden en que se muestran.
+export const consentSections = [
+  { code: "S01", title: "Quién otorga y cómo", keys: ["given_by", "grant_method"] },
+  {
+    code: "S02",
+    title: "Condiciones del consentimiento (art. 12)",
+    keys: [
+      "consentimiento_libre",
+      "consentimiento_informado",
+      "consentimiento_especifico_finalidad",
+      "consentimiento_previo",
+      "voluntad_inequivoca",
+      "accion_afirmativa_clara",
+    ],
+  },
+  {
+    code: "S03",
+    title: "Revocación",
+    keys: [
+      "revocacion_posible",
+      "revocacion_medio_equivalente",
+      "revocacion_expedita",
+      "revocacion_fidedigna",
+      "revocacion_gratuita",
+      "revocacion_disponible_permanentemente",
+    ],
+  },
+  {
+    code: "S04",
+    title: "Acreditación y contexto",
+    keys: [
+      "responsable_puede_acreditar",
+      "contexto_contrato_servicio",
+      "mandatario_facultad_expresa",
+      "tratamiento_necesario_contrato_servicio",
+    ],
+  },
+  { code: "S05", title: "Respaldo documental", keys: [] },
+  { code: "S06", title: "Conclusión y notas", keys: ["conclusion", "conclusion_summary", "notes"] },
+] as const;
+/** Código de una pregunta o campo del consentimiento (S02-01…), o "" si no está numerado. */
+export function consentCode(key: string) {
+  for (const section of consentSections) {
+    const index = (section.keys as readonly string[]).indexOf(key);
+    if (index >= 0) return `${section.code}-${String(index + 1).padStart(2, "0")}`;
+  }
+  return "";
+}
+function SectionTitle({ code }: { code: string }) {
+  const section = consentSections.find((s) => s.code === code);
+  return section ? (
+    <h4 className="rounded bg-blue-50 px-2 py-1 font-semibold">
+      {section.code} · {section.title}
+    </h4>
+  ) : null;
+}
 function Select({
   label,
   value,
@@ -160,11 +218,13 @@ export function LiaForm({
   }
   function field(group: string, f: LegalField) {
     const current = object(value[group])[f.key];
+    const code = liaFieldCode(group, f.key);
+    const label = `${code} · ${f.label}`;
     if (purpose && group === "purpose_and_interest" && f.key === "purpose_description") {
       const typed = typeof current === "string" ? current : "";
       return (
         <div key={f.key} className="space-y-1">
-          <h4 className="font-semibold">{f.label}</h4>
+          <h4 className="font-semibold">{label}</h4>
           <p className="rounded border border-slate-300 bg-slate-50 p-2 break-words">{purpose}</p>
           <p className="text-sm">
             Viene del RAT y no se edita aquí: la evaluación corresponde a una sola finalidad.
@@ -190,7 +250,7 @@ export function LiaForm({
       return (
         <Response
           key={f.key}
-          label={f.label}
+          label={label}
           value={current}
           allowNA={applicability[group + "." + f.key] === "no_aplicable"}
           onChange={(v) => update(group, f.key, v)}
@@ -200,11 +260,11 @@ export function LiaForm({
       const measures = (Array.isArray(current) ? current : []) as LegalDocument[];
       return (
         <div key={f.key} className="space-y-3">
-          <h4 className="font-semibold">{f.label}</h4>
+          <h4 className="font-semibold">{label}</h4>
           {measures.map((measure, index) => (
             <div className="space-y-2 rounded border p-3" key={index}>
               <Text
-                label={`Medida ${index + 1} — Descripción`}
+                label={`${code} · Medida ${index + 1} — Descripción`}
                 value={measure.description}
                 onChange={(v) =>
                   update(
@@ -215,7 +275,7 @@ export function LiaForm({
                 }
               />
               <Text
-                label={`Medida ${index + 1} — Impacto mitigado`}
+                label={`${code} · Medida ${index + 1} — Impacto mitigado`}
                 value={measure.mitigated_impact}
                 onChange={(v) =>
                   update(
@@ -257,7 +317,7 @@ export function LiaForm({
     return f.kind ? (
       <Select
         key={f.key}
-        label={f.label}
+        label={label}
         value={current}
         options={f.kind.split("|").map((v) => v.split(":"))}
         onChange={(v) => update(group, f.key, v || null)}
@@ -265,7 +325,7 @@ export function LiaForm({
     ) : (
       <Text
         key={f.key}
-        label={f.label}
+        label={label}
         value={current}
         onChange={(v) => update(group, f.key, v || null)}
       />
@@ -280,7 +340,9 @@ export function LiaForm({
       </p>
       {liaGroups.map((group) => (
         <fieldset key={group.key} className="space-y-3 rounded border p-4">
-          <legend className="bg-blue-50 px-2 font-semibold">{group.label}</legend>
+          <legend className="bg-blue-50 px-2 font-semibold">
+            {liaSectionCode(group.key)} · {group.label}
+          </legend>
           {group.fields.map((f) => field(group.key, f))}
         </fieldset>
       ))}
@@ -323,8 +385,9 @@ export function ConsentForm({
         No aplica está disponible en las preguntas condicionales cuando las respuestas del borrador
         indican que quedan fuera de alcance. La persona revisora deberá justificarlo.
       </p>
+      <SectionTitle code="S01" />
       <Select
-        label="Quién otorga el consentimiento"
+        label={`${consentCode("given_by")} · Quién otorga el consentimiento`}
         value={value.given_by}
         options={[
           ["titular", "Titular"],
@@ -334,7 +397,7 @@ export function ConsentForm({
         onChange={(v) => update("given_by", v || null)}
       />
       <Select
-        label="Método de otorgamiento"
+        label={`${consentCode("grant_method")} · Método de otorgamiento`}
         value={value.grant_method}
         options={[
           ["escrito", "Escrito"],
@@ -346,23 +409,26 @@ export function ConsentForm({
         onChange={(v) => update("grant_method", v || null)}
       />
       {consentQuestions.map(([key, label]) => (
-        <Response
-          key={key}
-          label={label}
-          value={stored.find((a) => a.question_id === key)}
-          allowNA={
-            (key === "mandatario_facultad_expresa" &&
-              (value.given_by === "titular" || value.given_by === "representante_legal")) ||
-            (key === "tratamiento_necesario_contrato_servicio" && contractContext === "no")
-          }
-          onChange={(item) =>
-            update("answers", [
-              ...stored.filter((a) => a.question_id !== key),
-              ...(item ? [{ ...object(item), question_id: key }] : []),
-            ])
-          }
-        />
+        <Fragment key={key}>
+          {consentCode(key).endsWith("-01") && <SectionTitle code={consentCode(key).slice(0, 3)} />}
+          <Response
+            label={`${consentCode(key)} · ${label}`}
+            value={stored.find((a) => a.question_id === key)}
+            allowNA={
+              (key === "mandatario_facultad_expresa" &&
+                (value.given_by === "titular" || value.given_by === "representante_legal")) ||
+              (key === "tratamiento_necesario_contrato_servicio" && contractContext === "no")
+            }
+            onChange={(item) =>
+              update("answers", [
+                ...stored.filter((a) => a.question_id !== key),
+                ...(item ? [{ ...object(item), question_id: key }] : []),
+              ])
+            }
+          />
+        </Fragment>
       ))}
+      <SectionTitle code="S05" />
       <h4 className="font-semibold">Referencias documentales del consentimiento</h4>
       <p>
         Son metadatos; escribir una referencia no adjunta un archivo ni lo vincula a un criterio.
@@ -419,7 +485,7 @@ export function ConsentForm({
         Agregar referencia de evidencia
       </button>
       <fieldset className="space-y-2 rounded border p-3">
-        <legend className="font-semibold">Conclusión sobre el consentimiento</legend>
+        <legend className="font-semibold">S06 · Conclusión y notas</legend>
         <p>
           Declara si, a tu juicio, el consentimiento cumple las condiciones (libre, informado,
           específico, previo, inequívoco y revocable). Es una conclusión tuya: no acredita por sí
@@ -433,7 +499,7 @@ export function ConsentForm({
           </p>
         )}
         <Select
-          label="Conclusión propuesta"
+          label={`${consentCode("conclusion")} · Conclusión propuesta`}
           value={conclusion.decision}
           options={[
             ["cumple_condiciones", "Se cumplen las condiciones"],
@@ -443,13 +509,13 @@ export function ConsentForm({
           onChange={(v) => updateConclusion("decision", v || null)}
         />
         <Text
-          label="Resumen de la conclusión"
+          label={`${consentCode("conclusion_summary")} · Resumen de la conclusión`}
           value={conclusion.summary}
           onChange={(v) => updateConclusion("summary", v || null)}
         />
       </fieldset>
       <Text
-        label="Notas del consentimiento"
+        label={`${consentCode("notes")} · Notas del consentimiento`}
         value={value.notes}
         onChange={(v) => update("notes", v || null)}
       />
