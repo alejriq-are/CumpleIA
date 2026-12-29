@@ -47,7 +47,7 @@ async def publish(request: PublicationRequest, db: AdminDb):
             evidence_reference=request.evidence_reference,
         )
     except ValueError:
-        raise HTTPException(409, "Publicacion EIPD no admitida") from None
+        raise HTTPException(409, "Publicación EIPD no admitida") from None
     except IntegrityError as exc:
         if getattr(exc.orig, "sqlstate", None) == "23505":
             raise HTTPException(409, "Referencia EIPD ya registrada") from None

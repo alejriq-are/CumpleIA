@@ -32,7 +32,7 @@ async def member(db, org, actor, manage=False):
         else (UserRole.owner, UserRole.admin, UserRole.editor)
     )
     if row is None or row.role not in allowed:
-        raise HTTPException(403, detail="Miembro de organizacion facultado requerido")
+        raise HTTPException(403, detail="Miembro de organización facultado requerido")
     return row
 
 

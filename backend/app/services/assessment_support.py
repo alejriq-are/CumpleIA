@@ -305,11 +305,11 @@ def decode_annex(payload):
     if PurePath(name).name != name or any(
         c in name for c in ("/", chr(92), "\r", "\n", "\x00")
     ):
-        raise HTTPException(422, detail="Nombre de archivo invalido")
+        raise HTTPException(422, detail="Nombre de archivo inválido")
     try:
         data = base64.b64decode(payload.content_base64, validate=True)
     except (ValueError, binascii.Error):
-        raise HTTPException(422, detail="Archivo invalido") from None
+        raise HTTPException(422, detail="Archivo inválido") from None
     if not 0 < len(data) <= 2097152:
         raise HTTPException(413, detail="Maximo 2 MiB por archivo")
     suffix = PurePath(name).suffix.lower()
@@ -321,7 +321,7 @@ def decode_annex(payload):
         except UnicodeError:
             raise HTTPException(422, detail="Texto UTF-8 requerido") from None
         if b"\x00" in data:
-            raise HTTPException(422, detail="Texto invalido")
+            raise HTTPException(422, detail="Texto inválido")
         mime = "text/plain"
     else:
         raise HTTPException(
