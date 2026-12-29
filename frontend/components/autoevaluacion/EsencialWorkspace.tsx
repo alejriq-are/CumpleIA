@@ -406,11 +406,43 @@ export function EsencialWorkspace({ api }: { api: EsencialApi }) {
         </button>
       </header>
 
+      <details
+        className="rounded-lg border border-gray-200 bg-white p-4"
+        open
+        data-testid="mapa-secciones-esencial"
+      >
+        <summary className="cursor-pointer text-sm font-medium text-blue-800">
+          Mapa de secciones ({catalog.sections.length})
+        </summary>
+        <div className="mt-3 space-y-3">
+          <p className="text-sm text-gray-700">
+            Esta autoevaluación gratuita reúne las {index.total} obligaciones generales, las que
+            aplican a todas las organizaciones. Los números identifican cada pregunta dentro del
+            catálogo completo y no son correlativos: por eso pueden faltar números. En la versión
+            con suscripción se activan además preguntas que no son de ámbito general y que dependen
+            del escenario de tratamiento de datos de cada organización.
+          </p>
+          <ul className="space-y-1 text-sm text-gray-800">
+            {catalog.sections.map((section) => (
+              <li key={section.id} data-testid={`mapa-esencial-${section.id}`}>
+                <span className="font-semibold">
+                  {section.id} · {section.title}:
+                </span>{" "}
+                {section.questions.length === 1
+                  ? "1 pregunta general"
+                  : `${section.questions.length} preguntas generales`}
+                .
+              </li>
+            ))}
+          </ul>
+        </div>
+      </details>
+
       {catalog.sections.map((section) => (
         <section key={section.id} aria-labelledby={`sec-${section.id}`} className="space-y-3">
           <div>
             <h2 id={`sec-${section.id}`} className="text-lg font-semibold text-gray-900">
-              {section.title}
+              {section.id} · {section.title}
             </h2>
             <p className="text-xs text-gray-500">Artículos: {section.articles}</p>
           </div>
@@ -423,7 +455,10 @@ export function EsencialWorkspace({ api }: { api: EsencialApi }) {
                 className="space-y-2 rounded-lg border border-gray-200 bg-white p-3"
                 data-testid={`pregunta-${question.id}`}
               >
-                <legend className="px-1 text-sm font-medium text-gray-900">{question.text}</legend>
+                <legend className="px-1 text-sm font-medium text-gray-900">
+                  <span className="font-mono font-semibold text-gray-700">{question.id}</span> ·{" "}
+                  {question.text}
+                </legend>
                 <p className="text-xs text-gray-500">{question.article}</p>
                 {question.help && (
                   <details className="rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700">

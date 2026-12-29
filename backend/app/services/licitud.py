@@ -2664,7 +2664,7 @@ async def get_legal_assessment_readiness_v1(
                     evaluated_on=datetime.now(UTC).date(),
                 )
             except ValidationError:
-                raise _bad_request("Contrato de representacion invalido") from None
+                raise _bad_request("Contrato de representación inválido") from None
             representation = {
                 "result": diagnostic.result,
                 "issues": [asdict(item) for item in diagnostic.issues],
@@ -3236,7 +3236,7 @@ async def record_eipd_resolution_review_v1(
             evaluated_on=evaluated_on,
         )
     except ValidationError:
-        raise _bad_request("Contrato documental de revision EIPD invalido") from None
+        raise _bad_request("Contrato documental de revisión EIPD inválido") from None
     # Identidad auditada revalidada tras adquirir ambos locks, hasta commit.
     # v1 se conserva como diagnostico; v2 decide los prerrequisitos de esta accion.
     policy = await _selected_disabled_eipd_policy_v1(db)
@@ -3261,7 +3261,7 @@ async def record_eipd_resolution_review_v1(
             evaluated_on=evaluated_on,
         )
     except ValidationError:
-        raise _bad_request("Contrato documental de revision EIPD invalido") from None
+        raise _bad_request("Contrato documental de revisión EIPD inválido") from None
     eipd_controls = None
     eipd_controls_v2 = None
     if result_v2.decision == "continuar":
@@ -3517,7 +3517,7 @@ async def _record_eipd_negative_review_v2_locked(
             evaluated_on=datetime.now(UTC).date(),
         )
     except ValidationError:
-        raise _bad_request("Contrato documental de revision EIPD invalido") from None
+        raise _bad_request("Contrato documental de revisión EIPD inválido") from None
     if not result.prerequisites_met:
         raise HTTPException(
             status_code=409,

@@ -203,7 +203,7 @@ async def get_resolution(db, org, tid, aid, rid):
         )
     )
     if row is None:
-        raise HTTPException(404, detail="Resolucion de infancia no encontrada")
+        raise HTTPException(404, detail="Resolución de infancia no encontrada")
     resolution_out(row)
     return row
 
@@ -286,5 +286,5 @@ async def get_review(db, org, tid, aid, rid, event_id):
         )
     )
     if row is None:
-        raise HTTPException(404, detail="Revision de infancia no encontrada")
+        raise HTTPException(404, detail="Revisión de infancia no encontrada")
     return review_out(row)

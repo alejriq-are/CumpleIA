@@ -1,4 +1,4 @@
-"""Revision de infancia V2: facultad expresa y conclusiones sobre una resolucion exacta.
+"""Revisión de infancia V2: facultad expresa y conclusiones sobre una resolucion exacta.
 
 No cambia la politica V1 ni su historial; no confirma ni activa EIPD.
 """
@@ -70,7 +70,7 @@ async def designate(db, org, tid, aid, actor, payload):
     if payload.action == "otorgar":
         if payload.actor_id == actor:
             raise HTTPException(
-                403, detail="No puedes otorgarte la facultad de revision"
+                403, detail="No puedes otorgarte la facultad de revisión"
             )
         await member(db, org, payload.actor_id)
     previous = await latest(db, org, aid, payload.actor_id)
@@ -147,7 +147,7 @@ async def state(db, org, tid, aid, rid, actor):
     if authority is None or authority.action != "otorgar":
         reason = "Se requiere una facultad expresa y vigente para este expediente"
     if resolution.created_by == actor:
-        reason = "No puedes revisar una version registrada por ti"
+        reason = "No puedes revisar una versión registrada por ti"
     return ReviewStateV2(
         resolution_id=rid,
         reviews=reviews,
@@ -190,12 +190,12 @@ async def record(db, org, tid, aid, rid, actor, payload):
         or authority.id != payload.authority_id
     ):
         raise HTTPException(
-            403, detail="Facultad de revision expresa y vigente requerida"
+            403, detail="Facultad de revisión expresa y vigente requerida"
         )
     row = await child.get_resolution(db, org, tid, aid, rid)
     if row.created_by == actor:
         raise HTTPException(
-            403, detail="No puedes revisar una version registrada por ti"
+            403, detail="No puedes revisar una versión registrada por ti"
         )
     max_version = await db.scalar(
         select(func.max(EipdChildResolution.version)).where(

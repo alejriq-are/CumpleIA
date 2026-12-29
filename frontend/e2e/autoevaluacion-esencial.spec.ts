@@ -145,6 +145,18 @@ test("muestra el error del servidor junto al campo", async ({ page }) => {
 test("responder guarda al instante y actualiza el porcentaje de avance", async ({ page }) => {
   await open(page, existing);
   await expect(page.getByText("0 de 2")).toBeVisible();
+  const mapa = page.getByTestId("mapa-secciones-esencial");
+  await expect(mapa).toContainText("Mapa de secciones (1)");
+  await expect(mapa).toContainText("las 2 obligaciones generales");
+  await expect(mapa).toContainText("preguntas que no son de ámbito general");
+  await expect(mapa).toContainText("escenario de tratamiento de datos de cada organización");
+  await expect(page.getByTestId("mapa-esencial-s1")).toContainText(
+    "s1 · Principios: 2 preguntas generales."
+  );
+  await expect(page.getByRole("heading", { name: "s1 · Principios" })).toBeVisible();
+  await expect(page.getByTestId("pregunta-q1")).toContainText(
+    "q1 · ¿Informas para qué usas los datos?"
+  );
   await page.getByTestId("pregunta-q1").getByLabel("Sí", { exact: true }).check();
   await expect(page.getByText("1 de 2")).toBeVisible();
   await expect(page.getByText("Avance: 50 %")).toBeVisible();
