@@ -9,6 +9,7 @@ import type {
   Risk,
 } from "@/lib/api/autoevaluacion-completa";
 import { AVISO_INDICE, COMPLETA } from "@/lib/autoevaluacion/textos";
+import { takePlanFocus } from "@/lib/panel/vencimientos";
 import {
   assessmentReportFileName,
   buildAssessmentReportHtml,
@@ -147,6 +148,7 @@ export function PlanResultados({
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   const [saved, setSaved] = useState<Record<string, boolean>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [focusId, setFocusId] = useState<string | null>(null);
 
   const apply = useCallback((r: CompleteResults, only?: string) => {
     setResults(r);
@@ -158,6 +160,18 @@ export function PlanResultados({
       return next;
     });
   }, []);
+
+  useEffect(() => {
+    if (!results) return;
+    const id = takePlanFocus();
+    if (!id) return;
+    setFocusId(id);
+    requestAnimationFrame(() =>
+      document
+        .querySelector(`[data-testid="brecha-${CSS.escape(id)}"]`)
+        ?.scrollIntoView({ block: "center" })
+    );
+  }, [results]);
 
   useEffect(() => {
     let alive = true;
@@ -258,7 +272,9 @@ export function PlanResultados({
             return (
               <li
                 key={id}
-                className="space-y-2 rounded-lg border border-gray-200 bg-white p-3"
+                className={`space-y-2 rounded-lg border bg-white p-3 ${
+                  focusId === id ? "border-blue-700 ring-2 ring-blue-700" : "border-gray-200"
+                }`}
                 data-testid={`brecha-${id}`}
               >
                 <p className="text-sm font-medium text-gray-900">{gap.text}</p>
