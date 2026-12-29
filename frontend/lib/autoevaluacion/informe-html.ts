@@ -138,6 +138,7 @@ function gapBlock(g: Gap) {
   const plan = g.plan;
   const adjusted = g.risk !== g.base_risk;
   const rows = [
+    row("Pregunta", e(g.question_id)),
     row("Artículo", e(g.article)),
     row(
       "Respuesta",

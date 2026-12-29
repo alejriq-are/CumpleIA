@@ -273,6 +273,9 @@ test("cada pregunta muestra su riesgo base y criterio, con el aviso de que no es
   await expect(page.getByTestId("aviso-riesgo-base")).toContainText(
     "No indica que exista una infracción"
   );
+  // Orden: el título lleva el código de la sección y cada pregunta su número.
+  await expect(page.getByRole("heading", { name: "s1 · Principios" })).toBeVisible();
+  await expect(page.getByTestId("pregunta-g1")).toContainText("g1 · Art. 3");
 });
 
 test("responder guarda al instante y actualiza el porcentaje de avance", async ({ page }) => {
@@ -649,6 +652,9 @@ test("Brechas y plan lista las brechas por riesgo con fecha recomendada y oportu
   await expect(items.nth(1).getByText("14-11-2027")).toBeVisible();
   await expect(items.nth(0)).toContainText("Criterio del riesgo base: A1 Sustento del tratamiento");
   await expect(items.nth(1)).not.toContainText("Criterio del riesgo base");
+  // Cada brecha indica su sección y el número de la pregunta.
+  await expect(page.getByTestId("ubicacion-g1")).toContainText("s1 · Principios · g1 · Art. 3");
+  await expect(page.getByTestId("oportunidad-k1")).toContainText("k1 · Art. 51");
   await expect(page.getByTestId("oportunidad-k1")).toBeVisible();
   await expect(view.getByText("no se consideran brechas", { exact: false })).toBeVisible();
 });
