@@ -3,8 +3,9 @@
 // por cercanía. Las fechas se comparan como días calendario locales, sin horas.
 import type { Authority, CompleteResults } from "@/lib/api/autoevaluacion-completa";
 import type { TreatmentSummaryOut } from "@/lib/api/client";
+import type { NextReviewItem } from "@/lib/api/licitud-reviews";
 
-export type DueKind = "plan" | "funcion" | "rat";
+export type DueKind = "plan" | "funcion" | "rat" | "base";
 export type Bucket = "vencidos" | "hoy" | "semana" | "mes" | "despues";
 export type DueItem = {
   id: string;
@@ -13,6 +14,8 @@ export type DueItem = {
   questionId?: string;
   /** Para «rat»: la actividad del RAT que se abre. */
   treatmentId?: string;
+  /** Para «base»: la evaluación (versión más reciente de la finalidad) que se abre. */
+  assessmentId?: string;
   /** Día calendario local, AAAA-MM-DD. */
   date: string;
   title: string;
@@ -100,6 +103,19 @@ export function itemsFromTreatments(treatments: TreatmentSummaryOut[] | null): D
     });
   }
   return items;
+}
+
+/** Bases de licitud con «Próxima revisión»: una por actividad y finalidad. */
+export function itemsFromBaseReviews(reviews: NextReviewItem[] | null): DueItem[] {
+  return (reviews ?? []).map((r) => ({
+    id: `base:${r.series_id}`,
+    kind: "base" as const,
+    treatmentId: r.treatment_id,
+    assessmentId: r.assessment_id,
+    date: r.next_review_at.slice(0, 10),
+    title: `Revisar la base de licitud de «${r.treatment_name}»`,
+    detail: `Finalidad: ${r.purpose_text}`,
+  }));
 }
 
 const FUNCTION_NAME = { revision: "revisión", decision: "decisión" } as const;

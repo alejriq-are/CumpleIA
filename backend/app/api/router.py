@@ -12,6 +12,7 @@ from app.api.eipd_document_versions import router as eipd_versions_router
 from app.api.health import router as health_router
 from app.api.invitations import router as invitations_router
 from app.api.licitud import router as licitud_router
+from app.api.licitud_reviews import router as licitud_reviews_router
 from app.api.me import router as me_router
 from app.api.organizations import router as organizations_router
 from app.api.rag import router as rag_router
@@ -26,6 +27,7 @@ api_router.include_router(rag_router)
 api_router.include_router(rat_router)
 
 api_router.include_router(licitud_router)
+api_router.include_router(licitud_reviews_router)
 
 api_router.include_router(eipd_admin_router)
 api_router.include_router(assessment_support_router)
