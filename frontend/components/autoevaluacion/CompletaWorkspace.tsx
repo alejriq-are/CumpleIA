@@ -32,6 +32,7 @@ import type {
   DecisionEntry,
   DecisionRegisterIn,
 } from "@/lib/api/autoevaluacion-completa";
+import { MapaSecciones } from "./MapaSecciones";
 import { PlanResultados } from "./PlanResultados";
 import { UltimoCambio } from "./UltimoCambio";
 import { VersionesRegistradas } from "./VersionesRegistradas";
@@ -741,6 +742,15 @@ export function CompletaWorkspace({
             <p className="mt-1 text-xs text-gray-500">{AVISO_INDICE}</p>
           </div>
 
+          <MapaSecciones
+            etapa="generales"
+            sections={cat.sections}
+            flagLabel={flagLabel}
+            isActive={isApplicableConditional}
+            generalTotal={progress.general.total}
+            open
+          />
+
           {renderQuestions((q) => q.nature === "obligacion_legal")}
 
           <div>
@@ -930,6 +940,14 @@ export function CompletaWorkspace({
             )}
             <p className="text-xs text-gray-500">{AVISO_INDICE}</p>
           </div>
+          <MapaSecciones
+            etapa="condicionadas"
+            sections={cat.sections}
+            flagLabel={flagLabel}
+            isActive={isApplicableConditional}
+            generalTotal={progress.general.total}
+            open={false}
+          />
           {progress.conditional.total === 0 ? (
             <p className="rounded-lg border border-dashed border-gray-300 bg-white p-4 text-sm text-gray-600">
               {COMPLETA.sinCondicionadas}
@@ -967,6 +985,14 @@ export function CompletaWorkspace({
             </p>
             <p className="text-xs text-gray-500">{COMPLETA.complementariasAyuda}</p>
           </div>
+          <MapaSecciones
+            etapa="complementarias"
+            sections={cat.sections}
+            flagLabel={flagLabel}
+            isActive={isApplicableConditional}
+            generalTotal={progress.general.total}
+            open={false}
+          />
           {renderQuestions(isComplementary)}
           <div>
             <button

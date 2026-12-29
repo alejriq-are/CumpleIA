@@ -524,6 +524,41 @@ test("Etapa 3: sin supuestos aplicables no hay preguntas y los pendientes se cue
   await expect(page.getByText("supuestos definidos", { exact: false })).toBeVisible();
 });
 
+test("el mapa de secciones explica qué hay en cada etapa y por qué faltan números", async ({
+  page,
+}) => {
+  await open(page);
+  const map = page.getByTestId("mapa-secciones");
+  await expect(map).toContainText("Aquí ves las 2 obligaciones que aplican a todas");
+  await expect(map).toContainText("no son correlativos");
+  await expect(page.getByTestId("mapa-s1")).toContainText("2 preguntas generales aquí");
+  // Sección sin preguntas generales: dice dónde están y qué supuesto las activa.
+  await expect(page.getByTestId("mapa-s2")).toContainText("Sin preguntas generales");
+  await expect(page.getByTestId("mapa-s2")).toContainText(
+    "3 condicionadas en la Etapa 3: aparecen si en la Etapa 2 declaras «Usa consentimiento» y «Encarga tratamiento a tercero»"
+  );
+  await expect(page.getByTestId("mapa-s3")).toContainText("2 complementarias en la Etapa 4");
+
+  await page.getByRole("button", { name: COMPLETA_ETAPA3 }).click();
+  await expect(page.getByTestId("mapa-s1")).toContainText("Sin preguntas condicionadas");
+  await expect(page.getByTestId("mapa-s2")).toContainText(
+    "0 de 3 aplican ahora. Las demás aparecen si en la Etapa 2 declaras «Usa consentimiento» y «Encarga tratamiento a tercero»"
+  );
+  await page.getByRole("button", { name: COMPLETA_ETAPA2 }).click();
+  await page.getByTestId("supuesto-consent").getByLabel("Aplicable", { exact: true }).click();
+  await expect(page.getByTestId("supuesto-consent").getByText("Guardado")).toBeVisible();
+  await page.getByRole("button", { name: COMPLETA_ETAPA3 }).click();
+  await page.getByText("Mapa de secciones").click();
+  await expect(page.getByTestId("mapa-s2")).toContainText(
+    "2 de 3 aplican ahora. Las demás aparecen si en la Etapa 2 declaras «Encarga tratamiento a tercero»"
+  );
+
+  await page.getByRole("button", { name: COMPLETA_ETAPA4 }).click();
+  await page.getByText("Mapa de secciones").click();
+  await expect(page.getByTestId("mapa-s3")).toContainText("2 preguntas complementarias");
+  await expect(page.getByTestId("mapa-s1")).toContainText("Sin preguntas complementarias");
+});
+
 test("Etapa 3: solo se responden las condicionadas de supuestos aplicables", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: COMPLETA_ETAPA2 }).click();
