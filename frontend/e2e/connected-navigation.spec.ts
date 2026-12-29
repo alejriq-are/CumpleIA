@@ -3306,9 +3306,9 @@ test("validación de enlace muestra carga fuera del diálogo y permite reintenta
   await page.evaluate((hash) => {
     window.location.hash = hash;
   }, `#/licitud/base?organizationId=${org}&treatmentId=${tid}&assessmentId=${aid}`);
-  await expect(page.getByRole("status")).toContainText(
-    "Consultando evaluación y contexto autorizado"
-  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "Consultando evaluación y contexto autorizado" })
+  ).toBeVisible();
   await expect.poll(() => !!releaseValidation).toBe(true);
   mode = "deny";
   releaseValidation!();
@@ -7113,6 +7113,37 @@ test("Panel principal: Novedades y vencimientos clasifica los compromisos y llev
   );
   await expect(page.getByTestId("brecha-g-vencido")).toHaveClass(/ring-blue-700/);
   await expect(page.getByTestId("brecha-g-vencido")).toBeInViewport();
+  expect(errors).toEqual([]);
+});
+test("Panel principal: «Abrir plan» lleva a la brecha aunque la pantalla ya estuviera abierta y desplazada", async ({
+  page,
+}) => {
+  planGaps = [
+    gapDue("g-a", 40),
+    gapDue("g-b", 50),
+    gapDue("g-c", 55),
+    gapDue("g-objetivo", 0),
+    gapDue("g-d", 60),
+    gapDue("g-e", 70),
+    gapDue("g-f", 80),
+    gapDue("g-g", 90),
+  ];
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await mod(page, "Autoevaluación");
+  await section(page, "Brechas y plan");
+  await expect(page.getByTestId("brecha-g-g")).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await mod(page, "Panel principal");
+  const panel = main(page).getByTestId("novedades-vencimientos");
+  await panel.getByRole("button", { name: "Hoy (1)" }).click();
+  await panel.getByRole("button", { name: "Abrir plan" }).click();
+  const target = page.getByTestId("brecha-g-objetivo");
+  await expect(target).toHaveClass(/ring-blue-700/);
+  await expect(target).toBeInViewport();
+  await expect
+    .poll(async () => (await target.boundingBox())?.y ?? -1, { timeout: 3000 })
+    .toBeLessThan(350);
+  await expect(page.getByTestId("brecha-g-g")).not.toHaveClass(/ring-blue-700/);
   expect(errors).toEqual([]);
 });
 test("Panel principal: sin compromisos pendientes lo dice con claridad", async ({ page }) => {

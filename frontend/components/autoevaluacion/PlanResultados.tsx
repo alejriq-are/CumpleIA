@@ -9,7 +9,7 @@ import type {
   Risk,
 } from "@/lib/api/autoevaluacion-completa";
 import { AVISO_INDICE, COMPLETA } from "@/lib/autoevaluacion/textos";
-import { takePlanFocus } from "@/lib/panel/vencimientos";
+import { onPlanFocus, takePlanFocus } from "@/lib/panel/vencimientos";
 import {
   assessmentReportFileName,
   buildAssessmentReportHtml,
@@ -161,17 +161,27 @@ export function PlanResultados({
     });
   }, []);
 
-  useEffect(() => {
-    if (!results) return;
+  const showFocus = useCallback(() => {
     const id = takePlanFocus();
     if (!id) return;
     setFocusId(id);
-    requestAnimationFrame(() =>
-      document
-        .querySelector(`[data-testid="brecha-${CSS.escape(id)}"]`)
-        ?.scrollIntoView({ block: "center" })
-    );
-  }, [results]);
+    // Después del desplazamiento propio de la navegación, que lleva la página al inicio.
+    window.setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(`[data-testid="brecha-${CSS.escape(id)}"]`);
+      if (!el) return;
+      const header = el.closest(".min-w-0")?.querySelector("header");
+      el.style.scrollMarginTop = `${(header?.getBoundingClientRect().height ?? 140) + 12}px`;
+      el.scrollIntoView({ block: "start" });
+    }, 150);
+    window.setTimeout(() => setFocusId((cur) => (cur === id ? null : cur)), 8000);
+  }, []);
+
+  // Si la pantalla ya estaba abierta, el aviso llega mientras sigue montada.
+  useEffect(() => onPlanFocus(showFocus), [showFocus]);
+  // Si se monta después, o los datos llegan después, se atiende el pedido pendiente.
+  useEffect(() => {
+    if (results) showFocus();
+  }, [results, showFocus]);
 
   useEffect(() => {
     let alive = true;
