@@ -3,6 +3,7 @@ import { assessmentUnits, type WorkUnit } from "./work-units";
 import type { WorkState } from "./work-unit-state";
 import { useCallback, useEffect, useState } from "react";
 import { AssessmentFlow, type AssessmentLocation } from "@/components/licitud/AssessmentFlow";
+import { ProximaRevisionBase } from "@/components/licitud/ProximaRevisionBase";
 import type { Applicability } from "@/lib/api/navigation";
 import {
   ConnectedApplicability,
@@ -205,6 +206,14 @@ export function ConnectedAssessment({
           onOpen={(section) => go({ ...location, section, step: 0 })}
         />
       </div>
+      {section === "resumen" && (
+        <ProximaRevisionBase
+          organizationId={location.organizationId}
+          treatmentId={location.treatmentId}
+          assessmentId={location.assessmentId}
+          readOnly={readOnly}
+        />
+      )}
       <div
         hidden={
           section === "aplicabilidad" ||

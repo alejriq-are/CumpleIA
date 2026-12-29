@@ -1309,6 +1309,16 @@ class LegalAssessmentSeries(Base):
         ForeignKey("profiles.id"),
         nullable=True,
     )
+    next_review_at: Mapped[date | None] = mapped_column(sa.Date, nullable=True)
+    next_review_set_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("profiles.id"),
+        nullable=True,
+    )
+    next_review_set_at: Mapped[datetime | None] = mapped_column(
+        sa.TIMESTAMP(timezone=True),
+        nullable=True,
+    )
 
 
 class LegalAssessment(Base):

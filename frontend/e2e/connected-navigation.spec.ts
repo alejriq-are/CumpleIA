@@ -51,6 +51,8 @@ let ratDecisions: any[] = [];
 let childAuthorities: any[] | null = null;
 let planGaps: any[] = [];
 let ratActivities: any[] | null = null;
+let baseReviewList: any[] = [];
+let baseReviewAt: string | null = null;
 let childReview: any[] | null = [];
 let childEventsById: Record<string, any[]> = {};
 let childVersions: any[] = [];
@@ -249,6 +251,8 @@ test.beforeEach(async ({ page }) => {
   childAuthorities = null;
   planGaps = [];
   ratActivities = null;
+  baseReviewList = [];
+  baseReviewAt = null;
   childReview = [];
   childEventsById = {};
   childVersions = [];
@@ -272,7 +276,7 @@ test.beforeEach(async ({ page }) => {
     const headers = {
       "access-control-allow-origin": "*",
       "access-control-allow-headers": "*",
-      "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS",
+      "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
     };
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
     const pathname = url.pathname,
@@ -411,6 +415,19 @@ test.beforeEach(async ({ page }) => {
       return mode === "members-fail"
         ? result({ detail: "PRUEBA personas no disponibles" }, 503)
         : result(members);
+    if (pathname === "/licitud/next-reviews") return result(baseReviewList);
+    if (pathname === `/licitud/treatments/${tid}/assessments/${aid}/next-review`) {
+      if (method === "PUT") baseReviewAt = body.next_review_at;
+      return result({
+        assessment_id: aid,
+        series_id: series,
+        purpose_text: "[FICTICIA] Finalidad de prueba",
+        next_review_at: baseReviewAt,
+        set_by_id: baseReviewAt ? "a0000000-0000-0000-0000-0000000000f1" : null,
+        set_by_name: baseReviewAt ? "Juan Vergara - Admin" : null,
+        set_at: baseReviewAt ? "2026-12-29T15:00:00Z" : null,
+      });
+    }
     if (pathname === "/rat/treatments") return result(ratActivities ?? [detail]);
     if (pathname === `/rat/treatments/${tid}/versions/preview`)
       return result({
@@ -7213,6 +7230,75 @@ test("Panel principal: Novedades incluye la próxima revisión de las actividade
   await panel.getByRole("button", { name: "Vencidos (1)" }).click();
   await panel.getByRole("button", { name: "Abrir actividad" }).click();
   await expect(page.getByLabel("Próxima revisión")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+test("Panel principal: Novedades incluye la próxima revisión de las bases de licitud", async ({
+  page,
+}) => {
+  const item = (offset: number, purpose: string, assessment = aid) => ({
+    series_id: `b0000000-0000-0000-0000-${String(Math.abs(offset) + 100).padStart(12, "0")}`,
+    treatment_id: tid,
+    treatment_name: "[FICTICIA] Actividad mixta",
+    treatment_status: "activo",
+    purpose_text: purpose,
+    next_review_at: dayFrom(offset),
+    assessment_id: assessment,
+    assessment_version: 2,
+    assessment_status: "confirmado",
+  });
+  baseReviewList = [
+    item(-1, "[FICTICIA] Finalidad vencida"),
+    item(6, "[FICTICIA] Finalidad próxima"),
+    item(90, "[FICTICIA] Finalidad lejana"),
+  ];
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await mod(page, "Autoevaluación");
+  await mod(page, "Panel principal");
+  const panel = main(page).getByTestId("novedades-vencimientos");
+  await expect(panel).toContainText("bases de licitud");
+  await expect(panel.getByRole("button", { name: "Todos (2)" })).toBeVisible();
+  await expect(panel.getByTestId("novedad")).toHaveCount(2);
+  const first = panel.getByTestId("novedad").first();
+  await expect(first).toContainText("Venció ayer");
+  await expect(first).toContainText("Revisar la base de licitud de «[FICTICIA] Actividad mixta»");
+  await expect(first).toContainText("Finalidad: [FICTICIA] Finalidad vencida");
+  await expect(panel).not.toContainText("Finalidad lejana");
+  await panel.getByRole("button", { name: "Vencidos (1)" }).click();
+  await panel.getByRole("button", { name: "Abrir base de licitud" }).click();
+  await expect(page.getByTestId("connected-destination")).toHaveText(
+    "Bases de licitud › Resumen de la evaluación"
+  );
+  await expect(page.getByTestId("proxima-revision-base")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+test("Resumen de la evaluación: fija y quita la próxima revisión de la base de licitud", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await legalEntry(page);
+  const box = main(page).getByTestId("proxima-revision-base");
+  await expect(box).toContainText("Próxima revisión de la base de licitud");
+  await expect(box).toContainText("[FICTICIA] Finalidad de prueba");
+  await expect(box.getByRole("button", { name: "Guardar fecha" })).toBeDisabled();
+  await expect(box.getByRole("button", { name: "Quitar fecha" })).toHaveCount(0);
+  await box.getByLabel("Próxima revisión").fill("2027-06-30");
+  await box.getByRole("button", { name: "Guardar fecha" }).click();
+  await expect(box.getByText("Fecha guardada.")).toBeVisible();
+  await expect(box.getByTestId("proxima-revision-autoria")).toContainText(
+    "Fijada por Juan Vergara - Admin el 29-12-2026."
+  );
+  expect(
+    calls.some(
+      (c) =>
+        c.method === "PUT" &&
+        c.path === `/licitud/treatments/${tid}/assessments/${aid}/next-review` &&
+        c.body?.next_review_at === "2027-06-30" &&
+        c.org === org
+    )
+  ).toBe(true);
+  await box.getByRole("button", { name: "Quitar fecha" }).click();
+  await expect(box.getByText("Fecha eliminada.")).toBeVisible();
+  await expect(box.getByLabel("Próxima revisión")).toHaveValue("");
   expect(errors).toEqual([]);
 });
 test("Panel principal: sin compromisos pendientes lo dice con claridad", async ({ page }) => {
