@@ -24,6 +24,7 @@ import { FooterActionsProvider, PageActionBar } from "./FooterActions";
 import { CajaPlegable } from "./CajaPlegable";
 import { FictionDeclarationProvider, FictionRibbonCheckbox } from "./FictionDeclaration";
 import { OrganizationMembers } from "@/components/organizacion/OrganizationMembers";
+import { NovedadesVencimientos } from "@/components/panel/NovedadesVencimientos";
 import { OrganizationExpedienteFunctions } from "@/components/organizacion/OrganizationExpedienteFunctions";
 import { SessionIdentity, roleNames, type SessionPerson } from "./SessionIdentity";
 import { ConnectedContextSummary, type SelectedEvaluation } from "./ConnectedContextSummary";
@@ -1030,15 +1031,24 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                   Trabaja con la información de tu organización guardada en el servidor. La
                   selección de contexto es independiente en cada ventana.
                 </p>
-                {last && (
-                  <button
-                    className="max-w-full rounded bg-blue-800 p-3 text-left text-white"
-                    onClick={() => go(last)}
-                  >
-                    <span className="block font-semibold">Continuar en {locationLabel(last)}</span>
-                    <span className="mt-1 block text-sm">{contextLabel(last)}</span>
-                  </button>
-                )}
+                <NovedadesVencimientos
+                  organizationId={location.organizationId}
+                  onOpenPlan={() =>
+                    go({ ...location, module: "diagnostico", section: "plan", step: 0 })
+                  }
+                  onOpenFunctions={() =>
+                    go({ ...location, module: "organizacion", section: "facultades", step: 0 })
+                  }
+                  resume={
+                    last
+                      ? {
+                          label: locationLabel(last),
+                          context: contextLabel(last),
+                          onClick: () => go(last),
+                        }
+                      : null
+                  }
+                />
                 <div className="grid gap-4 sm:grid-cols-2">
                   {modules
                     .filter((v) => v.id !== "panel")

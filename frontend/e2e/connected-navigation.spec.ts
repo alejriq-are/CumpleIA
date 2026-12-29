@@ -49,6 +49,7 @@ let ratLink: Record<string, unknown> = {
 let ratReviews: any[] = [];
 let ratDecisions: any[] = [];
 let childAuthorities: any[] | null = null;
+let planGaps: any[] = [];
 let childReview: any[] | null = [];
 let childEventsById: Record<string, any[]> = {};
 let childVersions: any[] = [];
@@ -245,6 +246,7 @@ test.beforeEach(async ({ page }) => {
   ratReviews = [];
   ratDecisions = [];
   childAuthorities = null;
+  planGaps = [];
   childReview = [];
   childEventsById = {};
   childVersions = [];
@@ -594,7 +596,7 @@ test.beforeEach(async ({ page }) => {
           pending_flags: 1,
           declared_compliant_pending_check: 0,
         },
-        gaps: [],
+        gaps: planGaps,
         opportunities: [],
       });
     if (pathname === "/autoevaluacion/completa")
@@ -7043,5 +7045,81 @@ test("Facultades sobre los documentos: el ámbito «Autoevaluación de la organi
   ).toBe(true);
   await block.getByLabel("Ámbito").selectOption("tratamiento");
   await expect(block.getByTestId("functions-choose")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+const dayFrom = (offset: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+const gapDue = (id: string, offset: number, status = "pendiente", agreed = true) => ({
+  question_id: id,
+  section_id: "s1",
+  article: "Art. 3",
+  text: `[FICTICIA] Compromiso ${id}`,
+  nature: "obligacion_legal",
+  answer: "no",
+  note: null,
+  corrective_action: "Acción ficticia",
+  base_risk: "alto",
+  risk: "alto",
+  recommended_due: dayFrom(offset),
+  plan: {
+    risk_adjusted: null,
+    risk_reason: null,
+    owner: "Gerencia General",
+    agreed_due: agreed ? dayFrom(offset) : null,
+    agreed_due_reason: null,
+    status,
+    status_reason: null,
+    evidence_ref: null,
+  },
+});
+
+test("Panel principal: Novedades y vencimientos clasifica los compromisos y lleva al plan", async ({
+  page,
+}) => {
+  planGaps = [
+    gapDue("g-vencido", -3),
+    gapDue("g-hoy", 0),
+    gapDue("g-semana", 5),
+    gapDue("g-mes", 20),
+    gapDue("g-lejos", 60),
+    gapDue("g-hecha", -10, "hecha"),
+    gapDue("g-recomendada", 2, "pendiente", false),
+  ];
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await mod(page, "Autoevaluación");
+  await mod(page, "Panel principal");
+  const panel = main(page).getByTestId("novedades-vencimientos");
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Todos (5)" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Vencidos (1)" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Hoy (1)" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Próximos 7 días (2)" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Entre 8 y 30 días (1)" })).toBeVisible();
+  await expect(panel.getByTestId("novedad")).toHaveCount(5);
+  await expect(panel).toContainText("1 compromisos más adelante");
+  await expect(panel.getByTestId("novedad").first()).toContainText("Venció hace 3 días");
+  await expect(panel).toContainText("(fecha recomendada)");
+  await expect(panel).not.toContainText("g-hecha");
+  await panel.getByRole("button", { name: "Vencidos (1)" }).click();
+  await expect(panel.getByTestId("novedad")).toHaveCount(1);
+  await expect(panel.getByTestId("novedad")).toContainText("g-vencido");
+  await panel.getByRole("button", { name: "Abrir plan" }).click();
+  await expect(page.getByTestId("connected-destination")).toHaveText(
+    "Autoevaluación › Brechas y plan"
+  );
+  expect(errors).toEqual([]);
+});
+test("Panel principal: sin compromisos pendientes lo dice con claridad", async ({ page }) => {
+  planGaps = [];
+  await mod(page, "Autoevaluación");
+  await mod(page, "Panel principal");
+  const panel = main(page).getByTestId("novedades-vencimientos");
+  await expect(panel.getByTestId("novedades-vacio")).toContainText(
+    "No hay compromisos vencidos ni que venzan en los próximos 30 días."
+  );
   expect(errors).toEqual([]);
 });
