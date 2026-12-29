@@ -11,6 +11,7 @@ import {
 } from "@/lib/api/licitud";
 import { SavedBasisDocumentView } from "./DossierDocumentView";
 import { SaveFeedback } from "./SaveFeedback";
+import { BaseHelpPanel } from "./BaseHelpPanel";
 import { sessionToken } from "./LicitudWorkspace";
 import { useClearWhenHidden } from "@/components/navigation/useClearWhenHidden";
 import { liaFields } from "@/lib/licitud/lia-fields";
@@ -297,6 +298,7 @@ export function LegalAssessmentEditor({
           <p id="legal-basis-help" className="text-sm" aria-live="polite">
             {legalBasisHelp[basis] ?? "Revisa la base propuesta y su fundamento antes de guardar."}
           </p>
+          <BaseHelpPanel basis={basis} />
           {(() => {
             const notice = minorsNotice(basis, row.rat_context_snapshot);
             if (!notice) return null;

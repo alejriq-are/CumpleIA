@@ -176,3 +176,17 @@ export const liaGroups: { key: string; label: string; fields: LegalField[] }[] =
 export const liaFields = liaGroups.flatMap((group) =>
   group.fields.map((field) => [group.key, field.key, field.label] as const)
 );
+
+const two = (n: number) => String(n).padStart(2, "0");
+/** Código de sección de la LIA según su posición (S01…S08). Solo para mostrar: no se guarda. */
+export function liaSectionCode(groupKey: string) {
+  const index = liaGroups.findIndex((g) => g.key === groupKey);
+  return index < 0 ? "" : `S${two(index + 1)}`;
+}
+/** Código de campo de la LIA (S01-01…). Solo para mostrar: no se guarda ni identifica datos. */
+export function liaFieldCode(groupKey: string, fieldKey: string) {
+  const section = liaSectionCode(groupKey);
+  const group = liaGroups.find((g) => g.key === groupKey);
+  const index = group ? group.fields.findIndex((f) => f.key === fieldKey) : -1;
+  return section && index >= 0 ? `${section}-${two(index + 1)}` : "";
+}

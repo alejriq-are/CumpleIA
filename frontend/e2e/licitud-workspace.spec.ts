@@ -156,10 +156,10 @@ test("crea borrador, abre y guarda LIA y recupera el historial sin activar EIPD"
   const id = href!.split("/").pop()!.split("?")[0];
   await page.evaluate((id) => (window as any).editor(id), id);
   await page
-    .getByLabel("Interés legítimo declarado", { exact: true })
+    .getByLabel("S01-02 · Interés legítimo declarado", { exact: true })
     .fill("[FICTICIA] Interes pendiente de revision");
   await page
-    .getByLabel("Análisis de necesidad", { exact: true })
+    .getByLabel("S02-07 · Análisis de necesidad", { exact: true })
     .fill("[FICTICIA] Necesidad de prueba");
   await page.getByRole("button", { name: "Guardar borrador", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Borrador guardado");
@@ -172,15 +172,15 @@ test("crea borrador, abre y guarda LIA y recupera el historial sin activar EIPD"
   await page.getByLabel("Tratamiento del RAT").selectOption(treatment);
   await expect(page.getByRole("link", { name: /evaluación n.º 1/ })).toBeVisible();
   await page.evaluate((id) => (window as any).editor(id), id);
-  await expect(page.getByLabel("Análisis de necesidad", { exact: true }).first()).toHaveValue(
-    "[FICTICIA] Necesidad de prueba"
-  );
+  await expect(
+    page.getByLabel("S02-07 · Análisis de necesidad", { exact: true }).first()
+  ).toHaveValue("[FICTICIA] Necesidad de prueba");
   await page.evaluate((id) => (window as any).flow(id), id);
   await page.getByRole("tab", { name: "Completar datos", exact: true }).click();
   await page.getByRole("button", { name: "2. Base y fundamento", exact: true }).click();
-  await expect(page.getByLabel("Análisis de necesidad", { exact: true }).first()).toHaveValue(
-    "[FICTICIA] Necesidad de prueba"
-  );
+  await expect(
+    page.getByLabel("S02-07 · Análisis de necesidad", { exact: true }).first()
+  ).toHaveValue("[FICTICIA] Necesidad de prueba");
   await page
     .getByLabel("Fundamento", { exact: true })
     .fill("[FICTICIA] Cambio conservado entre pestañas");
@@ -392,7 +392,10 @@ test("editar LIA conserva campos anteriores no representados", async ({ page }) 
     };
     (window as any).editor(tid);
   }, treatment);
-  await page.getByLabel("Análisis de necesidad", { exact: true }).first().fill("[FICTICIA] Nuevo");
+  await page
+    .getByLabel("S02-07 · Análisis de necesidad", { exact: true })
+    .first()
+    .fill("[FICTICIA] Nuevo");
   await page.getByRole("button", { name: "Guardar borrador", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Borrador guardado");
   const row = await page.evaluate(() => (window as any).demo.rows[0]);
@@ -413,10 +416,15 @@ test("la descripción de la finalidad de la LIA viene del RAT y no se escribe a 
     (window as any).editor(tid);
   }, treatment);
   // Solo lectura: se ve la finalidad del RAT y no hay un campo para escribirla.
-  await expect(page.getByLabel("Descripción de la finalidad", { exact: true })).toHaveCount(0);
+  await expect(
+    page.getByLabel("S01-01 · Descripción de la finalidad", { exact: true })
+  ).toHaveCount(0);
   await expect(page.getByText(purpose, { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/difiere de la finalidad del RAT/)).toBeVisible();
-  await page.getByLabel("Análisis de necesidad", { exact: true }).first().fill("[FICTICIA] Nuevo");
+  await page
+    .getByLabel("S02-07 · Análisis de necesidad", { exact: true })
+    .first()
+    .fill("[FICTICIA] Nuevo");
   await page.getByRole("button", { name: "Guardar borrador", exact: true }).click();
   // El aviso de diferencia también es un estado: se filtra por el texto de guardado.
   await expect(page.getByRole("status").filter({ hasText: "Borrador guardado" })).toBeVisible();
@@ -424,6 +432,45 @@ test("la descripción de la finalidad de la LIA viene del RAT y no se escribe a 
   expect(row.lia_assessment.purpose_and_interest.purpose_description).toBe(purpose);
   await expect(page.getByText(/difiere de la finalidad del RAT/)).toHaveCount(0);
 });
+test("LIA y Consentimiento numeran sus secciones y campos (S01, S01-01)", async ({ page }) => {
+  test.skip(integrated, "Fixture de preservación controlada");
+  await draft(page);
+  await page.evaluate((tid) => (window as any).editor(tid), treatment);
+  const basis = page.getByLabel("Base de licitud propuesta");
+  await basis.selectOption("interes_legitimo_art13d");
+  await expect(page.getByText("S01 · Finalidad e interés", { exact: true })).toBeVisible();
+  await expect(page.getByText("S04 · Expectativas razonables", { exact: true })).toBeVisible();
+  await expect(page.getByText("S08 · Conclusión del balance", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("S01-01 · Descripción de la finalidad", { exact: true })
+  ).toBeVisible();
+  await expect(
+    page.getByLabel("S01-02 · Interés legítimo declarado", { exact: true })
+  ).toBeVisible();
+  await basis.selectOption("consentimiento_art12");
+  for (const title of [
+    "S01 · Quién otorga y cómo",
+    "S02 · Condiciones del consentimiento (art. 12)",
+    "S03 · Revocación",
+    "S04 · Acreditación y contexto",
+    "S05 · Respaldo documental",
+  ])
+    await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+  await expect(page.getByText("S06 · Conclusión y notas", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("S01-01 · Quién otorga el consentimiento")).toBeVisible();
+  await expect(
+    page.getByLabel("S02-01 · ¿El consentimiento es libre?", { exact: true })
+  ).toBeVisible();
+  await expect(
+    page.getByLabel("S03-06 · ¿La revocación está disponible permanentemente?", { exact: true })
+  ).toBeVisible();
+  await expect(
+    page.getByLabel("S04-04 · ¿El tratamiento es necesario para el contrato o servicio?", {
+      exact: true,
+    })
+  ).toBeVisible();
+});
+
 test("avisa sobre datos de menores según edad y base (art. 16 quáter)", async ({ page }) => {
   test.skip(integrated, "Fixture de preservación controlada");
   await draft(page);
@@ -451,6 +498,28 @@ test("avisa sobre datos de menores según edad y base (art. 16 quáter)", async 
   }
   await basis.selectOption("contrato_precontractual_art13c");
   await expect(notice).toContainText("esta base no es esa autorización");
+  // Las cuatro bases sin formulario propio muestran una ayuda plegable con ejemplo ficticio.
+  const ayuda = page.getByTestId("ayuda-base");
+  for (const [code, title, law] of [
+    ["obligaciones_economicas_art13a", "Obligaciones económicas", "Art. 13, letra a"],
+    ["obligacion_legal_art13b", "Obligación legal", "Art. 13, letra b"],
+    ["contrato_precontractual_art13c", "Contrato o medidas precontractuales", "Art. 13, letra c"],
+    ["defensa_derechos_art13e", "Defensa de derechos", "Art. 13, letra e"],
+  ]) {
+    await basis.selectOption(code);
+    await expect(ayuda).toHaveCount(1);
+    await expect(ayuda).toContainText(title);
+    await ayuda.locator("summary").click();
+    await expect(ayuda).toContainText(law);
+    await expect(ayuda).toContainText("Ejemplo ficticio");
+    await expect(ayuda).toContainText("Borrador pendiente de validación jurídica");
+  }
+  // Consentimiento, LIA y «sin definir» no muestran esta ayuda (tienen su propio formulario).
+  await basis.selectOption("consentimiento_art12");
+  await expect(ayuda).toHaveCount(0);
+  await basis.selectOption("interes_legitimo_art13d");
+  await expect(ayuda).toHaveCount(0);
+  await basis.selectOption("contrato_precontractual_art13c");
   // Consentimiento u otras bases no muestran este aviso (no es una conclusión jurídica).
   await basis.selectOption("consentimiento_art12");
   await expect(notice).toHaveCount(0);
@@ -1114,33 +1183,39 @@ test("formularios v1 conservan respuestas estructuradas, medidas y referencias a
   test.skip(integrated, "Escenario de interfaz con fixtures ficticios");
   await draft(page);
   await page.evaluate((id) => (window as any).editor(id), treatment);
-  await page.getByLabel("¿Contribuye a la finalidad?", { exact: true }).selectOption("si");
+  await page.getByLabel("S02-01 · ¿Contribuye a la finalidad?", { exact: true }).selectOption("si");
   await page
-    .getByLabel("¿Contribuye a la finalidad? — Fundamento", { exact: true })
+    .getByLabel("S02-01 · ¿Contribuye a la finalidad? — Fundamento", { exact: true })
     .fill("[FICTICIA] Relación documentada");
   await page.getByRole("button", { name: "Agregar medida de la LIA", exact: true }).click();
   await page
-    .getByLabel("Medida 1 — Descripción", { exact: true })
+    .getByLabel("S06-01 · Medida 1 — Descripción", { exact: true })
     .fill("[FICTICIA] Accesos limitados");
   await page
-    .getByLabel("Medida 1 — Impacto mitigado", { exact: true })
+    .getByLabel("S06-01 · Medida 1 — Impacto mitigado", { exact: true })
     .fill("[FICTICIA] Exposición");
-  await page.getByLabel("Conclusión propuesta", { exact: true }).selectOption("requiere_revision");
+  await page
+    .getByLabel("S08-07 · Conclusión propuesta", { exact: true })
+    .selectOption("requiere_revision");
   await page.getByRole("button", { name: "Guardar borrador", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Borrador guardado");
   await page.getByLabel("Base de licitud propuesta").selectOption("consentimiento_art12");
-  await expect(page.getByLabel("Quién otorga el consentimiento")).toHaveValue("");
-  await expect(page.getByLabel("Método de otorgamiento")).toHaveValue("");
-  await page.getByLabel("Quién otorga el consentimiento").selectOption("titular");
-  await page.getByLabel("Método de otorgamiento").selectOption("electronico");
-  await page.getByLabel("¿El consentimiento es libre?", { exact: true }).selectOption("pendiente");
+  await expect(page.getByLabel("S01-01 · Quién otorga el consentimiento")).toHaveValue("");
+  await expect(page.getByLabel("S01-02 · Método de otorgamiento")).toHaveValue("");
+  await page.getByLabel("S01-01 · Quién otorga el consentimiento").selectOption("titular");
+  await page.getByLabel("S01-02 · Método de otorgamiento").selectOption("electronico");
   await page
-    .getByLabel("¿El consentimiento es libre? — Fundamento", { exact: true })
+    .getByLabel("S02-01 · ¿El consentimiento es libre?", { exact: true })
+    .selectOption("pendiente");
+  await page
+    .getByLabel("S02-01 · ¿El consentimiento es libre? — Fundamento", { exact: true })
     .fill("[FICTICIA] Pendiente revisión");
-  await expect(page.getByLabel("Conclusión propuesta", { exact: true })).toHaveValue("");
-  await page.getByLabel("Conclusión propuesta", { exact: true }).selectOption("requiere_revision");
+  await expect(page.getByLabel("S06-01 · Conclusión propuesta", { exact: true })).toHaveValue("");
   await page
-    .getByLabel("Resumen de la conclusión", { exact: true })
+    .getByLabel("S06-01 · Conclusión propuesta", { exact: true })
+    .selectOption("requiere_revision");
+  await page
+    .getByLabel("S06-02 · Resumen de la conclusión", { exact: true })
     .fill("[FICTICIA] Falta confirmar la revocación");
   await page.getByRole("button", { name: "Agregar referencia de evidencia", exact: true }).click();
   await page.getByLabel("Tipo de evidencia 1", { exact: true }).fill("[FICTICIA] Registro");
@@ -1161,16 +1236,16 @@ test("formularios v1 conservan respuestas estructuradas, medidas y referencias a
   await page.evaluate(() => (window as any).workspace());
   await page.evaluate((id) => (window as any).editor(id), treatment);
   await expect(
-    page.getByLabel("¿El consentimiento es libre? — Fundamento", { exact: true })
+    page.getByLabel("S02-01 · ¿El consentimiento es libre? — Fundamento", { exact: true })
   ).toHaveValue("[FICTICIA] Pendiente revisión");
-  await expect(page.getByLabel("Conclusión propuesta", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("S06-01 · Conclusión propuesta", { exact: true })).toHaveValue(
     "requiere_revision"
   );
   await page.getByLabel("Base de licitud propuesta").selectOption("interes_legitimo_art13d");
-  await expect(page.getByLabel("Conclusión propuesta", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("S08-07 · Conclusión propuesta", { exact: true })).toHaveValue(
     "requiere_revision"
   );
-  await expect(page.getByLabel("Medida 1 — Descripción", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("S06-01 · Medida 1 — Descripción", { exact: true })).toHaveValue(
     "[FICTICIA] Accesos limitados"
   );
 });
@@ -1182,14 +1257,14 @@ test("guardar otra base no marca como guardadas las ediciones del formulario ina
   await draft(page);
   await page.evaluate((id) => (window as any).editor(id), treatment);
   await page
-    .getByLabel("Interés legítimo declarado", { exact: true })
+    .getByLabel("S01-02 · Interés legítimo declarado", { exact: true })
     .fill("[FICTICIA] Solo en esta pestaña");
   await page.getByLabel("Base de licitud propuesta").selectOption("consentimiento_art12");
   await page.getByRole("button", { name: "Guardar borrador", exact: true }).click();
   await expect(page.getByText("Cambios sin guardar.", { exact: false }).first()).toBeVisible();
   expect(await page.evaluate(() => (window as any).demo.rows[0].lia_assessment)).toBeNull();
   await page.getByLabel("Base de licitud propuesta").selectOption("interes_legitimo_art13d");
-  await expect(page.getByLabel("Interés legítimo declarado", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("S01-02 · Interés legítimo declarado", { exact: true })).toHaveValue(
     "[FICTICIA] Solo en esta pestaña"
   );
   await page.getByRole("button", { name: "Guardar borrador", exact: true }).click();
@@ -1206,7 +1281,9 @@ test("No aplica sigue el diagnóstico de LIA y las condiciones del borrador de C
   test.skip(integrated, "Escenario de interfaz con fixtures ficticios");
   await draft(page);
   await page.evaluate((id) => (window as any).editor(id), treatment);
-  const direct = page.getByLabel("¿Se informó al recoger directamente los datos?", { exact: true });
+  const direct = page.getByLabel("S04-04 · ¿Se informó al recoger directamente los datos?", {
+    exact: true,
+  });
   await expect(direct.locator('option[value="no_aplica"]')).toHaveCount(0);
   await page.evaluate(
     () =>
@@ -1229,15 +1306,17 @@ test("No aplica sigue el diagnóstico de LIA y las condiciones del borrador de C
   // depende del RAT y se conoce desde la consulta).
   await direct.selectOption("no");
   await page
-    .getByLabel("Interés legítimo declarado", { exact: true })
+    .getByLabel("S01-02 · Interés legítimo declarado", { exact: true })
     .fill("[FICTICIA] Cambio posterior a la consulta");
   await expect(direct.locator('option[value="no_aplica"]')).toHaveCount(1);
   await direct.selectOption("no_aplica");
   await page.getByRole("button", { name: "Guardar borrador", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Borrador guardado" })).toBeVisible();
   await page.getByLabel("Base de licitud propuesta").selectOption("consentimiento_art12");
-  const grantor = page.getByLabel("Quién otorga el consentimiento");
-  const mandate = page.getByLabel("¿El mandatario cuenta con facultad expresa?", { exact: true });
+  const grantor = page.getByLabel("S01-01 · Quién otorga el consentimiento");
+  const mandate = page.getByLabel("S04-03 · ¿El mandatario cuenta con facultad expresa?", {
+    exact: true,
+  });
   await grantor.selectOption("mandatario");
   await expect(mandate.locator('option[value="no_aplica"]')).toHaveCount(0);
   await mandate.selectOption("si");
@@ -1247,7 +1326,7 @@ test("No aplica sigue el diagnóstico de LIA y las condiciones del borrador de C
   await mandate.selectOption("no_aplica");
   await expect(
     page
-      .getByLabel("¿El consentimiento es libre?", { exact: true })
+      .getByLabel("S02-01 · ¿El consentimiento es libre?", { exact: true })
       .locator('option[value="no_aplica"]')
   ).toHaveCount(0);
 });
@@ -1273,7 +1352,9 @@ test("No aplica de la LIA aparece sola cuando el RAT lo determina, sin consultar
       })
   );
   await page.evaluate((id) => (window as any).editor(id), treatment);
-  const direct = page.getByLabel("¿Se informó al recoger directamente los datos?", { exact: true });
+  const direct = page.getByLabel("S04-04 · ¿Se informó al recoger directamente los datos?", {
+    exact: true,
+  });
   await expect(direct.locator('option[value="no_aplica"]')).toHaveCount(1);
   await expect(page.getByText("LIA: diagnóstico del contenido guardado")).toHaveCount(0);
 });
@@ -1285,13 +1366,13 @@ test("diagnóstico consulta cada formulario guardado sin guardar ni sustituir ed
   await draft(page);
   await page.evaluate((id) => (window as any).editor(id), treatment);
   await page
-    .getByLabel("Interés legítimo declarado", { exact: true })
+    .getByLabel("S01-02 · Interés legítimo declarado", { exact: true })
     .fill("[FICTICIA] Interés guardado");
   await page.getByRole("button", { name: "Guardar borrador", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Borrador guardado");
   await page.getByLabel("Base de licitud propuesta").selectOption("consentimiento_art12");
-  await page.getByLabel("Quién otorga el consentimiento").selectOption("titular");
-  await page.getByLabel("Método de otorgamiento").selectOption("electronico");
+  await page.getByLabel("S01-01 · Quién otorga el consentimiento").selectOption("titular");
+  await page.getByLabel("S01-02 · Método de otorgamiento").selectOption("electronico");
   await page.getByRole("button", { name: "Guardar borrador", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Borrador guardado");
   await page.evaluate(() => (window as any).workspace());
@@ -1301,7 +1382,7 @@ test("diagnóstico consulta cada formulario guardado sin guardar ni sustituir ed
   await expect(page.getByText("Consentimiento: diagnóstico del contenido guardado")).toBeVisible();
   await page.getByLabel("Base de licitud propuesta").selectOption("interes_legitimo_art13d");
   await page
-    .getByLabel("Interés legítimo declarado", { exact: true })
+    .getByLabel("S01-02 · Interés legítimo declarado", { exact: true })
     .fill("[FICTICIA] Edición pendiente");
   const writes = await page.evaluate(
     () => (window as any).demo.calls.filter((c: any) => c.method === "PATCH").length
@@ -1314,7 +1395,7 @@ test("diagnóstico consulta cada formulario guardado sin guardar ni sustituir ed
   ).toBeVisible();
   await page.getByText("Respuestas guardadas analizadas", { exact: true }).click();
   await expect(page.getByText("[FICTICIA] Interés guardado", { exact: true })).toBeVisible();
-  await expect(page.getByLabel("Interés legítimo declarado", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("S01-02 · Interés legítimo declarado", { exact: true })).toHaveValue(
     "[FICTICIA] Edición pendiente"
   );
   expect(
@@ -1329,7 +1410,7 @@ test("diagnóstico consulta cada formulario guardado sin guardar ni sustituir ed
   await page.evaluate(() => ((window as any).demo.mode = "ok"));
   await query.click();
   await expect(page.getByText("LIA: diagnóstico del contenido guardado")).toBeVisible();
-  await expect(page.getByLabel("Interés legítimo declarado", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("S01-02 · Interés legítimo declarado", { exact: true })).toHaveValue(
     "[FICTICIA] Edición pendiente"
   );
 });
