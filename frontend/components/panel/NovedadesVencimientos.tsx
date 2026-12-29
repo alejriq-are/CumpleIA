@@ -1,15 +1,17 @@
 "use client";
 
 // Área destacada del Panel principal: compromisos que vencen o ya vencieron. Reúne el plan de la
-// autoevaluación y las funciones con fecha de término. Solo lectura; cada fila lleva a donde se
+// autoevaluación, las revisiones del RAT y las funciones con fecha de término. Solo lectura; cada fila lleva a donde se
 // gestiona.
 import { useEffect, useMemo, useState } from "react";
 import { completeApi } from "@/lib/api/autoevaluacion-completa";
+import { api } from "@/lib/api/client";
 import { sessionToken } from "@/lib/auth/session";
 import {
   bucketOf,
   itemsFromAuthorities,
   itemsFromResults,
+  itemsFromTreatments,
   localDay,
   setPlanFocus,
   sortByDate,
@@ -32,11 +34,13 @@ export function NovedadesVencimientos({
   organizationId,
   onOpenPlan,
   onOpenFunctions,
+  onOpenTreatment,
   resume,
 }: {
   organizationId: string;
   onOpenPlan: () => void;
   onOpenFunctions: () => void;
+  onOpenTreatment: (treatmentId: string) => void;
   resume?: { label: string; context: string; onClick: () => void } | null;
 }) {
   const [items, setItems] = useState<DueItem[] | null>(null);
@@ -51,16 +55,18 @@ export function NovedadesVencimientos({
     setFailed(false);
     (async () => {
       const token = await sessionToken();
-      const [results, revision, decision] = await Promise.allSettled([
+      const [results, revision, decision, treatments] = await Promise.allSettled([
         completeApi.getResults(token, organizationId),
         completeApi.authorities(token, organizationId, "revision"),
         completeApi.authorities(token, organizationId, "decision"),
+        api.rat.treatments(token, organizationId),
       ]);
       if (!active) return;
-      setFailed([results, revision, decision].some((r) => r.status === "rejected"));
+      setFailed([results, revision, decision, treatments].some((r) => r.status === "rejected"));
       setItems(
         sortByDate([
           ...itemsFromResults(results.status === "fulfilled" ? results.value : null),
+          ...itemsFromTreatments(treatments.status === "fulfilled" ? treatments.value : null),
           ...(revision.status === "fulfilled"
             ? itemsFromAuthorities("revision", revision.value)
             : []),
@@ -98,8 +104,8 @@ export function NovedadesVencimientos({
           Novedades y vencimientos
         </h2>
         <p className="text-sm text-blue-100">
-          Compromisos del plan de la autoevaluación y funciones que vencen, de los próximos 30 días
-          y los ya vencidos.
+          Compromisos del plan de la autoevaluación, revisiones de actividades del RAT y funciones
+          que vencen, de los próximos 30 días y los ya vencidos.
         </p>
       </div>
       {items === null ? (
@@ -158,11 +164,16 @@ export function NovedadesVencimientos({
                         if (i.kind === "plan") {
                           setPlanFocus(i.questionId ?? null);
                           onOpenPlan();
-                        } else onOpenFunctions();
+                        } else if (i.kind === "rat") onOpenTreatment(i.treatmentId ?? "");
+                        else onOpenFunctions();
                       }}
                       className="rounded-lg border border-blue-800 px-3 py-1 text-sm font-medium text-blue-900"
                     >
-                      {i.kind === "plan" ? "Abrir plan" : "Abrir facultades"}
+                      {i.kind === "plan"
+                        ? "Abrir plan"
+                        : i.kind === "rat"
+                          ? "Abrir actividad"
+                          : "Abrir facultades"}
                     </button>
                   </li>
                 );
