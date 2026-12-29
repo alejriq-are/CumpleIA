@@ -8,6 +8,8 @@ export type Bucket = "vencidos" | "hoy" | "semana" | "mes" | "despues";
 export type DueItem = {
   id: string;
   kind: DueKind;
+  /** Para «plan»: la pregunta cuya brecha se abre. */
+  questionId?: string;
   /** Día calendario local, AAAA-MM-DD. */
   date: string;
   title: string;
@@ -57,6 +59,7 @@ export function itemsFromResults(results: CompleteResults | null): DueItem[] {
     items.push({
       id: `plan:${gap.question_id}`,
       kind: "plan",
+      questionId: gap.question_id,
       date: date.slice(0, 10),
       title: gap.text,
       detail: [gap.article, gap.plan?.owner ? `Responsable: ${gap.plan.owner}` : "Sin responsable"]
@@ -96,4 +99,15 @@ export function itemsFromAuthorities(
 
 export function sortByDate(items: DueItem[]): DueItem[] {
   return [...items].sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+}
+
+// Traspaso simple entre el Panel principal y «Brechas y plan»: la brecha que se quiere ver.
+let planFocus: string | null = null;
+export function setPlanFocus(questionId: string | null) {
+  planFocus = questionId;
+}
+export function takePlanFocus(): string | null {
+  const id = planFocus;
+  planFocus = null;
+  return id;
 }

@@ -11,6 +11,7 @@ import {
   itemsFromAuthorities,
   itemsFromResults,
   localDay,
+  setPlanFocus,
   sortByDate,
   whenLabel,
   type Bucket,
@@ -153,7 +154,12 @@ export function NovedadesVencimientos({
                     </div>
                     <button
                       type="button"
-                      onClick={i.kind === "plan" ? onOpenPlan : onOpenFunctions}
+                      onClick={() => {
+                        if (i.kind === "plan") {
+                          setPlanFocus(i.questionId ?? null);
+                          onOpenPlan();
+                        } else onOpenFunctions();
+                      }}
                       className="rounded-lg border border-blue-800 px-3 py-1 text-sm font-medium text-blue-900"
                     >
                       {i.kind === "plan" ? "Abrir plan" : "Abrir facultades"}
@@ -188,10 +194,10 @@ export function NovedadesVencimientos({
         <button
           type="button"
           onClick={resume.onClick}
-          className="block max-w-full border-t border-blue-600 pt-3 text-left text-sm underline"
+          className="block max-w-full border-t border-blue-600 pt-3 text-left text-sm"
         >
-          Continuar en {resume.label}
-          <span className="block text-xs text-blue-100 no-underline">{resume.context}</span>
+          <span className="underline">Continuar en {resume.label}</span>
+          <span className="block text-xs text-blue-200">{resume.context}</span>
         </button>
       )}
     </section>

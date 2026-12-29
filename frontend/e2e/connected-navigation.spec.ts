@@ -7111,6 +7111,8 @@ test("Panel principal: Novedades y vencimientos clasifica los compromisos y llev
   await expect(page.getByTestId("connected-destination")).toHaveText(
     "Autoevaluación › Brechas y plan"
   );
+  await expect(page.getByTestId("brecha-g-vencido")).toHaveClass(/ring-blue-700/);
+  await expect(page.getByTestId("brecha-g-vencido")).toBeInViewport();
   expect(errors).toEqual([]);
 });
 test("Panel principal: sin compromisos pendientes lo dice con claridad", async ({ page }) => {
