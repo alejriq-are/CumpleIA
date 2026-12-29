@@ -8,6 +8,12 @@ const SECCIONES = [
       "Registradas: quién se registró, su autoevaluación y la habilitación para crear una organización. Suscriptoras: las organizaciones y su suscripción.",
   },
   {
+    href: "/admin/catalogo-autoevaluacion",
+    titulo: "Catálogo de la autoevaluación",
+    texto:
+      "Preguntas con su riesgo base y el fundamento propuesto para cada nivel. Solo lectura, para la revisión jurídica.",
+  },
+  {
     href: "/admin/eipd-validation",
     titulo: "Validación EIPD",
     texto: "Consulta interna de revisiones EIPD.",

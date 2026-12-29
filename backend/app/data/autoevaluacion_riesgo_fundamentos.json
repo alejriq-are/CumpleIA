@@ -1,0 +1,494 @@
+{
+  "catalog_version": "1.1.0-prototipo-dos-etapas",
+  "status": "borrador_para_revision_juridica",
+  "disclaimer": "Criterios y fundamentos propuestos por CumpleIA para la revisión jurídica de enero de 2027. El catálogo aprobado no registra el motivo del riesgo base; esto no es un criterio jurídico aprobado ni una calificación de la gravedad de una infracción.",
+  "criteria": {
+    "A1": {
+      "level": "alto",
+      "name": "Sustento del tratamiento",
+      "when": "deja el tratamiento sin base de licitud o fuera de sus fines"
+    },
+    "A2": {
+      "level": "alto",
+      "name": "Ejercicio de derechos",
+      "when": "impide que el titular ejerza un derecho principal"
+    },
+    "A3": {
+      "level": "alto",
+      "name": "Confidencialidad y transparencia esencial",
+      "when": "permite revelar datos sujetos a secreto o priva al titular de la información mínima"
+    },
+    "A4": {
+      "level": "alto",
+      "name": "Seguridad y vulneraciones",
+      "when": "deja sin protección efectiva los datos o sin respuesta un incidente"
+    },
+    "A5": {
+      "level": "alto",
+      "name": "Terceros y transferencias",
+      "when": "comunica datos a terceros o al exterior sin habilitación ni control"
+    },
+    "A6": {
+      "level": "alto",
+      "name": "Categorías de especial cuidado o alto riesgo",
+      "when": "afecta datos sensibles, de menores, biométricos, financieros, decisiones automatizadas o tratamientos de alto riesgo"
+    },
+    "M1": {
+      "level": "medio",
+      "name": "Ordenamiento y gobierno previo",
+      "when": "identifica, conoce, verifica o gobierna antes de tratar"
+    },
+    "M2": {
+      "level": "medio",
+      "name": "Calidad, minimización y conservación",
+      "when": "cuida la calidad y el ciclo de vida de los datos"
+    },
+    "M3": {
+      "level": "medio",
+      "name": "Complemento de otra obligación",
+      "when": "detalla, documenta o amplía una obligación principal, o aplica a un supuesto acotado"
+    },
+    "M4": {
+      "level": "medio",
+      "name": "Diseño y verificación de medidas",
+      "when": "planifica, configura o comprueba medidas"
+    },
+    "M5": {
+      "level": "medio",
+      "name": "Prevención voluntaria y mejora",
+      "when": "corresponde a un modelo voluntario o a una buena práctica"
+    }
+  },
+  "questions": {
+    "S01-001": {
+      "criterion": "M1",
+      "rationale": "Es el paso previo que delimita qué operaciones están sujetas a la ley; su falta retrasa el resto del trabajo, pero no impide por sí sola un derecho.",
+      "validate": false
+    },
+    "S01-002": {
+      "criterion": "A1",
+      "rationale": "Sin poder demostrar el sustento jurídico de cada finalidad, el tratamiento queda sin base de licitud.",
+      "validate": false
+    },
+    "S01-003": {
+      "criterion": "A1",
+      "rationale": "Usar los datos fuera de los fines comunicados, sin excepción documentada, afecta la licitud del uso.",
+      "validate": false
+    },
+    "S01-004": {
+      "criterion": "M2",
+      "rationale": "Recopilar solo lo necesario reduce la exposición; su falta aumenta el riesgo, pero se corrige ajustando campos y accesos.",
+      "validate": false
+    },
+    "S01-005": {
+      "criterion": "M2",
+      "rationale": "Fija cuándo cerrar el ciclo de vida de los datos; es una regla de gestión que se verifica y se mejora.",
+      "validate": false
+    },
+    "S01-006": {
+      "criterion": "M2",
+      "rationale": "La calidad de los datos influye en las finalidades, pero se corrige registro a registro.",
+      "validate": false
+    },
+    "S01-007": {
+      "criterion": "M1",
+      "rationale": "Es una condición de gobierno interno (conocer las obligaciones); apoya el cumplimiento sin constituirlo por sí sola.",
+      "validate": true
+    },
+    "S01-008": {
+      "criterion": "M1",
+      "rationale": "Combina información al titular y reserva; su contenido operativo está cubierto por las preguntas de transparencia y confidencialidad.",
+      "validate": true
+    },
+    "S02-001": {
+      "criterion": "A2",
+      "rationale": "Sin procedimiento de acceso, la organización no puede atender el derecho más básico del titular.",
+      "validate": false
+    },
+    "S02-002": {
+      "criterion": "M3",
+      "rationale": "Rectificar es un derecho del titular; se clasificó medio por poder corregirse caso a caso, a diferencia de la supresión y la oposición.",
+      "validate": true
+    },
+    "S02-003": {
+      "criterion": "A2",
+      "rationale": "Una supresión no ejecutada cuando procede mantiene datos que ya no debían tratarse.",
+      "validate": false
+    },
+    "S02-004": {
+      "criterion": "A2",
+      "rationale": "Sin poder detener un uso tras una oposición válida, el derecho no se puede ejercer.",
+      "validate": false
+    },
+    "S02-005": {
+      "criterion": "A6",
+      "rationale": "Las decisiones automatizadas con efectos jurídicos relevantes requieren garantías específicas; su falta afecta directamente a las personas.",
+      "validate": false
+    },
+    "S02-006": {
+      "criterion": "A2",
+      "rationale": "El bloqueo temporal solo opera si la organización puede restringir el tratamiento cuando se solicita.",
+      "validate": false
+    },
+    "S02-007": {
+      "criterion": "M3",
+      "rationale": "La portabilidad aplica en casos acotados y complementa los demás derechos.",
+      "validate": true
+    },
+    "S02-008": {
+      "criterion": "A2",
+      "rationale": "Si las vías no son accesibles ni respetan la gratuidad, los derechos no pueden ejercerse en la práctica.",
+      "validate": false
+    },
+    "S02-009": {
+      "criterion": "A2",
+      "rationale": "Sin verificar identidad, acusar recibo y contar los plazos, no se puede responder a tiempo ni con seguridad.",
+      "validate": false
+    },
+    "S02-010": {
+      "criterion": "A2",
+      "rationale": "El respaldo de cada respuesta es la evidencia de que el derecho fue atendido.",
+      "validate": false
+    },
+    "S02-011": {
+      "criterion": "M3",
+      "rationale": "Explicar el rechazo y la vía de reclamo complementa una respuesta ya dada.",
+      "validate": true
+    },
+    "S02-012": {
+      "criterion": "A2",
+      "rationale": "Los plazos del bloqueo son específicos; incumplirlos deja datos en uso cuando no debían.",
+      "validate": false
+    },
+    "S02-013": {
+      "criterion": "M3",
+      "rationale": "Comunicar el cambio a destinatarios anteriores complementa un derecho ya atendido; aplica solo si hubo cesiones.",
+      "validate": true
+    },
+    "S03-001": {
+      "criterion": "A1",
+      "rationale": "Sin un fundamento identificado para cada actividad, no hay base de licitud.",
+      "validate": false
+    },
+    "S03-002": {
+      "criterion": "A1",
+      "rationale": "Un consentimiento que no es previo, informado, específico y libre no sirve como base de licitud.",
+      "validate": false
+    },
+    "S03-003": {
+      "criterion": "A1",
+      "rationale": "Sin poder acreditar el consentimiento, la organización no puede demostrar su base de licitud.",
+      "validate": false
+    },
+    "S03-004": {
+      "criterion": "A1",
+      "rationale": "Si retirar el consentimiento es costoso o difícil, se afecta la libertad con que fue otorgado.",
+      "validate": false
+    },
+    "S03-005": {
+      "criterion": "A1",
+      "rationale": "Condicionar un servicio a un consentimiento innecesario le quita su carácter libre.",
+      "validate": false
+    },
+    "S03-006": {
+      "criterion": "M3",
+      "rationale": "Identificar la disposición legal precisa documenta una base de licitud ya existente.",
+      "validate": true
+    },
+    "S03-007": {
+      "criterion": "M3",
+      "rationale": "Comprobar la necesidad contractual documenta una base de licitud ya existente.",
+      "validate": true
+    },
+    "S03-008": {
+      "criterion": "A1",
+      "rationale": "El interés legítimo exige examinar antes la necesidad y los derechos afectados; sin ese examen la base no se sostiene.",
+      "validate": false
+    },
+    "S03-009": {
+      "criterion": "M3",
+      "rationale": "Justificar la vinculación con un procedimiento documenta una base acotada.",
+      "validate": true
+    },
+    "S04-001": {
+      "criterion": "A3",
+      "rationale": "El titular debe poder recibir a tiempo información que respalde la licitud del tratamiento que lo afecta.",
+      "validate": false
+    },
+    "S04-002": {
+      "criterion": "M1",
+      "rationale": "Verificar el origen de los datos adquiridos ordena su ingreso; su falta eleva la exposición, pero se corrige fuente a fuente.",
+      "validate": false
+    },
+    "S04-003": {
+      "criterion": "M2",
+      "rationale": "Comprobar la calidad de lo que se cede es una verificación previa; aplica solo si hay cesiones.",
+      "validate": false
+    },
+    "S04-004": {
+      "criterion": "M2",
+      "rationale": "Es una regla de conservación para datos precontractuales; aplica solo si existen esas gestiones.",
+      "validate": false
+    },
+    "S04-005": {
+      "criterion": "A3",
+      "rationale": "La revelación indebida de datos sujetos a secreto causa un daño directo y difícil de revertir.",
+      "validate": false
+    },
+    "S04-006": {
+      "criterion": "A3",
+      "rationale": "Las personas que operan los datos son un punto crítico de filtración; sin instrucciones no hay salvaguarda.",
+      "validate": false
+    },
+    "S04-007": {
+      "criterion": "A3",
+      "rationale": "La política pública y los datos de contacto del responsable son la información mínima para que el titular actúe.",
+      "validate": false
+    },
+    "S04-008": {
+      "criterion": "A3",
+      "rationale": "La información sobre clases de datos, fines, fundamento y destinatarios es el contenido esencial de la transparencia.",
+      "validate": false
+    },
+    "S04-009": {
+      "criterion": "M3",
+      "rationale": "Describir la seguridad y los derechos complementa la política pública ya exigida.",
+      "validate": true
+    },
+    "S04-010": {
+      "criterion": "M3",
+      "rationale": "Explicar transferencias, retiro del consentimiento y decisiones automatizadas complementa la transparencia; aplica solo si existen.",
+      "validate": true
+    },
+    "S04-011": {
+      "criterion": "M3",
+      "rationale": "Mantener un medio de contacto aplica solo a responsables sin domicilio en Chile.",
+      "validate": true
+    },
+    "S05-001": {
+      "criterion": "M4",
+      "rationale": "La protección desde el diseño evita problemas futuros; su ausencia es una debilidad de método, no una falla inmediata.",
+      "validate": false
+    },
+    "S05-002": {
+      "criterion": "M4",
+      "rationale": "La configuración por defecto limita la exposición y se mejora sistema por sistema.",
+      "validate": false
+    },
+    "S05-003": {
+      "criterion": "A4",
+      "rationale": "Las medidas que preservan confidencialidad, integridad y disponibilidad son lo que evita o reduce una vulneración.",
+      "validate": false
+    },
+    "S05-004": {
+      "criterion": "M4",
+      "rationale": "Evaluar técnicas como cifrado o restauración es una decisión de diseño que se revisa; la medida efectiva se cubre en la pregunta anterior.",
+      "validate": true
+    },
+    "S05-005": {
+      "criterion": "M4",
+      "rationale": "La comprobación periódica verifica que las medidas funcionen.",
+      "validate": true
+    },
+    "S05-006": {
+      "criterion": "A4",
+      "rationale": "Sin antecedentes que acrediten las medidas, no pueden defenderse ante un incidente controvertido.",
+      "validate": false
+    },
+    "S05-007": {
+      "criterion": "M4",
+      "rationale": "Es un criterio para elegir el nivel de las medidas; orienta la decisión, no es una medida en sí.",
+      "validate": false
+    },
+    "S06-001": {
+      "criterion": "A4",
+      "rationale": "Sin capacidad de detectar y evaluar incidentes con rapidez, no puede cumplirse ningún aviso posterior.",
+      "validate": false
+    },
+    "S06-002": {
+      "criterion": "A4",
+      "rationale": "El aviso sin dilación a la Agencia tiene un umbral y un plazo legales que no admiten improvisar.",
+      "validate": false
+    },
+    "S06-003": {
+      "criterion": "A4",
+      "rationale": "El contenido del reporte forma parte del aviso exigido; un reporte incompleto no cumple.",
+      "validate": false
+    },
+    "S06-004": {
+      "criterion": "A4",
+      "rationale": "Los datos sensibles, de menores de catorce años o financieros agravan el efecto sobre los titulares, que deben ser informados.",
+      "validate": false
+    },
+    "S06-005": {
+      "criterion": "A4",
+      "rationale": "Si el encargado no informa al responsable, este no puede cumplir sus propios plazos de aviso.",
+      "validate": false
+    },
+    "S07-001": {
+      "criterion": "A5",
+      "rationale": "Ceder datos sin una habilitación legal compatible con los fines es una comunicación sin sustento.",
+      "validate": false
+    },
+    "S07-002": {
+      "criterion": "A5",
+      "rationale": "Una cesión sin formalizar deja sin delimitar las partes, los datos y los fines.",
+      "validate": false
+    },
+    "S07-003": {
+      "criterion": "M3",
+      "rationale": "Verificar si la cesión requiere un nuevo consentimiento complementa la habilitación legal.",
+      "validate": true
+    },
+    "S07-004": {
+      "criterion": "A5",
+      "rationale": "Sin contrato que delimite el encargo, el tercero opera sin reglas sobre los datos de la organización.",
+      "validate": false
+    },
+    "S07-005": {
+      "criterion": "A5",
+      "rationale": "Sin instrucciones que lo impidan, el encargado puede reutilizar los datos para otros fines.",
+      "validate": false
+    },
+    "S07-006": {
+      "criterion": "M3",
+      "rationale": "La subdelegación es un caso específico dentro del encargo.",
+      "validate": true
+    },
+    "S07-007": {
+      "criterion": "M3",
+      "rationale": "La devolución o eliminación al terminar el servicio cierra el encargo.",
+      "validate": true
+    },
+    "S08-001": {
+      "criterion": "A6",
+      "rationale": "Determinar si el tratamiento es de alto riesgo es la puerta de entrada de la evaluación de impacto.",
+      "validate": false
+    },
+    "S08-002": {
+      "criterion": "A6",
+      "rationale": "Iniciar un tratamiento de alto riesgo sin la evaluación exigida omite la salvaguarda principal.",
+      "validate": false
+    },
+    "S08-003": {
+      "criterion": "A6",
+      "rationale": "Una evaluación sin análisis de necesidad, proporcionalidad y riesgos no cumple su función.",
+      "validate": false
+    },
+    "S08-004": {
+      "criterion": "M5",
+      "rationale": "Consultar a la Agencia ante riesgos elevados es una buena práctica; no genera brecha legal.",
+      "validate": false
+    },
+    "S09-001": {
+      "criterion": "A6",
+      "rationale": "Tratar datos sensibles exige consentimiento expreso o una condición legal especial; sin ello es el caso de mayor exposición.",
+      "validate": false
+    },
+    "S09-002": {
+      "criterion": "A6",
+      "rationale": "Las excepciones para tratar datos sensibles sin consentimiento son estrictas; aplicarlas sin verificar sus condiciones es riesgoso.",
+      "validate": false
+    },
+    "S09-003": {
+      "criterion": "A6",
+      "rationale": "Los datos de salud o de perfil biológico tienen un régimen propio de fines admitidos.",
+      "validate": false
+    },
+    "S09-004": {
+      "criterion": "A6",
+      "rationale": "Los datos biométricos solo pueden usarse con una habilitación válida.",
+      "validate": false
+    },
+    "S09-005": {
+      "criterion": "A6",
+      "rationale": "Los datos de menores exigen considerar su interés superior y su autonomía.",
+      "validate": false
+    },
+    "S09-006": {
+      "criterion": "A6",
+      "rationale": "Para menores de catorce años se requiere el consentimiento del representante, salvo mandato legal expreso.",
+      "validate": false
+    },
+    "S09-007": {
+      "criterion": "A6",
+      "rationale": "Los datos sensibles de menores de dieciséis años exigen autorización del representante, salvo excepción legal.",
+      "validate": false
+    },
+    "S09-008": {
+      "criterion": "M3",
+      "rationale": "Las medidas de calidad y seguridad para investigación aplican a un grupo acotado y se suman a la seguridad general.",
+      "validate": true
+    },
+    "S09-009": {
+      "criterion": "A6",
+      "rationale": "La investigación con datos sensibles exige identificar riesgos y mitigarlos antes de explotar los datos.",
+      "validate": false
+    },
+    "S09-010": {
+      "criterion": "M3",
+      "rationale": "Anonimizar los resultados publicados evita identificar a los titulares; es un paso final de un tratamiento acotado.",
+      "validate": true
+    },
+    "S09-011": {
+      "criterion": "M3",
+      "rationale": "Informar sobre los datos de ubicación complementa la transparencia general; aplica solo si se usan.",
+      "validate": true
+    },
+    "S10-001": {
+      "criterion": "A6",
+      "rationale": "Los registros de obligaciones financieras tienen límites particulares de uso y comunicación.",
+      "validate": false
+    },
+    "S10-002": {
+      "criterion": "A6",
+      "rationale": "La eliminación de oficio de obligaciones prescritas no depende de que el titular la pida.",
+      "validate": false
+    },
+    "S10-003": {
+      "criterion": "M3",
+      "rationale": "Las reglas de conservación y divulgación complementan los límites de uso de la pregunta anterior.",
+      "validate": true
+    },
+    "S11-001": {
+      "criterion": "A5",
+      "rationale": "Cada flujo al exterior necesita una vía de transferencia permitida, además de la base del tratamiento.",
+      "validate": false
+    },
+    "S11-002": {
+      "criterion": "A5",
+      "rationale": "Transferir sin comprobar la protección o las garantías del destino expone los datos fuera del alcance de la organización.",
+      "validate": false
+    },
+    "S11-003": {
+      "criterion": "A5",
+      "rationale": "La excepción para transferir sin adecuación ni garantías es estricta y no habitual.",
+      "validate": false
+    },
+    "S11-004": {
+      "criterion": "M3",
+      "rationale": "Poder exhibir los antecedentes documenta el cumplimiento de las preguntas anteriores.",
+      "validate": true
+    },
+    "S12-001": {
+      "criterion": "M1",
+      "rationale": "Prevenir infracciones con actuaciones concretas es una exigencia general de gestión, sin un hecho infractor definido.",
+      "validate": false
+    },
+    "S12-002": {
+      "criterion": "M5",
+      "rationale": "Compromiso voluntario: solo aplica si la organización adoptó el modelo; no genera brecha legal.",
+      "validate": false
+    },
+    "S12-003": {
+      "criterion": "M5",
+      "rationale": "Compromiso voluntario: depende de haber adoptado el modelo; no genera brecha legal.",
+      "validate": false
+    },
+    "S12-004": {
+      "criterion": "M5",
+      "rationale": "Compromiso voluntario: depende de pretender usar la certificación; no genera brecha legal.",
+      "validate": false
+    }
+  }
+}
