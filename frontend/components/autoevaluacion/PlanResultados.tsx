@@ -135,11 +135,13 @@ export function PlanResultados({
   api,
   readOnly,
   organizationName = null,
+  sectionTitles = {},
   onSection,
 }: {
   api: PlanApi;
   readOnly: boolean;
   organizationName?: string | null;
+  sectionTitles?: Record<string, string>;
   onSection: (section: string) => void;
 }) {
   const [results, setResults] = useState<CompleteResults | null>(null);
@@ -288,7 +290,14 @@ export function PlanResultados({
                 data-testid={`brecha-${id}`}
               >
                 <p className="text-sm font-medium text-gray-900">{gap.text}</p>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-gray-500" data-testid={`ubicacion-${id}`}>
+                  <span className="font-semibold text-gray-700">
+                    {gap.section_id}
+                    {sectionTitles[gap.section_id] ? ` · ${sectionTitles[gap.section_id]}` : ""}
+                  </span>
+                  {" · "}
+                  <span className="font-mono font-semibold text-gray-700">{gap.question_id}</span>
+                  {" · "}
                   {gap.article} · Respondiste: {ANSWER_LABEL[gap.answer] ?? gap.answer}
                   {gap.note ? ` · Nota: ${gap.note}` : ""}
                 </p>
@@ -455,7 +464,8 @@ export function PlanResultados({
               >
                 <p className="font-medium text-gray-900">{o.text}</p>
                 <p className="text-xs text-gray-500">
-                  Respondiste: {ANSWER_LABEL[o.answer] ?? o.answer}
+                  <span className="font-mono font-semibold text-gray-700">{o.question_id}</span> ·{" "}
+                  {o.article} · Respondiste: {ANSWER_LABEL[o.answer] ?? o.answer}
                 </p>
                 <UltimoCambio change={o.last_change} testId={`ultimo-cambio-${o.question_id}`} />
                 <p className="text-gray-700">

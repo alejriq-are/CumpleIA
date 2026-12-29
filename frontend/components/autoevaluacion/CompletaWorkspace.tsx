@@ -252,6 +252,7 @@ function QuestionCard({
     >
       <legend className="px-1 text-sm font-medium text-gray-900">{question.text}</legend>
       <p className="text-xs text-gray-500">
+        <span className="font-mono font-semibold text-gray-700">{question.id}</span> ·{" "}
         {question.article}
         {context ? ` · ${context}` : ""}
       </p>
@@ -576,7 +577,7 @@ export function CompletaWorkspace({
         <section key={sec.id} aria-labelledby={`sec-${sec.id}`} className="space-y-3">
           <div>
             <h2 id={`sec-${sec.id}`} className="text-lg font-semibold text-gray-900">
-              {sec.title}
+              {sec.id} · {sec.title}
             </h2>
             <p className="text-xs text-gray-500">Artículos: {sec.articles}</p>
           </div>
@@ -1000,6 +1001,7 @@ export function CompletaWorkspace({
             api={api}
             readOnly={readOnly}
             organizationName={organizationName ?? null}
+            sectionTitles={Object.fromEntries(cat.sections.map((s) => [s.id, s.title]))}
             onSection={onSection}
           />
           <p className="text-sm text-gray-700">
