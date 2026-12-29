@@ -296,8 +296,11 @@ export function PlanResultados({
                 <p className="text-sm text-gray-700">
                   <span className="font-medium">Riesgo: </span>
                   {RISKS.find((r) => r.value === gap.risk)?.label}
-                  {gap.risk !== gap.base_risk ? " (ajustado)" : ""} ·{" "}
-                  <span className="font-medium">Fecha recomendada: </span>
+                  {gap.risk !== gap.base_risk ? " (ajustado)" : ""}
+                  {gap.criterion
+                    ? ` · Criterio del riesgo base: ${gap.criterion} ${gap.criterion_name}`
+                    : ""}{" "}
+                  · <span className="font-medium">Fecha recomendada: </span>
                   {dateLabel(gap.recommended_due)}
                 </p>
                 <p className="text-sm text-gray-700">

@@ -137,7 +137,22 @@ async def test_catalogo_completo_con_evidencia_y_27_supuestos(owner, official):
     assert len(body["flags"]) == 27 and "all" not in {f["code"] for f in body["flags"]}
     assert all(q["evidence"] and q["corrective_action"] for q in questions)
     assert body["catalog_status"] == "borrador_para_revision_juridica"
-    assert "base_risk" not in r.text
+    # Desde F6b cada pregunta trae su riesgo base y criterio (decisión del 29‑dic).
+    assert all(q["base_risk"] in {"alto", "medio"} for q in questions)
+
+
+async def test_catalogo_trae_riesgo_base_y_criterio_igual_al_del_panel_interno(
+    owner, official
+):
+    body = (await owner.get(f"{BASE}/catalogo")).json()
+    questions = {q["id"]: q for s in body["sections"] for q in s["questions"]}
+    assert sum(q["base_risk"] == "alto" for q in questions.values()) == 49
+    assert sum(q["base_risk"] == "medio" for q in questions.values()) == 37
+    s03 = questions["S03-001"]
+    assert (s03["base_risk"], s03["criterion"]) == ("alto", "A1")
+    assert s03["criterion_name"] == "Sustento del tratamiento"
+    # Sin fundamento redactado el cliente no ve texto jurídico propuesto.
+    assert "rationale" not in json.dumps(body)
 
 
 async def test_las_86_preguntas_tienen_ayuda_orientativa(owner, official):

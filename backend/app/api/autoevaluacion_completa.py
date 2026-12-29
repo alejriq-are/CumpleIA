@@ -51,6 +51,9 @@ class QuestionOut(BaseModel):
     corrective_action: str
     interpretive_note: str
     help: HelpOut | None = None
+    base_risk: str
+    criterion: str | None = None
+    criterion_name: str | None = None
 
 
 class SectionOut(BaseModel):
@@ -281,6 +284,8 @@ class GapOut(BaseModel):
     corrective_action: str
     last_change: LastChangeOut | None = None
     base_risk: str
+    criterion: str | None = None
+    criterion_name: str | None = None
     risk: str
     recommended_due: date
     plan: PlanOut | None
