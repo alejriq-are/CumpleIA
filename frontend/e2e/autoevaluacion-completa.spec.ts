@@ -16,7 +16,10 @@ test.beforeAll(async () => {
     import {CompletaWorkspace} from ${JSON.stringify(component)};
     import {FictionDeclarationProvider, FictionRibbonCheckbox} from ${JSON.stringify(path.resolve("components/navigation/FictionDeclaration.tsx"))};
     const q = (id, nature, flag, text) => ({id, article:"Art. 3", text, nature, applies_if:flag,
-      evidence:"Evidencia de " + id, corrective_action:"Acción de " + id, interpretive_note:""});
+      evidence:"Evidencia de " + id, corrective_action:"Acción de " + id, interpretive_note:"",
+      base_risk: ["g1","c1","c3"].includes(id) ? "alto" : "medio",
+      criterion: id === "g2" ? null : (["g1","c1","c3"].includes(id) ? "A1" : "M3"),
+      criterion_name: id === "g2" ? null : (["g1","c1","c3"].includes(id) ? "Sustento del tratamiento" : "Complemento de otra obligación")});
     const catalog = {
       catalog_version:"1.1.0-prototipo-dos-etapas", catalog_status:"borrador_para_revision_juridica",
       legal_caveat:"Catálogo en borrador para revisión jurídica.",
@@ -97,7 +100,9 @@ test.beforeAll(async () => {
         const risk = plan?.risk_adjusted ?? BASE_RISK[id];
         return {question_id:id, section_id:"s1", article:"Art. 3", text:names[id], nature:id.startsWith("g") ? "obligacion_legal" : "obligacion_condicionada",
           answer: ans(id).answer, note: ans(id).note, last_change: ans(id).last_change ?? null, corrective_action:"Acción de " + id,
-          base_risk: BASE_RISK[id], risk, recommended_due: DUE[risk], plan: plan ?? null};
+          base_risk: BASE_RISK[id], criterion: BASE_RISK[id] === "alto" ? "A1" : null,
+          criterion_name: BASE_RISK[id] === "alto" ? "Sustento del tratamiento" : null,
+          risk, recommended_due: DUE[risk], plan: plan ?? null};
       }).sort((a, b) => ["alto","medio","bajo"].indexOf(a.risk) - ["alto","medio","bajo"].indexOf(b.risk));
       const opportunities = ["k1","k2"].filter(id => ["no","partial"].includes(ans(id)?.answer)).map(id => ({
         question_id:id, article:"Art. 51", text: id === "k1" ? "¿Tienes un programa de mejora continua?" : "¿Te comprometes a publicar tu política?",
@@ -254,6 +259,20 @@ test("Etapa 1 muestra solo las generales con evidencia esperada y avance", async
   await expect(card.getByText("Acción de g1")).toBeVisible();
   await card.getByText("¿Qué significa?").click();
   await expect(card.getByText("compromete la validez jurídica", { exact: false })).toBeVisible();
+});
+
+test("cada pregunta muestra su riesgo base y criterio, con el aviso de que no es una infracción", async ({
+  page,
+}) => {
+  await open(page);
+  await expect(page.getByTestId("riesgo-g1")).toContainText("Riesgo base: Alto");
+  await expect(page.getByTestId("riesgo-g1")).toContainText("A1 · Sustento del tratamiento");
+  // Sin criterio redactado se muestra solo el riesgo base.
+  await expect(page.getByTestId("riesgo-g2")).toContainText("Riesgo base: Medio");
+  await expect(page.getByTestId("riesgo-g2")).not.toContainText("·");
+  await expect(page.getByTestId("aviso-riesgo-base")).toContainText(
+    "No indica que exista una infracción"
+  );
 });
 
 test("responder guarda al instante y actualiza el porcentaje de avance", async ({ page }) => {
@@ -628,6 +647,8 @@ test("Brechas y plan lista las brechas por riesgo con fecha recomendada y oportu
   await expect(items.nth(0)).toHaveAttribute("data-testid", "brecha-g1");
   await expect(items.nth(0).getByText("14-10-2027")).toBeVisible();
   await expect(items.nth(1).getByText("14-11-2027")).toBeVisible();
+  await expect(items.nth(0)).toContainText("Criterio del riesgo base: A1 Sustento del tratamiento");
+  await expect(items.nth(1)).not.toContainText("Criterio del riesgo base");
   await expect(page.getByTestId("oportunidad-k1")).toBeVisible();
   await expect(view.getByText("no se consideran brechas", { exact: false })).toBeVisible();
 });

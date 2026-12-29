@@ -17,6 +17,10 @@ export type CompleteQuestion = {
   corrective_action: string;
   interpretive_note: string;
   help?: QuestionHelp | null;
+  // Riesgo base de la pregunta y criterio que lo explica (el mismo del catálogo del panel interno).
+  base_risk: Risk;
+  criterion?: string | null;
+  criterion_name?: string | null;
 };
 export type CompleteSection = {
   id: string;
@@ -99,6 +103,8 @@ export type Gap = {
   last_change?: LastChange | null;
   corrective_action: string;
   base_risk: Risk;
+  criterion?: string | null;
+  criterion_name?: string | null;
   risk: Risk;
   recommended_due: string;
   plan: PlanData | null;

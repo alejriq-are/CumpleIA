@@ -9,6 +9,7 @@ from sqlalchemy.exc import DBAPIError
 
 from app.db.models import UserRole
 from app.services import org_self_assessment as svc
+from app.services.risk_basis import risk_basis
 from tests.test_org_self_assessment import (  # noqa: F401 (fixtures)
     BASE,
     _catalog_and_cleanup,
@@ -91,6 +92,9 @@ async def test_brecha_con_riesgo_base_y_fecha_recomendada(owner, official):
     assert gap["recommended_due"] in ("2027-10-14", "2027-11-14", "2027-12-14")
     assert body["summary"]["gaps_total"] == 1
     assert body["summary"]["gaps_by_risk"][gap["risk"]] == 1
+    # El criterio que explica el riesgo base (F6b) coincide con el del catálogo del panel interno.
+    basis = risk_basis(official["version"])["questions"][q["id"]]
+    assert gap["criterion"] == basis["criterion"] and gap["criterion_name"]
 
 
 async def test_si_no_es_brecha_y_se_declara_pendiente_de_comprobar(owner, official):

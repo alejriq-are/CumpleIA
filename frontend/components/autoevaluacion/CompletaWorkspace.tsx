@@ -92,6 +92,8 @@ const OVERRIDES: { value: OverrideStatus; label: string }[] = [
 const inputClass =
   "mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100";
 
+const RISK_LABEL = { alto: "Alto", medio: "Medio", bajo: "Bajo" } as const;
+
 function failureMessage(error: unknown) {
   return error instanceof Error && error.message
     ? error.message
@@ -252,6 +254,27 @@ function QuestionCard({
       <p className="text-xs text-gray-500">
         {question.article}
         {context ? ` · ${context}` : ""}
+      </p>
+      <p
+        className="flex flex-wrap items-center gap-2 text-xs"
+        data-testid={`riesgo-${question.id}`}
+      >
+        <span
+          className={`rounded border px-2 py-0.5 font-medium ${
+            question.base_risk === "alto"
+              ? "border-red-300 bg-red-50 text-red-900"
+              : question.base_risk === "medio"
+                ? "border-amber-300 bg-amber-50 text-amber-900"
+                : "border-green-300 bg-green-50 text-green-900"
+          }`}
+        >
+          Riesgo base: {RISK_LABEL[question.base_risk]}
+        </span>
+        {question.criterion && (
+          <span className="text-gray-600">
+            {question.criterion} · {question.criterion_name}
+          </span>
+        )}
       </p>
       {question.help && (
         <details className="rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700">
@@ -655,6 +678,11 @@ export function CompletaWorkspace({
         <h1 className="text-2xl font-bold text-gray-900">{COMPLETA.titulo}</h1>
         <p className="text-sm text-gray-600">
           {catalog.legal_caveat} Cada respuesta se guarda al instante.
+        </p>
+        <p className="text-sm text-gray-600" data-testid="aviso-riesgo-base">
+          El riesgo base es una prioridad operativa para ordenar tu plan de acción. No indica que
+          exista una infracción ni su gravedad, y puedes ajustarlo con una justificación en «Brechas
+          y plan».
         </p>
         {viewerReadOnly && (
           <p role="status" className="rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-700">

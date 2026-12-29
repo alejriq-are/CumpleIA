@@ -31,6 +31,7 @@ from app.db.org_self_assessment import (
 )
 from app.db.self_assessment import SelfAssessment, SelfAssessmentAnswer
 from app.services import self_assessment as essential
+from app.services.risk_basis import risk_basis
 
 GENERAL = "obligacion_legal"
 CONDITIONAL = "obligacion_condicionada"
@@ -104,8 +105,10 @@ async def catalog_full(db: AsyncSession, version: AssessmentCatalogVersion) -> d
         )
     ).all()
     helps = essential.question_help(version.version)
+    basis = risk_basis(version.version)
     sections: dict[str, dict] = {}
     for s_id, s_title, s_articles, q in rows:
+        entry = basis["questions"].get(q.id) if basis else None
         section = sections.setdefault(
             s_id,
             {"id": s_id, "title": s_title, "articles": s_articles, "questions": []},
@@ -121,6 +124,11 @@ async def catalog_full(db: AsyncSession, version: AssessmentCatalogVersion) -> d
                 "corrective_action": q.corrective_action,
                 "interpretive_note": q.interpretive_note,
                 "help": helps.get(q.id),
+                "base_risk": q.base_risk,
+                "criterion": entry["criterion"] if entry else None,
+                "criterion_name": (
+                    basis["criteria"][entry["criterion"]]["name"] if entry else None
+                ),
             }
         )
     return {
@@ -902,6 +910,7 @@ async def build_results(
     status_of = {flag: scopes.get(flag, "pendiente") for flag in flags}
     policy = version.catalog_json["default_schedule"]
     effective_date = version.legal_effective_date
+    basis = risk_basis(version.version)
     gaps: list[dict] = []
     opportunities: list[dict] = []
     unanswered = 0
@@ -939,8 +948,13 @@ async def build_results(
             continue
         plan = plans.get(q.id)
         risk = (plan.risk_adjusted if plan is not None else None) or q.base_risk
+        entry = basis["questions"].get(q.id) if basis else None
         gaps.append(
             {
+                "criterion": entry["criterion"] if entry else None,
+                "criterion_name": (
+                    basis["criteria"][entry["criterion"]]["name"] if entry else None
+                ),
                 "question_id": q.id,
                 "section_id": q.section_id,
                 "article": q.article,
