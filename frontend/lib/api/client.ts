@@ -203,6 +203,8 @@ export type TreatmentSummaryOut = {
   archived_at: string | null;
   status_changed_at: string | null;
   updated_at?: string | null;
+  last_reviewed_at?: string | null;
+  next_review_at?: string | null;
 };
 
 export type OrganizationRole = "responsable" | "encargado";

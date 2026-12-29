@@ -50,6 +50,7 @@ let ratReviews: any[] = [];
 let ratDecisions: any[] = [];
 let childAuthorities: any[] | null = null;
 let planGaps: any[] = [];
+let ratActivities: any[] | null = null;
 let childReview: any[] | null = [];
 let childEventsById: Record<string, any[]> = {};
 let childVersions: any[] = [];
@@ -247,6 +248,7 @@ test.beforeEach(async ({ page }) => {
   ratDecisions = [];
   childAuthorities = null;
   planGaps = [];
+  ratActivities = null;
   childReview = [];
   childEventsById = {};
   childVersions = [];
@@ -409,7 +411,7 @@ test.beforeEach(async ({ page }) => {
       return mode === "members-fail"
         ? result({ detail: "PRUEBA personas no disponibles" }, 503)
         : result(members);
-    if (pathname === "/rat/treatments") return result([detail]);
+    if (pathname === "/rat/treatments") return result(ratActivities ?? [detail]);
     if (pathname === `/rat/treatments/${tid}/versions/preview`)
       return result({
         material: { actividad: {}, estado: "borrador", secciones: {} },
@@ -7144,6 +7146,73 @@ test("Panel principal: «Abrir plan» lleva a la brecha aunque la pantalla ya es
     .poll(async () => (await target.boundingBox())?.y ?? -1, { timeout: 3000 })
     .toBeLessThan(350);
   await expect(page.getByTestId("brecha-g-g")).not.toHaveClass(/ring-blue-700/);
+  expect(errors).toEqual([]);
+});
+const ratAt = (offset: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  d.setHours(10, 0, 0, 0);
+  return d.toISOString();
+};
+const ratActivity = (name: string, status: string, offset: number | null, id = tid) => ({
+  ...detail,
+  id,
+  name,
+  status,
+  last_reviewed_at: offset === null ? null : ratAt(-60),
+  next_review_at: offset === null ? null : ratAt(offset),
+});
+
+test("Panel principal: Novedades incluye la próxima revisión de las actividades del RAT", async ({
+  page,
+}) => {
+  ratActivities = [
+    ratActivity("[FICTICIA] Actividad vencida", "activo", -2, tid),
+    ratActivity(
+      "[FICTICIA] Actividad en borrador",
+      "borrador",
+      10,
+      "00000000-0000-4000-8000-0000000000a1"
+    ),
+    ratActivity(
+      "[FICTICIA] Actividad archivada",
+      "archivado",
+      3,
+      "00000000-0000-4000-8000-0000000000a2"
+    ),
+    ratActivity(
+      "[FICTICIA] Actividad sin fecha",
+      "activo",
+      null,
+      "00000000-0000-4000-8000-0000000000a3"
+    ),
+    ratActivity(
+      "[FICTICIA] Actividad lejana",
+      "activo",
+      90,
+      "00000000-0000-4000-8000-0000000000a4"
+    ),
+  ];
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await mod(page, "Autoevaluación");
+  await mod(page, "Panel principal");
+  const panel = main(page).getByTestId("novedades-vencimientos");
+  await expect(panel).toContainText("revisiones de actividades del RAT");
+  await expect(panel.getByRole("button", { name: "Todos (2)" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Vencidos (1)" })).toBeVisible();
+  await expect(panel.getByTestId("novedad")).toHaveCount(2);
+  const first = panel.getByTestId("novedad").first();
+  await expect(first).toContainText("Venció hace 2 días");
+  await expect(first).toContainText("Revisar la actividad «[FICTICIA] Actividad vencida» del RAT");
+  await expect(first).toContainText("Activa · Última revisión:");
+  await expect(panel).toContainText("Actividad en borrador");
+  await expect(panel).not.toContainText("Actividad archivada");
+  await expect(panel).not.toContainText("Actividad sin fecha");
+  await expect(panel).not.toContainText("Actividad lejana");
+  await expect(panel).toContainText("1 compromisos más adelante");
+  await panel.getByRole("button", { name: "Vencidos (1)" }).click();
+  await panel.getByRole("button", { name: "Abrir actividad" }).click();
+  await expect(page.getByLabel("Próxima revisión")).toBeVisible();
   expect(errors).toEqual([]);
 });
 test("Panel principal: sin compromisos pendientes lo dice con claridad", async ({ page }) => {

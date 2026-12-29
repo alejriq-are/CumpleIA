@@ -2,14 +2,17 @@
 // lista de compromisos con fecha (plan de la autoevaluación y funciones que vencen) y los clasifica
 // por cercanía. Las fechas se comparan como días calendario locales, sin horas.
 import type { Authority, CompleteResults } from "@/lib/api/autoevaluacion-completa";
+import type { TreatmentSummaryOut } from "@/lib/api/client";
 
-export type DueKind = "plan" | "funcion";
+export type DueKind = "plan" | "funcion" | "rat";
 export type Bucket = "vencidos" | "hoy" | "semana" | "mes" | "despues";
 export type DueItem = {
   id: string;
   kind: DueKind;
   /** Para «plan»: la pregunta cuya brecha se abre. */
   questionId?: string;
+  /** Para «rat»: la actividad del RAT que se abre. */
+  treatmentId?: string;
   /** Día calendario local, AAAA-MM-DD. */
   date: string;
   title: string;
@@ -66,6 +69,34 @@ export function itemsFromResults(results: CompleteResults | null): DueItem[] {
         .filter(Boolean)
         .join(" · "),
       recommended: !agreed,
+    });
+  }
+  return items;
+}
+
+const STATUS_LABEL: Record<string, string> = { borrador: "Borrador", activo: "Activa" };
+
+/** Actividades del RAT con «Próxima revisión»: las archivadas no se revisan. */
+export function itemsFromTreatments(treatments: TreatmentSummaryOut[] | null): DueItem[] {
+  const items: DueItem[] = [];
+  for (const t of treatments ?? []) {
+    if (t.status === "archivado" || !t.next_review_at) continue;
+    const last = t.last_reviewed_at ? localDay(new Date(t.last_reviewed_at)) : null;
+    items.push({
+      id: `rat:${t.id}`,
+      kind: "rat",
+      treatmentId: t.id,
+      date: localDay(new Date(t.next_review_at)),
+      title: `Revisar la actividad «${t.name}» del RAT`,
+      detail: [
+        STATUS_LABEL[t.status] ?? t.status,
+        last
+          ? `Última revisión: ${last.split("-").reverse().join("-")}`
+          : "Sin revisión registrada",
+        t.business_area,
+      ]
+        .filter(Boolean)
+        .join(" · "),
     });
   }
   return items;

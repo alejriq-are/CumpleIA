@@ -1039,6 +1039,16 @@ function ConnectedWorkspaceView({ organizations, currentUser }: ConnectedWorkspa
                   onOpenFunctions={() =>
                     go({ ...location, module: "organizacion", section: "facultades", step: 0 })
                   }
+                  onOpenTreatment={(treatmentId) =>
+                    go({
+                      ...location,
+                      module: "rat",
+                      section: "general",
+                      treatmentId,
+                      assessmentId: "",
+                      step: 0,
+                    })
+                  }
                   resume={
                     last
                       ? {
