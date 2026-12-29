@@ -101,13 +101,20 @@ export function sortByDate(items: DueItem[]): DueItem[] {
   return [...items].sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
 }
 
-// Traspaso simple entre el Panel principal y «Brechas y plan»: la brecha que se quiere ver.
+// Traspaso entre el Panel principal y «Brechas y plan»: la brecha que se quiere ver. La pantalla
+// puede seguir montada (con su scroll) o montarse después, así que se avisa y también se guarda.
 let planFocus: string | null = null;
+const planFocusListeners = new Set<() => void>();
 export function setPlanFocus(questionId: string | null) {
   planFocus = questionId;
+  if (questionId) planFocusListeners.forEach((l) => l());
 }
 export function takePlanFocus(): string | null {
   const id = planFocus;
   planFocus = null;
   return id;
+}
+export function onPlanFocus(listener: () => void): () => void {
+  planFocusListeners.add(listener);
+  return () => void planFocusListeners.delete(listener);
 }
