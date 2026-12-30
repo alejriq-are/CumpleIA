@@ -15,6 +15,13 @@ import { navigationReadError } from "./connected-navigation";
 import { connectedDestinations } from "./connected-destinations";
 import { useHasSaveBar, useSectionSaver } from "./section-savers";
 import { useClearWhenHidden } from "./useClearWhenHidden";
+import { FieldHelpPanel } from "@/components/licitud/FieldHelpPanel";
+import {
+  applicabilityCodes,
+  applicabilityHelp,
+  applicabilityTags,
+  type ApplicabilityTopic,
+} from "@/lib/licitud/applicability-help";
 export type ApplicabilityLoadState = { loading: boolean; error: string; authRequired?: boolean };
 const pending: Determination = { state: "pendiente", reason: "" };
 export const determinationLabels = {
@@ -333,80 +340,113 @@ export function ConnectedApplicability({
           ["EIPD", eipd, setEipd, "EIPD"],
           ["infancia y adolescencia", infancia, setInfancia, "Infancia y adolescencia"],
         ] as const
-      ).map(([label, value, set, access]) => (
-        <fieldset
-          key={label}
-          aria-describedby={editingHelp ? editingHelpId : undefined}
-          disabled={readOnly || saved?.editable === false || busy || loading || !saved}
-          className="space-y-3 rounded-lg border-2 border-slate-300 bg-white p-4"
-        >
-          <legend className="px-1 text-lg font-bold">{label}</legend>
-          <div
-            role="radiogroup"
-            aria-label={`¿Corresponde documentar ${label}?`}
+      ).map(([label, value, set, access]) => {
+        const topic: ApplicabilityTopic = label === "EIPD" ? "eipd" : "infancia";
+        const codes = applicabilityCodes[topic];
+        const help = applicabilityHelp[topic];
+        return (
+          <fieldset
+            key={label}
             aria-describedby={editingHelp ? editingHelpId : undefined}
-            className="flex flex-wrap gap-2"
+            disabled={readOnly || saved?.editable === false || busy || loading || !saved}
+            className="space-y-3 rounded-lg border-2 border-slate-300 bg-white p-4"
           >
-            {Object.entries(determinationLabels).map(([key, text]) => (
-              <label
-                key={key}
-                className={`relative cursor-pointer rounded border px-3 py-2 text-sm font-semibold focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-700 ${
-                  value.state === key
-                    ? "border-blue-800 bg-blue-800 text-white"
-                    : "border-slate-400 bg-white text-slate-900 hover:bg-slate-50"
-                }`}
-              >
-                <input
-                  type="radio"
-                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                  name={`${id}-${label}`}
-                  value={key}
-                  checked={value.state === key}
-                  onChange={() => {
-                    set({ ...value, state: key as Determination["state"] });
-                    setNotice("");
-                    setQueryNotice("");
-                  }}
-                />
-                {text}
-              </label>
-            ))}
-          </div>
-          {label === "infancia y adolescencia" && signals && (
-            <InfanciaSignals
-              signals={signals}
-              state={value.state}
-              disabled={readOnly || saved?.editable === false || busy || loading || !saved}
-              onSuggest={() => {
-                set({ ...value, state: "corresponde" });
-                setNotice("");
-                setQueryNotice("");
-              }}
+            <legend className="px-1 text-lg font-bold">{label}</legend>
+            <p className="text-sm font-semibold">
+              {codes.section} · {codes.title}
+            </p>
+            <p className="text-sm text-slate-800">
+              <span className="mr-1 rounded border border-slate-400 bg-white px-1.5 py-0.5 text-xs font-semibold">
+                {applicabilityTags.decision.label}
+              </span>
+              {codes.decision} · ¿Corresponde documentar {label}? {applicabilityTags.decision.text}
+            </p>
+            <FieldHelpPanel
+              code={codes.decision}
+              help={help.decision}
+              req="obligatoria"
+              ifEmptyText={help.decision.ifEmpty}
+              options={help.decision.options}
             />
-          )}
-          <label className="block">
-            Fundamento sobre {label}
-            <textarea
-              aria-label={`Fundamento sobre ${label}`}
+            <div
+              role="radiogroup"
+              aria-label={`¿Corresponde documentar ${label}?`}
               aria-describedby={editingHelp ? editingHelpId : undefined}
-              className="mt-2 block w-full rounded border p-3"
-              rows={4}
-              value={value.reason}
-              onChange={(e) => {
-                set({ ...value, reason: e.target.value });
-                setNotice("");
-                setQueryNotice("");
-              }}
+              className="flex flex-wrap gap-2"
+            >
+              {Object.entries(determinationLabels).map(([key, text]) => (
+                <label
+                  key={key}
+                  className={`relative cursor-pointer rounded border px-3 py-2 text-sm font-semibold focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-700 ${
+                    value.state === key
+                      ? "border-blue-800 bg-blue-800 text-white"
+                      : "border-slate-400 bg-white text-slate-900 hover:bg-slate-50"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                    name={`${id}-${label}`}
+                    value={key}
+                    checked={value.state === key}
+                    onChange={() => {
+                      set({ ...value, state: key as Determination["state"] });
+                      setNotice("");
+                      setQueryNotice("");
+                    }}
+                  />
+                  {text}
+                </label>
+              ))}
+            </div>
+            {label === "infancia y adolescencia" && signals && (
+              <InfanciaSignals
+                signals={signals}
+                state={value.state}
+                disabled={readOnly || saved?.editable === false || busy || loading || !saved}
+                onSuggest={() => {
+                  set({ ...value, state: "corresponde" });
+                  setNotice("");
+                  setQueryNotice("");
+                }}
+              />
+            )}
+            <p className="text-sm text-slate-800">
+              <span className="mr-1 rounded border border-slate-400 bg-white px-1.5 py-0.5 text-xs font-semibold">
+                {applicabilityTags.reason.label}
+              </span>
+              {codes.reason} · Fundamento sobre {label}. {applicabilityTags.reason.text}
+            </p>
+            <FieldHelpPanel
+              code={codes.reason}
+              help={help.reason}
+              req="condicional"
+              ifEmptyText={help.reason.ifEmpty}
             />
-          </label>
-          <p className="rounded bg-slate-100 p-2 text-sm" data-testid="determination-effect">
-            <span className="mr-2 rounded-full border border-slate-400 bg-white px-2 py-0.5 font-semibold">
-              Efecto
-            </span>
-            {determinationEffect(access, value.state)}
-          </p>
-        </fieldset>
-      ))}
+            <label className="block">
+              Fundamento sobre {label}
+              <textarea
+                aria-label={`Fundamento sobre ${label}`}
+                aria-describedby={editingHelp ? editingHelpId : undefined}
+                className="mt-2 block w-full rounded border p-3"
+                rows={4}
+                value={value.reason}
+                onChange={(e) => {
+                  set({ ...value, reason: e.target.value });
+                  setNotice("");
+                  setQueryNotice("");
+                }}
+              />
+            </label>
+            <p className="rounded bg-slate-100 p-2 text-sm" data-testid="determination-effect">
+              <span className="mr-2 rounded-full border border-slate-400 bg-white px-2 py-0.5 font-semibold">
+                Efecto
+              </span>
+              {determinationEffect(access, value.state)}
+            </p>
+          </fieldset>
+        );
+      })}
       <p>
         Contrasta infancia con el alcance de la evaluación. La presencia de menores no determina por
         sí sola la necesidad de una EIPD. Cambiar esta determinación conserva documentos y

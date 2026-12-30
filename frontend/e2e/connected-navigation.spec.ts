@@ -1027,6 +1027,21 @@ async function enable(page: Page) {
   ).toBeVisible();
 }
 
+test("aplicabilidad: preguntas numeradas con ayuda que no escribe en el formulario", async ({
+  page,
+}) => {
+  await legal(page);
+  const area = main(page);
+  await expect(area.getByText("S01-01 · ¿Corresponde documentar EIPD?")).toBeVisible();
+  await expect(area.getByText("S02-02 · Fundamento sobre infancia y adolescencia.")).toBeVisible();
+  await expect(area.getByTestId("ayuda-campo")).toHaveCount(4);
+  const help = area.getByTestId("ayuda-campo").first();
+  await help.getByText("¿Qué significa? Ayuda de S01-01").click();
+  await expect(help.getByText("art. 15 ter")).toBeVisible();
+  await expect(help.getByText("Información insuficiente:", { exact: false })).toBeVisible();
+  await expect(area.getByLabel("Fundamento sobre EIPD", { exact: true })).toHaveValue("");
+});
+
 test("aplicabilidad guardada, aislamiento, enlaces y reapertura desde servidor", async ({
   page,
 }) => {
