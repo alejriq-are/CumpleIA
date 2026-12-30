@@ -57,8 +57,15 @@ BASES = {
         (
             Criterion(
                 "consentimiento.otorgamiento",
-                "Persona que otorgó y mecanismo",
-                ("given_by", "grant_method"),
+                "Persona que otorgó, mecanismo y medios de otorgamiento",
+                (
+                    "given_by",
+                    "grant_method",
+                    "answers.otorgamiento_expedito",
+                    "answers.otorgamiento_fidedigno",
+                    "answers.otorgamiento_gratuito",
+                    "answers.otorgamiento_disponible_permanentemente",
+                ),
             ),
             Criterion(
                 "consentimiento.alcance",

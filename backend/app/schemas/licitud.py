@@ -72,6 +72,13 @@ ConsentQuestionIdV1 = Literal[
     "consentimiento_previo",
     "voluntad_inequivoca",
     "accion_afirmativa_clara",
+    # Agregadas el 30-dic-2026 (art. 12: los medios para otorgar el consentimiento deben ser
+    # expeditos, fidedignos, gratuitos y estar permanentemente disponibles). Contrato aditivo:
+    # los documentos anteriores no las traen y quedan incompletos hasta responderlas.
+    "otorgamiento_expedito",
+    "otorgamiento_fidedigno",
+    "otorgamiento_gratuito",
+    "otorgamiento_disponible_permanentemente",
     "revocacion_posible",
     "revocacion_medio_equivalente",
     "revocacion_expedita",
