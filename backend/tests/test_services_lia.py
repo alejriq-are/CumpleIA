@@ -150,13 +150,10 @@ def test_lia_completa_inmutable_preserva_y_repite(lia_context):
         "purpose_and_interest.controller_benefit",
         "necessity.necessity_analysis",
         "necessity.proportionality_analysis",
-        "necessity.alternatives_analysis",
-        "necessity.minimization_analysis",
         "reasonable_expectations.expectations_analysis",
         "impact.negative_effects",
         "impact.intrusion_analysis",
         "impact.rights_and_freedoms_analysis",
-        "impact.impact_analysis",
         "safeguards.safeguards_analysis",
         "transparency_and_opposition.information_method",
         "transparency_and_opposition.interest_communication",
@@ -164,11 +161,6 @@ def test_lia_completa_inmutable_preserva_y_repite(lia_context):
         "transparency_and_opposition.opposition_procedure",
         "transparency_and_opposition.responsible_area",
         "conclusion.balancing_summary",
-        "conclusion.identified_interest",
-        "conclusion.necessity_and_proportionality_result",
-        "conclusion.main_impacts",
-        "conclusion.relevant_safeguards",
-        "conclusion.rights_protection_reasoning",
     ],
 )
 def test_textos_obligatorios_no_admiten_espacios(lia_context, path):
@@ -551,3 +543,30 @@ async def test_saved_form_diagnostics_propagate_scope_denial(monkeypatch):
             object(), *[uuid.uuid4() for _ in range(3)]
         )
     assert error.value.status_code == 404
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "necessity.alternatives_analysis",
+        "necessity.minimization_analysis",
+        "impact.impact_analysis",
+        "conclusion.identified_interest",
+        "conclusion.necessity_and_proportionality_result",
+        "conclusion.main_impacts",
+        "conclusion.relevant_safeguards",
+        "conclusion.rights_protection_reasoning",
+        "purpose_and_interest.other_considerations",
+    ],
+)
+def test_campos_retirados_u_opcionales_no_bloquean(lia_context, path):
+    lia, rat = lia_context
+    set_path(lia, path, None)
+    assert evaluate_lia_assessment_v1(lia, rat).result == "completo"
+
+
+def test_campos_heredados_siguen_siendo_legibles(lia_context):
+    lia, rat = lia_context
+    set_path(lia, "necessity.alternatives_analysis", "texto anterior")
+    set_path(lia, "purpose_and_interest.other_considerations", "otras")
+    assert evaluate_lia_assessment_v1(lia, rat).result == "completo"

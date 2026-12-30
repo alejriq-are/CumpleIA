@@ -57,15 +57,12 @@ _REQUIRED_TEXTS = {
     "necessity": (
         "necessity_analysis",
         "proportionality_analysis",
-        "alternatives_analysis",
-        "minimization_analysis",
     ),
     "reasonable_expectations": ("expectations_analysis",),
     "impact": (
         "negative_effects",
         "intrusion_analysis",
         "rights_and_freedoms_analysis",
-        "impact_analysis",
     ),
     "safeguards": ("safeguards_analysis",),
     "transparency_and_opposition": (
@@ -75,14 +72,7 @@ _REQUIRED_TEXTS = {
         "opposition_procedure",
         "responsible_area",
     ),
-    "conclusion": (
-        "balancing_summary",
-        "identified_interest",
-        "necessity_and_proportionality_result",
-        "main_impacts",
-        "relevant_safeguards",
-        "rights_protection_reasoning",
-    ),
+    "conclusion": ("balancing_summary",),
 }
 _REQUIRED_RESPONSES = {
     "necessity": (

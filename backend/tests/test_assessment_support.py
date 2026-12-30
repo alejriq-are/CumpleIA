@@ -134,3 +134,23 @@ def test_annex_bytes_and_closed_fields():
     for patch in [{"data_kind": "reales"}, {"can_confirm": True}]:
         with pytest.raises(ValidationError):
             AnnexSave.model_validate(values | patch)
+
+
+def test_annex_document_and_part_are_optional_reference_data():
+    values = dict(
+        data_kind="ficticios",
+        request_id=str(uuid4()),
+        reference="SIMULADA-B",
+        filename="ensayo.txt",
+        description="PRUEBA",
+        section="base",
+        content_base64=base64.b64encode(b"PRUEBA").decode(),
+    )
+    assert AnnexSave.model_validate(values).supports_document is None
+    annex = AnnexSave.model_validate(
+        values | {"supports_document": "consentimiento", "supports_part": "S03"}
+    )
+    assert (annex.supports_document, annex.supports_part) == ("consentimiento", "S03")
+    for patch in [{"supports_document": "otro"}, {"supports_part": ""}]:
+        with pytest.raises(ValidationError):
+            AnnexSave.model_validate(values | patch)

@@ -61,6 +61,10 @@ class LegalAssessmentScopeIn(BaseModel):
 
 # ── Checklist de consentimiento v1 ────────────────────────────────────────────
 
+# Contrato físico v1. Desde la reducción del 30-dic-2026 el formulario ya no muestra ni exige
+# «accion_afirmativa_clara» (se fusionó con «voluntad_inequivoca», misma exigencia del art. 12) ni
+# «conclusion.summary» (se fusionó con «notes», «Observaciones»). Se conservan en el contrato para
+# leer sin cambios los documentos y las versiones registradas anteriores.
 ConsentQuestionIdV1 = Literal[
     "consentimiento_libre",
     "consentimiento_informado",
@@ -158,6 +162,17 @@ class LiaPurposeAndInterestV1(LiaSectionV1):
     consequences_without_processing: str | None = None
     relevant_rules: str | None = None
     ethical_considerations: str | None = None
+    # Campo opcional posterior a la reducción del 30-dic-2026: reúne beneficio público, normas
+    # pertinentes y consideraciones éticas. Se omite al serializar si está vacío, para que los
+    # documentos anteriores conserven su contenido canónico y sus huellas.
+    other_considerations: str | None = None
+
+    @model_serializer(mode="wrap")
+    def _omitir_otras_consideraciones_vacias(self, handler):
+        data = handler(self)
+        if data.get("other_considerations") is None:
+            data.pop("other_considerations", None)
+        return data
 
 
 class LiaNecessityV1(LiaSectionV1):
