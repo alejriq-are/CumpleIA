@@ -455,7 +455,7 @@ test("LIA y Consentimiento numeran sus secciones y campos (S01, S01-01)", async 
   await expect(liaHelp).toContainText("Ejemplo ficticio");
   await expect(liaHelp).toContainText("Borrador pendiente de validación jurídica");
   await basis.selectOption("consentimiento_art12");
-  await expect(page.getByTestId("ayuda-campo")).toHaveCount(19);
+  await expect(page.getByTestId("ayuda-campo")).toHaveCount(23);
   for (const title of [
     "S01 · Quién otorga y cómo",
     "S02 · Condiciones del consentimiento (art. 12)",
@@ -466,6 +466,17 @@ test("LIA y Consentimiento numeran sus secciones y campos (S01, S01-01)", async 
     await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
   await expect(page.getByText("S06 · Conclusión y observaciones", { exact: true })).toBeVisible();
   await expect(page.getByLabel("S01-01 · Quién otorga el consentimiento")).toBeVisible();
+  await expect(
+    page.getByLabel("S01-03 · ¿El medio para otorgar el consentimiento es expedito?", {
+      exact: true,
+    })
+  ).toBeVisible();
+  await expect(
+    page.getByLabel(
+      "S01-06 · ¿El medio para otorgar el consentimiento está disponible permanentemente?",
+      { exact: true }
+    )
+  ).toBeVisible();
   await expect(page.getByText("Obligatoria", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Condicional", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Opcional", { exact: true }).first()).toBeVisible();

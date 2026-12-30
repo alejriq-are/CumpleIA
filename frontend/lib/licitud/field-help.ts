@@ -302,6 +302,34 @@ export const consentHelp: Record<string, FieldHelp> = {
     how: "Elige el medio que realmente se usa. El art. 12 acepta declaración verbal, escrita, electrónica equivalente o un acto afirmativo que muestre con claridad la voluntad.",
     example: "[FICTICIA] Electrónico: casilla del formulario web.",
   },
+  otorgamiento_expedito: {
+    means:
+      "Si el medio con que la persona da su consentimiento es rápido y sin trabas. El art. 12 exige que los medios de otorgamiento y de revocación sean expeditos.",
+    how:
+      "Cuenta los pasos que debe hacer la persona. Si pedir el consentimiento exige trámites innecesarios, no es expedito. " +
+      yesNo,
+    example: "[FICTICIA] Sí: se otorga con una casilla en el formulario web, en un solo paso.",
+  },
+  otorgamiento_fidedigno: {
+    means:
+      "Si el medio es confiable: queda constancia de quién consintió, cuándo y qué aceptó. El art. 12 exige medios fidedignos.",
+    how: "Indica qué registro queda (fecha, hora, texto aceptado). Si no queda constancia, difícilmente podrás acreditarlo después.",
+    example: "[FICTICIA] Sí: se guarda fecha, hora y versión del texto aceptado.",
+  },
+  otorgamiento_gratuito: {
+    means:
+      "Si otorgar el consentimiento no le cuesta nada a la persona. El art. 12 exige medios gratuitos.",
+    how: yesNo,
+    example: "[FICTICIA] Sí: no tiene costo para la persona.",
+  },
+  otorgamiento_disponible_permanentemente: {
+    means:
+      "Si el medio para otorgar el consentimiento está siempre disponible. El art. 12 exige que esté permanentemente disponible.",
+    how:
+      "Un medio que funciona solo en ciertos horarios o fechas no está disponible permanentemente. " +
+      yesNo,
+    example: "[FICTICIA] Sí: el formulario web funciona todo el año.",
+  },
   consentimiento_libre: {
     means: "Si la persona pudo decidir sin presión ni consecuencias injustas por negarse.",
     how: "Revisa que no sea condición para algo que no lo necesita. " + yesNo,
