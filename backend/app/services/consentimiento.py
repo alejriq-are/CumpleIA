@@ -24,6 +24,9 @@ ConsentIssueCode = Literal[
 # El orden del Literal es el orden documental de §17.9.
 _QUESTION_IDS = get_args(ConsentQuestionIdV1)
 _CONDITIONAL_IDS = _QUESTION_IDS[-2:]
+# Fusionada con «voluntad_inequivoca» el 30-dic-2026: ya no se exige, pero un «no» heredado de
+# documentos anteriores se sigue considerando desfavorable.
+_MERGED_LEGACY_ID = "accion_afirmativa_clara"
 
 
 @dataclass(frozen=True)
@@ -109,6 +112,8 @@ def evaluate_consent_assessment_v1(
     for question_id in _QUESTION_IDS:
         answer = answers.get(question_id)
         applies = conditional.get(question_id, "aplicable")
+        if question_id == _MERGED_LEGACY_ID and answer != "no":
+            continue
         code: ConsentIssueCode | None = None
         category: Literal["incompleto", "requiere_revision"] = "incompleto"
         if applies == "sin_resolver":

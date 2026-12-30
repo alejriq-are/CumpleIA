@@ -342,9 +342,16 @@ async def save_annex(db, org, tid, aid, actor, payload):
         conflict("Evaluacion de solo lectura")
     saved = await records(db, org, tid, aid)
     checksum = hashlib.sha256(data).hexdigest()
+    # Los datos de referencia nuevos solo viajan si se informaron: las solicitudes anteriores
+    # conservan la misma huella de idempotencia y el mismo contenido guardado.
+    omitted = {"content_base64"} | {
+        key
+        for key in ("supports_document", "supports_part")
+        if getattr(payload, key) is None
+    }
     input_hash = digest(
         {
-            **payload.model_dump(mode="json", exclude={"content_base64"}),
+            **payload.model_dump(mode="json", exclude=omitted),
             "sha256": checksum,
         }
     )
@@ -368,7 +375,7 @@ async def save_annex(db, org, tid, aid, actor, payload):
         conflict("Asocia el anexo a identificadores guardados en esta evaluacion")
     version = 1 + sum(r.payload["reference"] == payload.reference for r in annexes)
     meta = payload.model_dump(
-        mode="json", exclude={"data_kind", "request_id", "content_base64"}
+        mode="json", exclude={"data_kind", "request_id"} | omitted
     )
     db.add(
         Record(

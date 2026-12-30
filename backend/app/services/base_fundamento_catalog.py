@@ -69,7 +69,6 @@ BASES = {
                     "answers.consentimiento_especifico_finalidad",
                     "answers.consentimiento_previo",
                     "answers.voluntad_inequivoca",
-                    "answers.accion_afirmativa_clara",
                 ),
             ),
             Criterion(

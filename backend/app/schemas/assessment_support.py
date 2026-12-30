@@ -71,4 +71,7 @@ class AnnexSave(Closed):
     ]
     risk_ids: list[Identifier] = Field(default_factory=list, max_length=100)
     measure_ids: list[Identifier] = Field(default_factory=list, max_length=100)
+    # Dato de referencia que declara la persona: no se evalúa el contenido del anexo.
+    supports_document: Literal["base_fundamento", "consentimiento", "lia"] | None = None
+    supports_part: str | None = Field(default=None, min_length=1, max_length=200)
     content_base64: str = Field(min_length=4, max_length=2796204)

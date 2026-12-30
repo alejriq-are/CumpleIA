@@ -232,3 +232,23 @@ def test_conclusion_invalida_se_rechaza(complete_payload):
     complete_payload["conclusion"] = {"decision": "tal_vez"}
     with pytest.raises(ValidationError):
         evaluate_consent_assessment_v1(complete_payload)
+
+
+def test_pregunta_fusionada_ya_no_es_obligatoria(complete_payload):
+    complete_payload["answers"] = [
+        a
+        for a in complete_payload["answers"]
+        if a["question_id"] != "accion_afirmativa_clara"
+    ]
+    assert evaluate_consent_assessment_v1(complete_payload).result == "completo"
+
+
+def test_respuesta_no_heredada_de_la_pregunta_fusionada_sigue_marcando_revision(
+    complete_payload,
+):
+    for a in complete_payload["answers"]:
+        if a["question_id"] == "accion_afirmativa_clara":
+            a["answer"] = "no"
+    result = evaluate_consent_assessment_v1(complete_payload)
+    assert result.result == "requiere_revision"
+    assert any(i.field == "answers.accion_afirmativa_clara" for i in result.issues)
