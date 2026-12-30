@@ -3,8 +3,13 @@ import { documentLabels } from "@/lib/licitud/document-labels";
 import type { Support } from "@/lib/api/assessment-support";
 import type { Dossier } from "@/lib/api/mvp-dossier";
 import { legalBases } from "@/lib/api/licitud";
-import { liaFields, liaReadFields } from "@/lib/licitud/lia-fields";
-import { consentQuestions, consentReadQuestions } from "./LegalBasisForms";
+import { liaFieldCode, liaGroups, liaLegacyFields, liaSectionCode } from "@/lib/licitud/lia-fields";
+import {
+  consentCode,
+  consentQuestions,
+  consentReadQuestions,
+  consentSections,
+} from "./LegalBasisForms";
 import { EipdDocumentView } from "./EipdDocumentFields";
 
 type Value = Record<string, unknown>;
@@ -252,58 +257,79 @@ export function SavedBasisDocumentView({ value }: { value: Value }) {
             <p>Se conserva para consulta. No fundamenta la base propuesta actualmente.</p>
           )}
           <dl className="space-y-3">
-            <Field
-              label="Quién otorga el consentimiento"
-              value={record(value.consent_assessment).given_by}
-            />
-            <Field
-              label="Método de otorgamiento"
-              value={record(value.consent_assessment).grant_method}
-            />
-            {consentReadQuestions
-              .filter(
+            {consentSections.map((section) => {
+              const consent = record(value.consent_assessment);
+              const stored = (Array.isArray(consent.answers) ? consent.answers : []) as Record<
+                string,
+                unknown
+              >[];
+              const questions = consentReadQuestions.filter(
                 ([key]) =>
-                  consentQuestions.some((q) => q[0] === key) ||
-                  (Array.isArray(record(value.consent_assessment).answers) &&
-                    (record(value.consent_assessment).answers as Record<string, unknown>[]).some(
-                      (a) => a.question_id === key
-                    ))
-              )
-              .map(([key, label]) => (
-                <Field
-                  key={key}
-                  label={label}
-                  value={
-                    (Array.isArray(record(value.consent_assessment).answers)
-                      ? (record(value.consent_assessment).answers as Record<string, unknown>[])
-                      : []
-                    ).find((a) => a.question_id === key)
-                      ? {
-                          answer: (
-                            record(value.consent_assessment).answers as Record<string, unknown>[]
-                          ).find((a) => a.question_id === key)?.answer,
-                          comment: (
-                            record(value.consent_assessment).answers as Record<string, unknown>[]
-                          ).find((a) => a.question_id === key)?.comment,
-                        }
-                      : null
-                  }
-                />
-              ))}
-            <Field
-              label="Referencias documentales del consentimiento"
-              value={record(value.consent_assessment).evidence}
-            />
-            {Boolean(record(record(value.consent_assessment).conclusion).summary) && (
-              <Field
-                label="Resumen de la conclusión (campo anterior)"
-                value={record(record(value.consent_assessment).conclusion).summary}
-              />
-            )}
-            <Field
-              label="Observaciones del consentimiento"
-              value={record(value.consent_assessment).notes}
-            />
+                  (section.keys as readonly string[]).includes(key) ||
+                  (section.code === "S06" &&
+                    key === "accion_afirmativa_clara" &&
+                    stored.some((a) => a.question_id === key))
+              );
+              return (
+                <div key={section.code} className="space-y-3">
+                  <h5 className="font-semibold">
+                    {section.code} · {section.title}
+                  </h5>
+                  {section.code === "S01" && (
+                    <>
+                      <Field
+                        label={`${consentCode("given_by")} · Quién otorga el consentimiento`}
+                        value={consent.given_by}
+                      />
+                      <Field
+                        label={`${consentCode("grant_method")} · Método de otorgamiento`}
+                        value={consent.grant_method}
+                      />
+                    </>
+                  )}
+                  {questions
+                    .filter(
+                      ([key]) =>
+                        consentQuestions.some((q) => q[0] === key) ||
+                        stored.some((a) => a.question_id === key)
+                    )
+                    .map(([key, label]) => {
+                      const answer = stored.find((a) => a.question_id === key);
+                      return (
+                        <Field
+                          key={key}
+                          label={consentCode(key) ? `${consentCode(key)} · ${label}` : label}
+                          value={answer ? { answer: answer.answer, comment: answer.comment } : null}
+                        />
+                      );
+                    })}
+                  {section.code === "S05" && (
+                    <Field
+                      label="Referencias documentales del consentimiento"
+                      value={consent.evidence}
+                    />
+                  )}
+                  {section.code === "S06" && (
+                    <>
+                      <Field
+                        label={`${consentCode("conclusion")} · Conclusión propuesta`}
+                        value={record(consent.conclusion).decision}
+                      />
+                      {Boolean(record(consent.conclusion).summary) && (
+                        <Field
+                          label="Resumen de la conclusión (campo anterior)"
+                          value={record(consent.conclusion).summary}
+                        />
+                      )}
+                      <Field
+                        label={`${consentCode("notes")} · Observaciones del consentimiento`}
+                        value={consent.notes}
+                      />
+                    </>
+                  )}
+                </div>
+              );
+            })}
           </dl>
         </section>
       )}
@@ -326,19 +352,29 @@ export function SavedBasisDocumentView({ value }: { value: Value }) {
             </p>
           )}
           <dl className="space-y-3">
-            {liaReadFields
-              .filter(
-                ([group, key]) =>
-                  liaFields.some((f) => f[0] === group && f[1] === key) ||
-                  Boolean(record(record(value.lia_assessment)[group])[key])
-              )
-              .map(([group, key, label]) => (
-                <Field
-                  key={key}
-                  label={label}
-                  value={record(record(value.lia_assessment)[group])[key]}
-                />
-              ))}
+            {liaGroups.map((group) => {
+              const document = record(value.lia_assessment)[group.key];
+              const legacy = liaLegacyFields.filter(
+                ([g, k]) => g === group.key && Boolean(record(document)[k])
+              );
+              return (
+                <div key={group.key} className="space-y-3">
+                  <h5 className="font-semibold">
+                    {liaSectionCode(group.key)} · {group.label}
+                  </h5>
+                  {group.fields.map((f) => (
+                    <Field
+                      key={f.key}
+                      label={`${liaFieldCode(group.key, f.key)} · ${f.label}`}
+                      value={record(document)[f.key]}
+                    />
+                  ))}
+                  {legacy.map(([, key, label]) => (
+                    <Field key={key} label={label} value={record(document)[key]} />
+                  ))}
+                </div>
+              );
+            })}
           </dl>
         </section>
       )}

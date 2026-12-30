@@ -149,7 +149,7 @@ function Framed({
   const help = helpKey ? (liaHelp[helpKey] ?? consentHelp[helpKey]) : undefined;
   const blocked = Boolean(enabling && !enabling.enabled);
   return (
-    <div className="space-y-1">
+    <div className="space-y-1 rounded" data-field-code={code} tabIndex={code ? -1 : undefined}>
       <p className="text-sm text-slate-800">
         <span className="mr-1 rounded border border-slate-400 bg-slate-100 px-1.5 py-0.5 font-semibold">
           {requirementLabel[req]}

@@ -1,4 +1,6 @@
 "use client";
+import { focusField } from "@/lib/licitud/field-focus";
+import { issueLocation, type FieldLocation } from "./field-location";
 import { useWorkState, type WorkReporter } from "@/components/navigation/work-unit-state";
 import { useEffect, useRef, useState } from "react";
 import { useHasSaveBar, useSectionSaver } from "@/components/navigation/section-savers";
@@ -455,7 +457,8 @@ export function LegalAssessmentEditor({
                   {!matchesConsultation && (
                     <p className="rounded border border-amber-300 bg-amber-50 p-2">
                       Tu formulario difiere del contenido consultado. El diagnóstico corresponde
-                      únicamente a las respuestas guardadas que se muestran abajo.
+                      únicamente a las respuestas guardadas: guarda el borrador y vuelve a
+                      consultarlo para actualizarlo. Puedes ver lo que se analizó más abajo.
                     </p>
                   )}
                   <p>
@@ -468,59 +471,28 @@ export function LegalAssessmentEditor({
                       } as Record<string, string>
                     )[diagnostic.result] ?? diagnostic.result}
                   </p>
-                  <ul className="list-disc pl-5">
-                    {diagnostic.issues.map((issue, i) => (
-                      <li key={i}>
-                        {liaFields.find(([group, key]) => issue.field === group + "." + key)?.[2] ??
-                          consentQuestions.find(([key]) => issue.field.endsWith(key))?.[1] ??
-                          (
-                            {
-                              given_by: "Quién otorga el consentimiento",
-                              grant_method: "Método de otorgamiento",
-                              consent_assessment: "Formulario de consentimiento",
-                            } as Record<string, string>
-                          )[issue.field] ??
-                          "Antecedente del formulario"}
-                        :{" "}
-                        {(
-                          {
-                            campo_obligatorio: "Falta completar este campo",
-                            tipo_evidencia_vacio: "Falta identificar el tipo de evidencia",
-                            respuesta_no_aplicable:
-                              "Revisar la respuesta conservada: este campo no aplica",
-                            respuesta_revision: "Respuesta que requiere revisión",
-                            finalidad_distinta: "La finalidad difiere del alcance de la evaluación",
-                            medida_incompleta: "Completa la medida y el impacto que mitiga",
-                            decision_revision: "La conclusión requiere revisión",
-                            conclusion_incoherente:
-                              "La conclusión «se cumplen» no es coherente con las respuestas: revisa las preguntas omitidas, pendientes o desfavorables",
-                            pregunta_omitida: "Falta responder",
-                            respuesta_pendiente: "Pendiente de analizar",
-                            respuesta_desfavorable: "Respuesta que requiere revisión",
-                            no_aplica_invalido: "No aplica requiere revisión",
-                            aplicabilidad_sin_resolver: "Falta determinar la aplicabilidad",
-                            expediente_ausente: "No hay formulario guardado",
-                          } as Record<string, string>
-                        )[issue.code] ?? "Revisar este antecedente y su fundamento"}
-                      </li>
-                    ))}
-                  </ul>
-                  <details className="rounded border bg-white p-3">
-                    <summary>Respuestas guardadas analizadas</summary>
-                    {savedDocument ? (
-                      <SavedBasisDocumentView
-                        value={{
-                          purpose_snapshot: consultation?.purpose_snapshot,
-                          legal_basis: basis,
-                          ...(selectedConsent
-                            ? { consent_assessment: savedDocument }
-                            : { lia_assessment: savedDocument }),
-                        }}
-                      />
-                    ) : (
-                      <p>No hay formulario guardado para esta base.</p>
-                    )}
-                  </details>
+                  <DiagnosticIssues
+                    issues={diagnostic.issues}
+                    kind={selectedConsent ? "consent" : "lia"}
+                  />
+                  {!matchesConsultation && (
+                    <details className="rounded border bg-white p-3">
+                      <summary>Ver las respuestas guardadas que se analizaron</summary>
+                      {savedDocument ? (
+                        <SavedBasisDocumentView
+                          value={{
+                            purpose_snapshot: consultation?.purpose_snapshot,
+                            legal_basis: basis,
+                            ...(selectedConsent
+                              ? { consent_assessment: savedDocument }
+                              : { lia_assessment: savedDocument }),
+                          }}
+                        />
+                      ) : (
+                        <p>No hay formulario guardado para esta base.</p>
+                      )}
+                    </details>
+                  )}
                 </div>
               )}
             </section>
@@ -549,5 +521,81 @@ export function LegalAssessmentEditor({
         !error && <p role="status">Cargando evaluación…</p>
       )}
     </section>
+  );
+}
+
+const issueMessages: Record<string, string> = {
+  campo_obligatorio: "Falta completar este campo",
+  tipo_evidencia_vacio: "Falta identificar el tipo de evidencia",
+  respuesta_no_aplicable: "Revisar la respuesta conservada: este campo no aplica",
+  respuesta_revision: "Respuesta que requiere revisión",
+  finalidad_distinta: "La finalidad difiere del alcance de la evaluación",
+  medida_incompleta: "Completa la medida y el impacto que mitiga",
+  decision_revision: "La conclusión requiere revisión",
+  conclusion_incoherente:
+    "La conclusión «se cumplen» no es coherente con las respuestas: revisa las preguntas omitidas, pendientes o desfavorables",
+  pregunta_omitida: "Falta responder",
+  respuesta_pendiente: "Pendiente de analizar",
+  respuesta_desfavorable: "Respuesta que requiere revisión",
+  no_aplica_invalido: "No aplica requiere revisión",
+  aplicabilidad_sin_resolver: "Falta determinar la aplicabilidad",
+  expediente_ausente: "No hay formulario guardado",
+};
+
+const issueText = (code: string) =>
+  issueMessages[code] ?? "Revisar este antecedente y su fundamento";
+
+/** Hallazgos del diagnóstico por sección y pregunta, con enlace a la pregunta del formulario. */
+function DiagnosticIssues({
+  issues,
+  kind,
+}: {
+  issues: { field: string; code: string }[];
+  kind: "consent" | "lia";
+}) {
+  const located = issues
+    .map((issue) => ({ issue, loc: issueLocation(kind, issue.field) }))
+    .filter((item): item is { issue: { field: string; code: string }; loc: FieldLocation } =>
+      Boolean(item.loc)
+    )
+    .sort((x, y) => x.loc.code.localeCompare(y.loc.code));
+  const general = issues.filter((issue) => !issueLocation(kind, issue.field));
+  const sections = [...new Set(located.map((item) => item.loc.section))];
+  return (
+    <div className="space-y-2">
+      {sections.map((section) => (
+        <section key={section} aria-label={`Hallazgos de ${section}`}>
+          <h5 className="font-semibold">{section}</h5>
+          <ul className="list-disc pl-5">
+            {located
+              .filter((item) => item.loc.section === section)
+              .map(({ issue, loc }, i) => (
+                <li key={i}>
+                  {loc.code} · {loc.label}: {issueText(issue.code)}{" "}
+                  <button
+                    type="button"
+                    className="rounded border border-blue-400 px-2 py-0.5 text-sm text-blue-800 underline"
+                    onClick={() => focusField(loc.code)}
+                  >
+                    Ir a {loc.code}
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))}
+      {general.length > 0 && (
+        <ul className="list-disc pl-5">
+          {general.map((issue, i) => (
+            <li key={i}>
+              {issue.field === "consent_assessment"
+                ? "Formulario de consentimiento"
+                : "Antecedente del formulario"}
+              : {issueText(issue.code)}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
