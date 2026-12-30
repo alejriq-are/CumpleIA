@@ -22,6 +22,13 @@ const answers = [
   ["pendiente", "Pendiente de analizar"],
 ];
 export const consentQuestions = [
+  ["otorgamiento_expedito", "¿El medio para otorgar el consentimiento es expedito?"],
+  ["otorgamiento_fidedigno", "¿El medio para otorgar el consentimiento es fidedigno?"],
+  ["otorgamiento_gratuito", "¿El medio para otorgar el consentimiento es gratuito?"],
+  [
+    "otorgamiento_disponible_permanentemente",
+    "¿El medio para otorgar el consentimiento está disponible permanentemente?",
+  ],
   ["consentimiento_libre", "¿El consentimiento es libre?"],
   ["consentimiento_informado", "¿El consentimiento es informado?"],
   ["consentimiento_especifico_finalidad", "¿Es específico para la finalidad?"],
@@ -55,7 +62,18 @@ export const consentReadQuestions: readonly (readonly [string, string])[] = [
 // Numeración del formulario de consentimiento. Es solo de presentación: no se guarda ni cambia las
 // claves de los datos. Cada sección agrupa preguntas del contrato v1 en el orden en que se muestran.
 export const consentSections = [
-  { code: "S01", title: "Quién otorga y cómo", keys: ["given_by", "grant_method"] },
+  {
+    code: "S01",
+    title: "Quién otorga y cómo",
+    keys: [
+      "given_by",
+      "grant_method",
+      "otorgamiento_expedito",
+      "otorgamiento_fidedigno",
+      "otorgamiento_gratuito",
+      "otorgamiento_disponible_permanentemente",
+    ],
+  },
   {
     code: "S02",
     title: "Condiciones del consentimiento (art. 12)",
