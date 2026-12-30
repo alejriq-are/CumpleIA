@@ -1,5 +1,7 @@
 "use client";
 import { Fragment, type ReactNode } from "react";
+import { consentHelp, liaHelp } from "@/lib/licitud/field-help";
+import { FieldHelpPanel } from "./FieldHelpPanel";
 import {
   liaFieldCode,
   liaGroups,
@@ -115,12 +117,18 @@ type Enabling = { enabled: boolean; notice: string };
 function Framed({
   req,
   enabling,
+  helpKey,
+  code,
   children,
 }: {
   req: FieldRequirement;
   enabling?: Enabling | null;
+  /** Clave de la ayuda: «grupo.campo» en LIA o la pregunta en Consentimiento. */
+  helpKey?: string;
+  code?: string;
   children: ReactNode;
 }) {
+  const help = helpKey ? (liaHelp[helpKey] ?? consentHelp[helpKey]) : undefined;
   const blocked = Boolean(enabling && !enabling.enabled);
   return (
     <div className="space-y-1">
@@ -135,6 +143,7 @@ function Framed({
           {enabling.notice}
         </p>
       )}
+      {help && code && <FieldHelpPanel code={code} help={help} req={req} />}
       <fieldset disabled={blocked} className="min-w-0 space-y-2 border-0 p-0">
         {children}
       </fieldset>
@@ -428,6 +437,8 @@ export function LiaForm({
         key={f.key}
         req={f.req ?? "obligatoria"}
         enabling={liaEnabling(group, f.key, value, applicability)}
+        helpKey={`${group}.${f.key}`}
+        code={liaFieldCode(group, f.key)}
       >
         {fieldControl(group, f)}
       </Framed>
@@ -643,7 +654,7 @@ export function ConsentForm({
         bloquean.
       </p>
       <SectionTitle code="S01" />
-      <Framed req="obligatoria">
+      <Framed req="obligatoria" helpKey="given_by" code={consentCode("given_by")}>
         <Select
           label={`${consentCode("given_by")} · Quién otorga el consentimiento`}
           value={value.given_by}
@@ -655,7 +666,7 @@ export function ConsentForm({
           onChange={(v) => update("given_by", v || null)}
         />
       </Framed>
-      <Framed req="obligatoria">
+      <Framed req="obligatoria" helpKey="grant_method" code={consentCode("grant_method")}>
         <Select
           label={`${consentCode("grant_method")} · Método de otorgamiento`}
           value={value.grant_method}
@@ -675,6 +686,8 @@ export function ConsentForm({
           <Framed
             req={conditionalQuestions.includes(key) ? "condicional" : "obligatoria"}
             enabling={enabling(key)}
+            helpKey={key}
+            code={consentCode(key)}
           >
             <Response
               label={`${consentCode(key)} · ${label}`}
@@ -739,7 +752,7 @@ export function ConsentForm({
             art. 16 quáter) se documentan en Infancia y adolescencia.
           </p>
         )}
-        <Framed req="obligatoria">
+        <Framed req="obligatoria" helpKey="conclusion" code={consentCode("conclusion")}>
           <Select
             label={`${consentCode("conclusion")} · Conclusión propuesta`}
             value={conclusion.decision}
@@ -757,7 +770,7 @@ export function ConsentForm({
             {conclusion.summary}
           </p>
         )}
-        <Framed req="opcional">
+        <Framed req="opcional" helpKey="notes" code={consentCode("notes")}>
           <Text
             label={`${consentCode("notes")} · Observaciones`}
             value={value.notes}
