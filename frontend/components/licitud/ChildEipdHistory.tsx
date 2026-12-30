@@ -18,7 +18,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { VersionPicker } from "./VersionPicker";
 import { legalBases, type Assessment } from "@/lib/api/licitud";
 import type { ChildAssessment } from "@/lib/api/child-adolescent";
-import { liaFields } from "@/lib/licitud/lia-fields";
+import { liaReadFields } from "@/lib/licitud/lia-fields";
 import {
   FooterAction,
   footerButtonClass as footerButton,
@@ -728,7 +728,7 @@ export function ChildEipdHistory({
                                   {snapshot.context.justification || "Pendiente de completar"}
                                 </dd>
                               </div>
-                              {liaFields.map(([group, key, label]) => {
+                              {liaReadFields.map(([group, key, label]) => {
                                 const value = (
                                   snapshot.context?.lia_assessment?.[group] as
                                     Record<string, unknown> | undefined

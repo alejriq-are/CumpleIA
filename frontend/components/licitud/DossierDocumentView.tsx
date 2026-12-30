@@ -3,8 +3,8 @@ import { documentLabels } from "@/lib/licitud/document-labels";
 import type { Support } from "@/lib/api/assessment-support";
 import type { Dossier } from "@/lib/api/mvp-dossier";
 import { legalBases } from "@/lib/api/licitud";
-import { liaFields } from "@/lib/licitud/lia-fields";
-import { consentQuestions } from "./LegalBasisForms";
+import { liaFields, liaReadFields } from "@/lib/licitud/lia-fields";
+import { consentQuestions, consentReadQuestions } from "./LegalBasisForms";
 import { EipdDocumentView } from "./EipdDocumentFields";
 
 type Value = Record<string, unknown>;
@@ -260,33 +260,48 @@ export function SavedBasisDocumentView({ value }: { value: Value }) {
               label="Método de otorgamiento"
               value={record(value.consent_assessment).grant_method}
             />
-            {consentQuestions.map(([key, label]) => (
-              <Field
-                key={key}
-                label={label}
-                value={
-                  (Array.isArray(record(value.consent_assessment).answers)
-                    ? (record(value.consent_assessment).answers as Record<string, unknown>[])
-                    : []
-                  ).find((a) => a.question_id === key)
-                    ? {
-                        answer: (
-                          record(value.consent_assessment).answers as Record<string, unknown>[]
-                        ).find((a) => a.question_id === key)?.answer,
-                        comment: (
-                          record(value.consent_assessment).answers as Record<string, unknown>[]
-                        ).find((a) => a.question_id === key)?.comment,
-                      }
-                    : null
-                }
-              />
-            ))}
+            {consentReadQuestions
+              .filter(
+                ([key]) =>
+                  consentQuestions.some((q) => q[0] === key) ||
+                  (Array.isArray(record(value.consent_assessment).answers) &&
+                    (record(value.consent_assessment).answers as Record<string, unknown>[]).some(
+                      (a) => a.question_id === key
+                    ))
+              )
+              .map(([key, label]) => (
+                <Field
+                  key={key}
+                  label={label}
+                  value={
+                    (Array.isArray(record(value.consent_assessment).answers)
+                      ? (record(value.consent_assessment).answers as Record<string, unknown>[])
+                      : []
+                    ).find((a) => a.question_id === key)
+                      ? {
+                          answer: (
+                            record(value.consent_assessment).answers as Record<string, unknown>[]
+                          ).find((a) => a.question_id === key)?.answer,
+                          comment: (
+                            record(value.consent_assessment).answers as Record<string, unknown>[]
+                          ).find((a) => a.question_id === key)?.comment,
+                        }
+                      : null
+                  }
+                />
+              ))}
             <Field
               label="Referencias documentales del consentimiento"
               value={record(value.consent_assessment).evidence}
             />
+            {Boolean(record(record(value.consent_assessment).conclusion).summary) && (
+              <Field
+                label="Resumen de la conclusión (campo anterior)"
+                value={record(record(value.consent_assessment).conclusion).summary}
+              />
+            )}
             <Field
-              label="Notas del consentimiento"
+              label="Observaciones del consentimiento"
               value={record(value.consent_assessment).notes}
             />
           </dl>
@@ -311,13 +326,19 @@ export function SavedBasisDocumentView({ value }: { value: Value }) {
             </p>
           )}
           <dl className="space-y-3">
-            {liaFields.map(([group, key, label]) => (
-              <Field
-                key={key}
-                label={label}
-                value={record(record(value.lia_assessment)[group])[key]}
-              />
-            ))}
+            {liaReadFields
+              .filter(
+                ([group, key]) =>
+                  liaFields.some((f) => f[0] === group && f[1] === key) ||
+                  Boolean(record(record(value.lia_assessment)[group])[key])
+              )
+              .map(([group, key, label]) => (
+                <Field
+                  key={key}
+                  label={label}
+                  value={record(record(value.lia_assessment)[group])[key]}
+                />
+              ))}
           </dl>
         </section>
       )}

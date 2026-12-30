@@ -1,5 +1,5 @@
-import { consentCode, consentQuestions } from "./LegalBasisForms";
-import { liaFieldCode, liaFields } from "@/lib/licitud/lia-fields";
+import { consentCode, consentReadQuestions } from "./LegalBasisForms";
+import { liaFieldCode, liaReadFields } from "@/lib/licitud/lia-fields";
 import { documentDisclosureClass } from "./document-focus";
 import type { BaseMaterial, Requirement } from "./BaseFundamentoVersionTypes";
 
@@ -29,11 +29,16 @@ const generalFields: Record<string, string> = {
 // Varios campos de la LIA comparten un mismo criterio del diagnóstico («Contexto y
 // expectativas de los titulares»): el título añade la pregunta para distinguirlos.
 export function requirementTitle(item: Requirement, material: BaseMaterial) {
-  const question = consentQuestions.find(([key]) => item.field === `answers.${key}`);
-  if (question) return `${consentCode(question[0])} · ${question[1]}`;
+  const question = consentReadQuestions.find(([key]) => item.field === `answers.${key}`);
+  if (question)
+    return consentCode(question[0]) ? `${consentCode(question[0])} · ${question[1]}` : question[1];
   const criterion = material.diagnostic.criteria.find((c) => c.id === item.criterion_id)?.label;
-  const lia = liaFields.find(([group, key]) => item.field === `${group}.${key}`);
-  const field = lia ? `${liaFieldCode(lia[0], lia[1])} · ${lia[2]}` : generalFields[item.field];
+  const lia = liaReadFields.find(([group, key]) => item.field === `${group}.${key}`);
+  const field = lia
+    ? liaFieldCode(lia[0], lia[1])
+      ? `${liaFieldCode(lia[0], lia[1])} · ${lia[2]}`
+      : lia[2]
+    : generalFields[item.field];
   if (criterion && field && field !== criterion) return `${criterion} · ${field}`;
   return criterion ?? field ?? "Requisito por aclarar";
 }

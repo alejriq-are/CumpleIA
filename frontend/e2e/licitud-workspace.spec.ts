@@ -456,8 +456,11 @@ test("LIA y Consentimiento numeran sus secciones y campos (S01, S01-01)", async 
     "S05 · Respaldo documental",
   ])
     await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
-  await expect(page.getByText("S06 · Conclusión y notas", { exact: true })).toBeVisible();
+  await expect(page.getByText("S06 · Conclusión y observaciones", { exact: true })).toBeVisible();
   await expect(page.getByLabel("S01-01 · Quién otorga el consentimiento")).toBeVisible();
+  await expect(page.getByText("Obligatoria", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Condicional", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Opcional", { exact: true }).first()).toBeVisible();
   await expect(
     page.getByLabel("S02-01 · ¿El consentimiento es libre?", { exact: true })
   ).toBeVisible();
@@ -1187,6 +1190,10 @@ test("formularios v1 conservan respuestas estructuradas, medidas y referencias a
   await page
     .getByLabel("S02-01 · ¿Contribuye a la finalidad? — Fundamento", { exact: true })
     .fill("[FICTICIA] Relación documentada");
+  await expect(
+    page.getByRole("button", { name: "Agregar medida de la LIA", exact: true })
+  ).toBeDisabled();
+  await page.getByLabel("S05-02 · Gravedad del impacto", { exact: true }).selectOption("media");
   await page.getByRole("button", { name: "Agregar medida de la LIA", exact: true }).click();
   await page
     .getByLabel("S06-01 · Medida 1 — Descripción", { exact: true })
@@ -1195,7 +1202,7 @@ test("formularios v1 conservan respuestas estructuradas, medidas y referencias a
     .getByLabel("S06-01 · Medida 1 — Impacto mitigado", { exact: true })
     .fill("[FICTICIA] Exposición");
   await page
-    .getByLabel("S08-07 · Conclusión propuesta", { exact: true })
+    .getByLabel("S08-02 · Conclusión propuesta", { exact: true })
     .selectOption("requiere_revision");
   await page.getByRole("button", { name: "Guardar borrador", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Borrador guardado");
@@ -1215,19 +1222,16 @@ test("formularios v1 conservan respuestas estructuradas, medidas y referencias a
     .getByLabel("S06-01 · Conclusión propuesta", { exact: true })
     .selectOption("requiere_revision");
   await page
-    .getByLabel("S06-02 · Resumen de la conclusión", { exact: true })
+    .getByLabel("S06-02 · Observaciones", { exact: true })
     .fill("[FICTICIA] Falta confirmar la revocación");
-  await page.getByRole("button", { name: "Agregar referencia de evidencia", exact: true }).click();
-  await page.getByLabel("Tipo de evidencia 1", { exact: true }).fill("[FICTICIA] Registro");
-  await page.getByLabel("Fecha de obtención 1", { exact: true }).fill("2026-10-31");
+  await expect(
+    page.getByRole("region", { name: "Respaldo documental de Consentimiento" })
+  ).toBeVisible();
   await page.getByRole("button", { name: "Guardar borrador", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Borrador guardado");
   const row = await page.evaluate(() => (window as any).demo.rows[0]);
-  expect(row.consent_assessment.evidence[0].obtained_on).toBe("2026-10-31");
-  expect(row.consent_assessment.conclusion).toEqual({
-    decision: "requiere_revision",
-    summary: "[FICTICIA] Falta confirmar la revocación",
-  });
+  expect(row.consent_assessment.notes).toBe("[FICTICIA] Falta confirmar la revocación");
+  expect(row.consent_assessment.conclusion).toEqual({ decision: "requiere_revision" });
   expect(row.lia_assessment.necessity.contributes_to_purpose).toEqual({
     answer: "si",
     comment: "[FICTICIA] Relación documentada",
@@ -1242,7 +1246,7 @@ test("formularios v1 conservan respuestas estructuradas, medidas y referencias a
     "requiere_revision"
   );
   await page.getByLabel("Base de licitud propuesta").selectOption("interes_legitimo_art13d");
-  await expect(page.getByLabel("S08-07 · Conclusión propuesta", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("S08-02 · Conclusión propuesta", { exact: true })).toHaveValue(
     "requiere_revision"
   );
   await expect(page.getByLabel("S06-01 · Medida 1 — Descripción", { exact: true })).toHaveValue(
@@ -1302,14 +1306,14 @@ test("No aplica sigue el diagnóstico de LIA y las condiciones del borrador de C
   );
   await page.getByRole("button", { name: "Consultar diagnóstico guardado", exact: true }).click();
   await expect(direct.locator('option[value="no_aplica"]')).toHaveCount(1);
-  // Cambiar otra respuesta no debe hacer desaparecer «No aplica» (la aplicabilidad
-  // depende del RAT y se conoce desde la consulta).
-  await direct.selectOption("no");
+  // Con «No aplica» determinado por el RAT, la pregunta condicional queda deshabilitada.
+  await expect(direct).toBeDisabled();
+  await expect(
+    page.getByText("No aplica en esta evaluación", { exact: false }).first()
+  ).toBeVisible();
   await page
     .getByLabel("S01-02 · Interés legítimo declarado", { exact: true })
     .fill("[FICTICIA] Cambio posterior a la consulta");
-  await expect(direct.locator('option[value="no_aplica"]')).toHaveCount(1);
-  await direct.selectOption("no_aplica");
   await page.getByRole("button", { name: "Guardar borrador", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Borrador guardado" })).toBeVisible();
   await page.getByLabel("Base de licitud propuesta").selectOption("consentimiento_art12");
@@ -1317,13 +1321,15 @@ test("No aplica sigue el diagnóstico de LIA y las condiciones del borrador de C
   const mandate = page.getByLabel("S04-03 · ¿El mandatario cuenta con facultad expresa?", {
     exact: true,
   });
+  await expect(mandate).toBeDisabled();
   await grantor.selectOption("mandatario");
+  await expect(mandate).toBeEnabled();
   await expect(mandate.locator('option[value="no_aplica"]')).toHaveCount(0);
   await mandate.selectOption("si");
   await grantor.selectOption("titular");
+  await expect(mandate).toBeDisabled();
   await expect(mandate).toHaveValue("si");
-  await expect(mandate.locator('option[value="no_aplica"]')).toHaveCount(1);
-  await mandate.selectOption("no_aplica");
+  await expect(page.getByText("Se habilita al elegir «Mandatario» en S01-01.")).toBeVisible();
   await expect(
     page
       .getByLabel("S02-01 · ¿El consentimiento es libre?", { exact: true })

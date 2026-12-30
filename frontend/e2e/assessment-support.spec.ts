@@ -184,6 +184,12 @@ test("requiere declaración ficticia, guarda anexo y descarga exactamente sus by
   await page
     .getByLabel("Descripción del anexo", { exact: true })
     .fill("[FICTICIA] Matriz de permisos");
+  await page.getByLabel("Documento que respalda", { exact: true }).selectOption("consentimiento");
+  await page
+    .getByLabel("Parte del documento que respalda (opcional, por ejemplo S03 Revocación)", {
+      exact: true,
+    })
+    .fill("S03 Revocación");
   const bytes = Buffer.from("[FICTICIA] Matriz de acceso del ensayo");
   await page
     .getByLabel("Archivo ficticio PDF o TXT", { exact: true })
@@ -200,6 +206,11 @@ test("requiere declaración ficticia, guarda anexo y descarga exactamente sus by
   );
   await expect(savedAnnex.locator("dl > div").nth(1)).toHaveText("Riesgos vinculados: R1");
   await expect(savedAnnex.locator("dl > div").nth(2)).toHaveText("Medidas vinculadas: M1");
+  await expect(savedAnnex.locator("dl > div").nth(3)).toHaveText(
+    "Documento que respalda: Consentimiento — S03 Revocación"
+  );
+  expect(writes[0].supports_document).toBe("consentimiento");
+  expect(writes[0].supports_part).toBe("S03 Revocación");
   expect(writes[0].section).toBe("base");
   expect(writes[0].risk_ids).toEqual(["R1"]);
   expect(writes[0].measure_ids).toEqual(["M1"]);

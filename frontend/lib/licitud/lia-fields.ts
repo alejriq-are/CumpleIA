@@ -1,4 +1,11 @@
-export type LegalField = { key: string; label: string; kind?: string };
+export type FieldRequirement = "obligatoria" | "condicional" | "opcional";
+export type LegalField = {
+  key: string;
+  label: string;
+  kind?: string;
+  /** Si se omite, la pregunta es obligatoria. */
+  req?: FieldRequirement;
+};
 export const liaGroups: { key: string; label: string; fields: LegalField[] }[] = [
   {
     key: "purpose_and_interest",
@@ -11,16 +18,14 @@ export const liaGroups: { key: string; label: string; fields: LegalField[] }[] =
         label: "Titular del interés",
         kind: "responsable:Responsable|tercero:Tercero|ambos:Ambos",
       },
-      { key: "controller_benefit", label: "Beneficio para el responsable" },
-      { key: "third_party_benefit", label: "Beneficio para terceros" },
-      { key: "public_benefit", label: "Beneficio público" },
+      { key: "controller_benefit", label: "Beneficio para el responsable", req: "condicional" },
+      { key: "third_party_benefit", label: "Beneficio para terceros", req: "condicional" },
       { key: "interest_importance", label: "Importancia del interés" },
       {
         key: "consequences_without_processing",
         label: "Consecuencias de no realizar el tratamiento",
       },
-      { key: "relevant_rules", label: "Normas pertinentes" },
-      { key: "ethical_considerations", label: "Consideraciones éticas" },
+      { key: "other_considerations", label: "Otras consideraciones", req: "opcional" },
     ],
   },
   {
@@ -47,8 +52,6 @@ export const liaGroups: { key: string; label: string; fields: LegalField[] }[] =
       },
       { key: "necessity_analysis", label: "Análisis de necesidad" },
       { key: "proportionality_analysis", label: "Análisis de proporcionalidad" },
-      { key: "alternatives_analysis", label: "Alternativas consideradas" },
-      { key: "minimization_analysis", label: "Análisis de minimización" },
     ],
   },
   {
@@ -60,9 +63,11 @@ export const liaGroups: { key: string; label: string; fields: LegalField[] }[] =
         label: "¿El contexto es exclusivamente profesional?",
         kind: "response",
       },
-      { key: "volume_and_scope", label: "Naturaleza y alcance" },
-      { key: "special_rules_description", label: "Reglas especiales aplicables" },
-      { key: "additional_risk_factors", label: "Factores adicionales de riesgo" },
+      {
+        key: "special_rules_description",
+        label: "Reglas especiales aplicables",
+        req: "condicional",
+      },
     ],
   },
   {
@@ -70,7 +75,7 @@ export const liaGroups: { key: string; label: string; fields: LegalField[] }[] =
     label: "Expectativas razonables",
     fields: [
       { key: "prior_relationship", label: "¿Existe una relación previa?", kind: "response" },
-      { key: "relationship_description", label: "Descripción de la relación" },
+      { key: "relationship_description", label: "Descripción de la relación", req: "condicional" },
       {
         key: "significant_change_of_use",
         label: "¿Existe un cambio significativo de uso?",
@@ -80,19 +85,19 @@ export const liaGroups: { key: string; label: string; fields: LegalField[] }[] =
         key: "informed_at_direct_collection",
         label: "¿Se informó al recoger directamente los datos?",
         kind: "response",
+        req: "condicional",
       },
       {
         key: "third_party_information",
         label: "Información cuando los datos proceden de terceros",
+        req: "condicional",
       },
-      { key: "technology_or_context_changes", label: "Cambios tecnológicos o de contexto" },
       {
         key: "foreseeable_purpose_and_method",
         label: "¿Son previsibles la finalidad y el método?",
         kind: "response",
       },
       { key: "innovative_processing", label: "¿El tratamiento es innovador?", kind: "response" },
-      { key: "expectations_evidence", label: "Antecedentes de las expectativas" },
       { key: "expectations_analysis", label: "Expectativas de los titulares" },
     ],
   },
@@ -119,7 +124,11 @@ export const liaGroups: { key: string; label: string; fields: LegalField[] }[] =
         kind: "response",
       },
       { key: "rights_and_freedoms_analysis", label: "Análisis de derechos y libertades" },
-      { key: "vulnerable_people_impact", label: "Impacto en personas vulnerables" },
+      {
+        key: "vulnerable_people_impact",
+        label: "Impacto en personas vulnerables",
+        req: "condicional",
+      },
       {
         key: "transparently_explainable",
         label: "¿Puede explicarse de forma transparente?",
@@ -130,14 +139,18 @@ export const liaGroups: { key: string; label: string; fields: LegalField[] }[] =
         label: "¿Hay impactos relevantes sin mitigar?",
         kind: "response",
       },
-      { key: "impact_analysis", label: "Impactos en los titulares" },
     ],
   },
   {
     key: "safeguards",
     label: "Salvaguardas",
     fields: [
-      { key: "measures", label: "Medidas y los impactos que mitigan", kind: "measures" },
+      {
+        key: "measures",
+        label: "Medidas y los impactos que mitigan",
+        kind: "measures",
+        req: "condicional",
+      },
       { key: "safeguards_analysis", label: "Medidas de protección" },
     ],
   },
@@ -157,14 +170,6 @@ export const liaGroups: { key: string; label: string; fields: LegalField[] }[] =
     label: "Conclusión del balance",
     fields: [
       { key: "balancing_summary", label: "Balance y fundamentos pendientes de revisión" },
-      { key: "identified_interest", label: "Interés identificado" },
-      {
-        key: "necessity_and_proportionality_result",
-        label: "Resultado de necesidad y proporcionalidad",
-      },
-      { key: "main_impacts", label: "Impactos principales" },
-      { key: "relevant_safeguards", label: "Salvaguardas relevantes" },
-      { key: "rights_protection_reasoning", label: "Fundamento de protección de derechos" },
       {
         key: "decision",
         label: "Conclusión propuesta",
@@ -176,6 +181,52 @@ export const liaGroups: { key: string; label: string; fields: LegalField[] }[] =
 export const liaFields = liaGroups.flatMap((group) =>
   group.fields.map((field) => [group.key, field.key, field.label] as const)
 );
+/**
+ * Campos que el formulario ya no pide (reducción del 30-dic-2026) pero que pueden venir en
+ * documentos y versiones registradas anteriores. Solo se usan para leer, sin código ni edición.
+ */
+export const liaLegacyFields = [
+  ["purpose_and_interest", "public_benefit", "Beneficio público (campo anterior)"],
+  ["purpose_and_interest", "relevant_rules", "Normas pertinentes (campo anterior)"],
+  ["purpose_and_interest", "ethical_considerations", "Consideraciones éticas (campo anterior)"],
+  ["necessity", "alternatives_analysis", "Alternativas consideradas (campo anterior)"],
+  ["necessity", "minimization_analysis", "Análisis de minimización (campo anterior)"],
+  ["nature_and_scope", "volume_and_scope", "Naturaleza y alcance (campo anterior)"],
+  [
+    "nature_and_scope",
+    "additional_risk_factors",
+    "Factores adicionales de riesgo (campo anterior)",
+  ],
+  [
+    "reasonable_expectations",
+    "technology_or_context_changes",
+    "Cambios tecnológicos o de contexto (campo anterior)",
+  ],
+  [
+    "reasonable_expectations",
+    "expectations_evidence",
+    "Antecedentes de las expectativas (campo anterior)",
+  ],
+  ["impact", "impact_analysis", "Impactos en los titulares (campo anterior)"],
+  ["conclusion", "identified_interest", "Interés identificado (campo anterior)"],
+  [
+    "conclusion",
+    "necessity_and_proportionality_result",
+    "Resultado de necesidad y proporcionalidad (campo anterior)",
+  ],
+  ["conclusion", "main_impacts", "Impactos principales (campo anterior)"],
+  ["conclusion", "relevant_safeguards", "Salvaguardas relevantes (campo anterior)"],
+  [
+    "conclusion",
+    "rights_protection_reasoning",
+    "Fundamento de protección de derechos (campo anterior)",
+  ],
+] as const;
+/** Campos vigentes más los anteriores: para mostrar documentos guardados. */
+export const liaReadFields: (readonly [string, string, string])[] = [
+  ...liaFields,
+  ...liaLegacyFields,
+];
 
 const two = (n: number) => String(n).padStart(2, "0");
 /** Código de sección de la LIA según su posición (S01…S08). Solo para mostrar: no se guarda. */
