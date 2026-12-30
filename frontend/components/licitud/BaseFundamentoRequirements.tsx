@@ -1,6 +1,8 @@
 import { consentCode, consentReadQuestions } from "./LegalBasisForms";
 import { liaFieldCode, liaReadFields } from "@/lib/licitud/lia-fields";
 import { documentDisclosureClass } from "./document-focus";
+import { useFieldNavigation } from "./field-navigation";
+import { issueLocation } from "./field-location";
 import type { BaseMaterial, Requirement } from "./BaseFundamentoVersionTypes";
 
 const messages: Record<string, string> = {
@@ -50,6 +52,13 @@ export function BaseFundamentoRequirements({
   requirements: Requirement[];
   material: BaseMaterial;
 }) {
+  const goToField = useFieldNavigation();
+  const formKind =
+    material.primary_form?.kind === "consent_assessment"
+      ? "consent"
+      : material.primary_form?.kind === "lia_assessment"
+        ? "lia"
+        : null;
   const unresolved = (r: Requirement) =>
     !r.criterion_id || r.code === "aplicabilidad_sin_resolver" || r.code === "aplicabilidad";
   const incompatibleAnswers = new Set(
@@ -98,6 +107,18 @@ export function BaseFundamentoRequirements({
                   <strong>{requirementTitle(r, material)}</strong>
                   {r.resolution !== "no_aplica" &&
                     ` · ${messages[r.code] ?? "Revisa este punto en el contenido conservado."}`}
+                  {goToField && formKind && issueLocation(formKind, r.field) && (
+                    <>
+                      {" "}
+                      <button
+                        type="button"
+                        className="rounded border border-blue-400 px-2 py-0.5 text-sm text-blue-800 underline"
+                        onClick={() => goToField(issueLocation(formKind, r.field)!.code)}
+                      >
+                        Ir a la pregunta {issueLocation(formKind, r.field)!.code}
+                      </button>
+                    </>
+                  )}
                 </li>
               ))}
             </ul>

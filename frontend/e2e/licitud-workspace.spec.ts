@@ -1403,8 +1403,26 @@ test("diagnóstico consulta cada formulario guardado sin guardar ni sustituir ed
   await page.evaluate(() => (window as any).workspace());
   await page.evaluate((id) => (window as any).editor(id), treatment);
   const query = page.getByRole("button", { name: "Consultar diagnóstico guardado", exact: true });
+  await page.evaluate(() => {
+    (window as any).demo.basisReadiness = {
+      consent: {
+        result: "incompleto",
+        applicability: [],
+        issues: [
+          { field: "answers.otorgamiento_expedito", code: "respuesta_pendiente" },
+          { field: "consent_assessment", code: "expediente_ausente" },
+        ],
+      },
+    };
+  });
   await query.click();
   await expect(page.getByText("Consentimiento: diagnóstico del contenido guardado")).toBeVisible();
+  await expect(page.getByText("Ver las respuestas guardadas que se analizaron")).toHaveCount(0);
+  const goTo = page.getByRole("button", { name: /^Ir a S01-0[3-6]$/ }).first();
+  await expect(goTo).toBeVisible();
+  const goCode = (await goTo.textContent())!.replace("Ir a ", "").trim();
+  await goTo.click();
+  await expect(page.locator(`[data-field-code="${goCode}"] select`)).toBeFocused();
   await page.getByLabel("Base de licitud propuesta").selectOption("interes_legitimo_art13d");
   await page
     .getByLabel("S01-02 · Interés legítimo declarado", { exact: true })
@@ -1418,7 +1436,7 @@ test("diagnóstico consulta cada formulario guardado sin guardar ni sustituir ed
   await expect(
     page.getByText("La base propuesta que está guardada como seleccionada es:", { exact: false })
   ).toBeVisible();
-  await page.getByText("Respuestas guardadas analizadas", { exact: true }).click();
+  await page.getByText("Ver las respuestas guardadas que se analizaron", { exact: true }).click();
   await expect(page.getByText("[FICTICIA] Interés guardado", { exact: true })).toBeVisible();
   await expect(page.getByLabel("S01-02 · Interés legítimo declarado", { exact: true })).toHaveValue(
     "[FICTICIA] Edición pendiente"

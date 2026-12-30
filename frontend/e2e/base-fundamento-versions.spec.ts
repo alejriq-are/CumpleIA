@@ -12,11 +12,14 @@ let bundle: string;
 test.beforeAll(async () => {
   bundle =
     await browserBundle(`import React from "react"; import { createRoot } from "react-dom/client";
+    import { FieldNavigationContext } from ${JSON.stringify(path.resolve("components/licitud/field-navigation.tsx"))};
     import { BaseFundamentoRegister, BaseFundamentoHistory } from ${JSON.stringify(path.resolve("components/licitud/BaseFundamentoVersions.tsx"))};
     const scope = async () => ({ organizationId: ${JSON.stringify(org)}, treatmentId: ${JSON.stringify(tid)}, assessmentId: ${JSON.stringify(aid)}, token: "fixture-token" });
     const register = () => React.createElement(BaseFundamentoRegister, { scope, onPending: v => window.locked = v, blocked: false, savedRevision: 0, annexes: [] });
     const history = (openLatest) => React.createElement(BaseFundamentoHistory, { scope, openLatest: !!openLatest, onPending: v => window.historyLocked = v });
+    window.fieldJumps = [];
     window.render = (mode, openLatest) => createRoot(document.getElementById("root")).render(
+      React.createElement(FieldNavigationContext.Provider, { value: code => window.fieldJumps.push(code) },
       mode === "both"
         ? React.createElement(React.Fragment, null, register(), history(true))
         : mode === "register"
@@ -25,7 +28,7 @@ test.beforeAll(async () => {
         : React.createElement(BaseFundamentoHistory, { scope, openLatest: !!openLatest, onPending: v => window.locked = v,
             savedEvaluation: React.createElement("details", null,
               React.createElement("summary", null, "Consultar evaluación de licitud"),
-              "Borrador guardado de prueba") })
+              "Borrador guardado de prueba") }))
     );`);
 });
 
@@ -51,7 +54,7 @@ async function setup(
           legal_basis: null,
           purpose_snapshot: "Finalidad ficticia",
         },
-        primary_form: null,
+        primary_form: { kind: "consent_assessment", content: null },
         alternatives: {},
         annexes: [],
         diagnostic: {
@@ -240,6 +243,17 @@ test("prepara una base pendiente, incluye el anexo elegido y recupera el registr
     page.getByRole("region", { name: "Requisitos esenciales que bloquean Favorable" })
   ).toBeVisible();
   await expect(page.getByText(/conserva una respuesta incompatible/)).toBeVisible();
+  // El requisito de una pregunta numerada ofrece ir a ella.
+  await expect(
+    page
+      .getByRole("region", { name: "Requisitos esenciales que bloquean Favorable" })
+      .getByRole("button", { name: /^Ir a la pregunta S0\d-\d\d$/ })
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: /^Ir a la pregunta S0\d-\d\d$/ })
+    .first()
+    .click();
+  expect(await page.evaluate(() => (window as any).fieldJumps.length)).toBe(1);
   // El bloqueo indica dónde corregir y qué campo es.
   await expect(page.getByText(/Corrige cada punto en Base y fundamento/)).toBeVisible();
   await expect(
