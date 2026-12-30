@@ -16,6 +16,10 @@ def complete_payload():
         "consentimiento_previo",
         "voluntad_inequivoca",
         "accion_afirmativa_clara",
+        "otorgamiento_expedito",
+        "otorgamiento_fidedigno",
+        "otorgamiento_gratuito",
+        "otorgamiento_disponible_permanentemente",
         "revocacion_posible",
         "revocacion_medio_equivalente",
         "revocacion_expedita",
@@ -252,3 +256,46 @@ def test_respuesta_no_heredada_de_la_pregunta_fusionada_sigue_marcando_revision(
     result = evaluate_consent_assessment_v1(complete_payload)
     assert result.result == "requiere_revision"
     assert any(i.field == "answers.accion_afirmativa_clara" for i in result.issues)
+
+
+_OTORGAMIENTO = [
+    "otorgamiento_expedito",
+    "otorgamiento_fidedigno",
+    "otorgamiento_gratuito",
+    "otorgamiento_disponible_permanentemente",
+]
+
+
+@pytest.mark.parametrize("question_id", _OTORGAMIENTO)
+def test_medios_de_otorgamiento_son_obligatorios(complete_payload, question_id):
+    complete_payload["answers"] = [
+        a for a in complete_payload["answers"] if a["question_id"] != question_id
+    ]
+    result = evaluate_consent_assessment_v1(complete_payload)
+    assert result.result == "incompleto"
+    assert [(i.field, i.code) for i in result.issues] == [
+        (f"answers.{question_id}", "pregunta_omitida")
+    ]
+
+
+@pytest.mark.parametrize("question_id", _OTORGAMIENTO)
+def test_medio_de_otorgamiento_desfavorable_requiere_revision(
+    complete_payload, question_id
+):
+    for a in complete_payload["answers"]:
+        if a["question_id"] == question_id:
+            a["answer"] = "no"
+    assert (
+        evaluate_consent_assessment_v1(complete_payload).result == "requiere_revision"
+    )
+
+
+def test_borrador_anterior_sin_medios_de_otorgamiento_queda_incompleto(
+    complete_payload,
+):
+    complete_payload["answers"] = [
+        a for a in complete_payload["answers"] if a["question_id"] not in _OTORGAMIENTO
+    ]
+    result = evaluate_consent_assessment_v1(complete_payload)
+    assert result.result == "incompleto"
+    assert len(result.issues) == 4

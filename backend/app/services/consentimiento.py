@@ -23,7 +23,10 @@ ConsentIssueCode = Literal[
 
 # El orden del Literal es el orden documental de §17.9.
 _QUESTION_IDS = get_args(ConsentQuestionIdV1)
-_CONDITIONAL_IDS = _QUESTION_IDS[-2:]
+_CONDITIONAL_IDS = (
+    "mandatario_facultad_expresa",
+    "tratamiento_necesario_contrato_servicio",
+)
 # Fusionada con «voluntad_inequivoca» el 30-dic-2026: ya no se exige, pero un «no» heredado de
 # documentos anteriores se sigue considerando desfavorable.
 _MERGED_LEGACY_ID = "accion_afirmativa_clara"
