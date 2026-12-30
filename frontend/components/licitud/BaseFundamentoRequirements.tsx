@@ -45,6 +45,10 @@ export function requirementTitle(item: Requirement, material: BaseMaterial) {
   return criterion ?? field ?? "Requisito por aclarar";
 }
 
+// Orden por número de sección y pregunta (S01-02 antes de S04-01); sin número, al final.
+const requirementOrder = (item: Requirement, material: BaseMaterial) =>
+  requirementTitle(item, material).match(/S\d\d(?:-\d\d)?/)?.[0] ?? "~";
+
 export function BaseFundamentoRequirements({
   requirements,
   material,
@@ -92,6 +96,12 @@ export function BaseFundamentoRequirements({
     <div className="space-y-3">
       {!requirements.length && <p>No hay requisitos pendientes de resolver para Favorable.</p>}
       {groups
+        .map((group) => ({
+          ...group,
+          items: [...group.items].sort((a, b) =>
+            requirementOrder(a, material).localeCompare(requirementOrder(b, material))
+          ),
+        }))
         .filter((group) => group.items.length)
         .map((group) => (
           <section
