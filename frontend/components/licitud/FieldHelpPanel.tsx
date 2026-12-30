@@ -57,7 +57,7 @@ export function FieldHelpPanel({
           <strong>Si la dejas sin responder:</strong> {ifEmptyText ?? ifEmpty[req]}
         </p>
         <p className="rounded border border-blue-200 bg-white p-2">
-          <strong>Ejemplo ficticio:</strong> {help.example}
+          <strong>Ejemplo ilustrativo:</strong> {help.example}
         </p>
         <p className="text-xs">Esta ayuda no se copia al formulario ni evalúa lo que escribas.</p>
       </div>

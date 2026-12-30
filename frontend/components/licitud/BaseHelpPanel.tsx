@@ -37,7 +37,7 @@ export function BaseHelpPanel({ basis }: { basis: string }) {
         <List title="Un buen fundamento incluye" items={help.checklist} />
         <List title="Señales de un fundamento débil" items={help.warnings} />
         <div>
-          <h5 className="font-semibold">Ejemplo ficticio</h5>
+          <h5 className="font-semibold">Ejemplo ilustrativo</h5>
           <p className="rounded border border-blue-200 bg-white p-2">{help.example}</p>
         </div>
         <p className="text-xs">
