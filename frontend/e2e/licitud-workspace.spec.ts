@@ -447,7 +447,15 @@ test("LIA y Consentimiento numeran sus secciones y campos (S01, S01-01)", async 
   await expect(
     page.getByLabel("S01-02 · Interés legítimo declarado", { exact: true })
   ).toBeVisible();
+  // Cada pregunta de la LIA tiene su ayuda plegada, con ejemplo ficticio.
+  await expect(page.getByTestId("ayuda-campo")).toHaveCount(45);
+  const liaHelp = page.getByTestId("ayuda-campo").nth(1);
+  await liaHelp.locator("summary").click();
+  await expect(liaHelp).toContainText("¿Qué significa? Ayuda de S01-02");
+  await expect(liaHelp).toContainText("Ejemplo ficticio");
+  await expect(liaHelp).toContainText("Borrador pendiente de validación jurídica");
   await basis.selectOption("consentimiento_art12");
+  await expect(page.getByTestId("ayuda-campo")).toHaveCount(19);
   for (const title of [
     "S01 · Quién otorga y cómo",
     "S02 · Condiciones del consentimiento (art. 12)",
