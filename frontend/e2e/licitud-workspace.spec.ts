@@ -447,12 +447,12 @@ test("LIA y Consentimiento numeran sus secciones y campos (S01, S01-01)", async 
   await expect(
     page.getByLabel("S01-02 · Interés legítimo declarado", { exact: true })
   ).toBeVisible();
-  // Cada pregunta de la LIA tiene su ayuda plegada, con ejemplo ficticio.
+  // Cada pregunta de la LIA tiene su ayuda plegada, con ejemplo ilustrativo.
   await expect(page.getByTestId("ayuda-campo")).toHaveCount(45);
   const liaHelp = page.getByTestId("ayuda-campo").nth(1);
   await liaHelp.locator("summary").click();
   await expect(liaHelp).toContainText("¿Qué significa? Ayuda de S01-02");
-  await expect(liaHelp).toContainText("Ejemplo ficticio");
+  await expect(liaHelp).toContainText("Ejemplo ilustrativo");
   await expect(liaHelp).toContainText("Borrador pendiente de validación jurídica");
   await basis.selectOption("consentimiento_art12");
   await expect(page.getByTestId("ayuda-campo")).toHaveCount(23);
@@ -520,7 +520,7 @@ test("avisa sobre datos de menores según edad y base (art. 16 quáter)", async 
   }
   await basis.selectOption("contrato_precontractual_art13c");
   await expect(notice).toContainText("esta base no es esa autorización");
-  // Las cuatro bases sin formulario propio muestran una ayuda plegable con ejemplo ficticio.
+  // Las cuatro bases sin formulario propio muestran una ayuda plegable con ejemplo ilustrativo.
   const ayuda = page.getByTestId("ayuda-base");
   for (const [code, title, law] of [
     ["obligaciones_economicas_art13a", "Obligaciones económicas", "Art. 13, letra a"],
@@ -533,7 +533,7 @@ test("avisa sobre datos de menores según edad y base (art. 16 quáter)", async 
     await expect(ayuda).toContainText(title);
     await ayuda.locator("summary").click();
     await expect(ayuda).toContainText(law);
-    await expect(ayuda).toContainText("Ejemplo ficticio");
+    await expect(ayuda).toContainText("Ejemplo ilustrativo");
     await expect(ayuda).toContainText("Borrador pendiente de validación jurídica");
   }
   // Consentimiento, LIA y «sin definir» no muestran esta ayuda (tienen su propio formulario).

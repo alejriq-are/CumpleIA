@@ -4,7 +4,7 @@
 // persona escribió y no dice «suficiente» ni «correcto». Parafrasea el art. 13 de la Ley N° 21.719
 // entregado por la usuaria (docs/fuentes/Ley-21719_13-DIC-2024.pdf). Las preguntas, las listas y
 // los ejemplos son orientación de método de CumpleIA y salen marcados como borrador pendiente de
-// validación jurídica. Los ejemplos son ficticios.
+// validación jurídica. Los ejemplos son ilustrativos: no corresponden a ningún tratamiento real.
 
 export type BaseHelp = {
   /** Nombre corto de la base, tal como se elige en el selector. */
@@ -19,7 +19,7 @@ export type BaseHelp = {
   checklist: string[];
   /** Frases o hábitos que suelen indicar un fundamento débil. */
   warnings: string[];
-  /** Ejemplo siempre rotulado como ficticio. */
+  /** Ejemplo siempre rotulado como ilustrativo. */
   example: string;
 };
 
@@ -54,7 +54,7 @@ export const baseHelp: Record<string, BaseHelp> = {
       "No distinguir los datos de deuda de otros datos de la persona que el RAT también incluye.",
     ],
     example:
-      "Ejemplo ficticio. «[FICTICIA] Academia Horizonte SpA registra el estado de pago de las mensualidades de sus alumnos para gestionar la cobranza. Usa solo monto adeudado, fecha de vencimiento y estado de pago; no usa ingresos ni datos bancarios de las familias. Los datos los entrega la propia familia al matricular. La norma del Título III que se aplica es la que regula [norma por completar con revisión jurídica]. El respaldo es el registro de cobranza y el contrato de matrícula.»",
+      "Ejemplo ilustrativo. «Librería Ejemplo registra el saldo que un cliente adeuda por una compra a crédito para gestionar el cobro. Usa solo monto adeudado, fecha de vencimiento y estado de pago; no usa ingresos ni datos bancarios del cliente. Los datos los entrega el propio cliente al comprar. La norma del Título III que se aplica es la que regula [norma por completar con revisión jurídica]. El respaldo es el registro de cobranza y el contrato de compra a crédito.»",
   },
   obligacion_legal_art13b: {
     title: "Obligación legal",
@@ -83,7 +83,7 @@ export const baseHelp: Record<string, BaseHelp> = {
       "Usar la base para datos que la norma no exige (por ejemplo, datos extra «por si acaso»).",
     ],
     example:
-      "Ejemplo ficticio. «[FICTICIA] Academia Horizonte SpA conserva los registros de asistencia y calificaciones de sus alumnos porque [norma educacional por completar con revisión jurídica] le exige mantenerlos y entregarlos a la autoridad educacional cuando los solicite. Solo se tratan los datos que esa norma exige: nombre, curso, asistencia y calificaciones. Se conservan durante el plazo que la norma fija. El respaldo es el libro de clases y el procedimiento interno de conservación.»",
+      "Ejemplo ilustrativo. «Librería Ejemplo conserva los registros de sus ventas porque [norma por completar con revisión jurídica] le exige mantenerlos y entregarlos a la autoridad cuando los solicite. Solo se tratan los datos que esa norma exige: fecha, monto, documento emitido y nombre del comprador. Se conservan durante el plazo que la norma fija. El respaldo es el libro de ventas y el procedimiento interno de conservación.»",
   },
   contrato_precontractual_art13c: {
     title: "Contrato o medidas precontractuales",
@@ -113,7 +113,7 @@ export const baseHelp: Record<string, BaseHelp> = {
       "Invocar medidas precontractuales cuando fue la organización, y no la persona, quien inició el contacto.",
     ],
     example:
-      "Ejemplo ficticio. «[FICTICIA] Academia Horizonte SpA trata el nombre, el RUT y el correo del apoderado para celebrar y ejecutar el contrato de matrícula del alumno. Sin esos datos no puede emitir el contrato ni las boletas. Los datos de la actividad extra-programática se piden aparte y no se apoyan en esta base. El respaldo es el contrato de matrícula firmado y la ficha de inscripción.»",
+      "Ejemplo ilustrativo. «Librería Ejemplo trata el nombre, el RUT, la dirección y el correo del cliente para celebrar y ejecutar un contrato de compra con despacho a domicilio. Sin esos datos no puede entregar el pedido ni emitir la boleta. Los datos para avisos de novedades se piden aparte y no se apoyan en esta base. El respaldo es el contrato de compra y el registro del pedido.»",
   },
   defensa_derechos_art13e: {
     title: "Defensa de derechos",
@@ -142,6 +142,6 @@ export const baseHelp: Record<string, BaseHelp> = {
       "Usar los datos para fines distintos del procedimiento.",
     ],
     example:
-      "Ejemplo ficticio. «[FICTICIA] Academia Horizonte SpA conserva el correo y los registros de pago de un apoderado que presentó un reclamo por un cobro ante un órgano público [órgano por completar]. Los necesita para responder ese reclamo. Solo accede el área jurídica. Se conservan hasta que termine el procedimiento. El respaldo es la notificación del reclamo.»",
+      "Ejemplo ilustrativo. «Librería Ejemplo conserva el correo y el registro de pago de un cliente que presentó un reclamo por un cobro ante un órgano público [órgano por completar]. Los necesita para responder ese reclamo. Solo accede el área jurídica. Se conservan hasta que termine el procedimiento. El respaldo es la notificación del reclamo.»",
   },
 };
