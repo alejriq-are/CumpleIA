@@ -53,6 +53,9 @@ export type Annex = {
   created_at: string;
   risk_ids: string[];
   measure_ids: string[];
+  /** Documento y parte que declara respaldar; los anexos anteriores no lo traen. */
+  supports_document?: "base_fundamento" | "consentimiento" | "lia" | null;
+  supports_part?: string | null;
 };
 export type Support = {
   schema_version: 1;

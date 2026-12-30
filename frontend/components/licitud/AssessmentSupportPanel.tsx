@@ -52,6 +52,11 @@ const annexSections: Record<string, string> = {
   fuentes: "Normativa y consulta a la Agencia",
   seguimiento: "Seguimiento",
 };
+const supportedDocuments: Record<string, string> = {
+  base_fundamento: "Base y fundamento general",
+  consentimiento: "Consentimiento",
+  lia: "LIA",
+};
 const matrixLevelClasses: Record<string, string> = {
   bajo: "bg-green-100 text-slate-900",
   medio: "bg-yellow-100 text-slate-900",
@@ -76,6 +81,8 @@ export function AssessmentSupportPanel(props: Props) {
       reference: "",
       description: "",
       section: "fuentes",
+      supports_document: "",
+      supports_part: "",
       risk_ids: [] as string[],
       measure_ids: [] as string[],
     }),
@@ -237,6 +244,8 @@ export function AssessmentSupportPanel(props: Props) {
                 s,
                 {
                   ...annex,
+                  supports_document: annex.supports_document || null,
+                  supports_part: annex.supports_part.trim() || null,
                 },
                 file,
                 id
@@ -251,6 +260,8 @@ export function AssessmentSupportPanel(props: Props) {
           reference: "",
           description: "",
           section: "fuentes",
+          supports_document: "",
+          supports_part: "",
           risk_ids: [],
           measure_ids: [],
         });
@@ -452,6 +463,7 @@ export function AssessmentSupportPanel(props: Props) {
               por separado los riesgos sin resolver, sin promediar.
             </p>
           </details>
+
           <fieldset disabled={disabled} className="space-y-4">
             <TextField
               help="Indica el período al que se refiere tu análisis. Ejemplo ficticio: 12 meses. Justifica la probabilidad considerando ese período, sin inventar porcentajes."
@@ -671,6 +683,7 @@ export function AssessmentSupportPanel(props: Props) {
                     {annexSections[item.section] ?? "Sección no identificada"}
                   </dd>
                 </div>
+
                 <div>
                   <dt className="inline font-semibold">Riesgos vinculados: </dt>
                   <dd className="inline">
@@ -681,6 +694,16 @@ export function AssessmentSupportPanel(props: Props) {
                   <dt className="inline font-semibold">Medidas vinculadas: </dt>
                   <dd className="inline">
                     {item.measure_ids.join(", ") || "Sin vínculos registrados"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="inline font-semibold">Documento que respalda: </dt>
+                  <dd className="inline">
+                    {item.supports_document
+                      ? `${supportedDocuments[item.supports_document] ?? "Documento no identificado"}${
+                          item.supports_part ? ` — ${item.supports_part}` : ""
+                        }`
+                      : "Sin indicar"}
                   </dd>
                 </div>
               </dl>
@@ -773,6 +796,32 @@ export function AssessmentSupportPanel(props: Props) {
                   orphanText="ya no corresponde a una medida guardada. Desmárcalo para quitarlo."
                 />
               </details>
+              <label>
+                Documento que respalda (opcional)
+                <select
+                  aria-label="Documento que respalda"
+                  className={textClass}
+                  value={annex.supports_document}
+                  onChange={(e) => setAnnex((v) => ({ ...v, supports_document: e.target.value }))}
+                >
+                  <option value="">Sin indicar</option>
+                  {Object.entries(supportedDocuments).map(([code, label]) => (
+                    <option key={code} value={code}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <TextField
+                label="Parte del documento que respalda (opcional, por ejemplo S03 Revocación)"
+                value={annex.supports_part}
+                onChange={(supports_part) => setAnnex((v) => ({ ...v, supports_part }))}
+              />
+              <p className="text-sm">
+                El documento y la parte son un dato de referencia que declaras tú: el sistema no
+                evalúa el contenido del archivo.
+              </p>
+
               <label className="block">
                 Archivo ficticio PDF o TXT
                 <input

@@ -531,6 +531,8 @@ export function AssessmentFlow({
             onDirty={setLegalDirty}
             onWorkState={legalState}
             onViewScope={() => setSection("alcance")}
+            annexes={support ? support.annexes : null}
+            onViewAnnexes={() => setSection("anexos")}
           />
           {!readOnly && row?.status === "borrador" && (
             <BaseFundamentoRegister

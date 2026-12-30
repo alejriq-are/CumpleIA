@@ -34,6 +34,8 @@ export function LegalAssessmentEditor({
   onDirty,
   onWorkState,
   onViewScope,
+  annexes,
+  onViewAnnexes,
 }: {
   organizationId: string;
   treatmentId: string;
@@ -45,6 +47,8 @@ export function LegalAssessmentEditor({
   onDirty?: (dirty: boolean) => void;
   onWorkState?: WorkReporter;
   onViewScope?: () => void;
+  annexes?: { supports_document?: string | null }[] | null;
+  onViewAnnexes?: () => void;
 }) {
   const [row, setRow] = useState<Assessment | null>(null),
     [basis, setBasis] = useState(""),
@@ -353,6 +357,8 @@ export function LegalAssessmentEditor({
               disabled={disabled}
               purpose={row?.purpose_snapshot || undefined}
               onViewScope={onViewScope}
+              annexes={annexes}
+              onViewAnnexes={onViewAnnexes}
               onChange={(v) => {
                 setLia(v);
                 setMessage("");
@@ -364,6 +370,8 @@ export function LegalAssessmentEditor({
               value={consent ?? { schema_version: 1 }}
               disabled={disabled}
               includesMinors={ratIncludesMinors(row.rat_context_snapshot)}
+              annexes={annexes}
+              onViewAnnexes={onViewAnnexes}
               onChange={(v) => {
                 setConsent(v);
                 setMessage("");
